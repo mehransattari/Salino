@@ -1,0 +1,8 @@
+@model string
+@{
+    var bundled = string.IsNullOrWhiteSpace(Model) ||
+        Model == "Group-setting-263669-Layer4.png" ||
+        Model == "Group-setting-987197-Layer6.png" ||
+        Model == "Layer4.png" || Model == "Layer6.png";
+}
+<img class="imglogo satni-logo" alt="Satni" src="@(bundled ? Url.Content("~/Content/img/satni.svg") : Url.Content("~/Content/imgsetting/" + Model))" />

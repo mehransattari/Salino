@@ -42,10 +42,10 @@
   <ItemGroup>
     <Compile Include="Convertor\ConvertDate.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="SalinoUtilities\Authentication.cs" />
-    <Compile Include="SalinoUtilities\CaptchaResponse.cs" />
-    <Compile Include="SalinoUtilities\Convertor\ConvertDate.cs" />
-    <Compile Include="SalinoUtilities\Convertor\PersianConvertorDate.cs" />
+    <Compile Include="SatinoUtilities\Authentication.cs" />
+    <Compile Include="SatinoUtilities\CaptchaResponse.cs" />
+    <Compile Include="SatinoUtilities\Convertor\ConvertDate.cs" />
+    <Compile Include="SatinoUtilities\Convertor\PersianConvertorDate.cs" />
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

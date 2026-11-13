@@ -1,0 +1,12 @@
+@model IEnumerable<Satino.Models.Social>
+@if (Model.Any())
+{
+    <nav class="store-social" aria-label="شبکه‌های اجتماعی ساتینو">
+        @foreach (var item in Model)
+        {
+            <a href="@item.SocialLink" title="@item.SocialName">
+                <img src="~/Content/imgsocial/@item.SocialIcon" alt="@item.SocialName" />
+            </a>
+        }
+    </nav>
+}

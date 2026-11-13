@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace SalinoMvc5.SalinoUtilities
+namespace Satino.SatinoUtilities
 {
     public static class ConvertDate
     {

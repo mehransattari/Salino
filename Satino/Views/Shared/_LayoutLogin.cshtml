@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>@ViewBag.Title</title>
+    <script src="@Url.Content("~/Content/js/site-theme.js")"></script>
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/site-theme.css")" />
+</head>
+<body>
+    <div>
+        @RenderBody()
+    </div>
+@await Html.PartialAsync("~/Views/Shared/_ThemeSwitch.cshtml")
+</body>
+</html>

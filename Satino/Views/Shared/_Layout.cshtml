@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+
+<html lang="fa">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="@ViewData["Des"]">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <meta property="og:type" content="فروشگاه">
+    <meta property="og:title" content="فروشگاه ساتینو">
+    <meta property="og:description" content="فروشگاه روسری ساتینو">
+    <meta property="og:image" content="@Url.Content("~/Content/img/satni.svg")">
+    <meta property="og:url" content="http://salinotbz.ir">
+    <meta property="og:site_name" content="http://salinotbz.ir">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="google-site-verification" content="MSytPrfDffI3TeYdvc7Du0H3SNLkmIKcTbvK_RfBMSY" />
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#fbf7f1" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)">
+    <title>@ViewBag.Title</title>
+    <link rel="canonical" href="http://salinotbz.ir" />
+
+    <link rel="icon" href="/Content/img/core-img/favicon.ico">
+    <link href="~/Content/bootstrap-rtl.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/Content/css/core-style.css">
+    <link rel="stylesheet" href="~/Content/style.css">
+    <link href="~/Content/mdb.min.css" rel="stylesheet" />
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KF2GBDT');</script>
+<!-- End Google Tag Manager -->
+
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-081D8P64PD"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-081D8P64PD');
+</script>
+    <link rel="stylesheet" href="~/Content/css/store-footer.css" asp-append-version="true" />
+    <script src="~/Content/js/site-theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/Content/css/site-theme.css" asp-append-version="true" />
+</head>
+
+<body class="" style="font-family: IRANSans">
+<meta name="google-site-verification" content="MSytPrfDffI3TeYdvc7Du0H3SNLkmIKcTbvK_RfBMSY" />
+
+    <!-----------Style-------------------------->
+    @await Html.PartialAsync("_Style")
+    @await Component.InvokeAsync("Menu")
+    <div class="body mt-200">
+        @RenderBody()
+    </div>
+
+    @await Html.PartialAsync("_Footer")
+    @{
+        var signedIn = User.Identity?.IsAuthenticated == true;
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+        var action = ViewContext.RouteData.Values["action"]?.ToString();
+    }
+    <nav class="store-dock" dir="rtl" aria-label="منوی پایین فروشگاه">
+        <a href="/" aria-current="@(controller == "Home" && action == "Index" ? "page" : null)">
+            <i class="fa fa-home" aria-hidden="true"></i>خانه
+        </a>
+        <a href="/Product/ShopCart" aria-current="@(controller == "Product" && action == "ShopCart" ? "page" : null)">
+            <i class="fa fa-shopping-cart" aria-hidden="true"></i>سبد خرید
+        </a>
+        <a href="@(signedIn ? "/PanelUser/Index" : "/User/RegisterDisposable")"
+           aria-current="@((signedIn ? controller == "PanelUser" && action == "Index" : controller == "User" && action == "RegisterDisposable") ? "page" : null)">
+            <i class="fa fa-user-o" aria-hidden="true"></i>@(signedIn ? "پنل کاربری" : "ورود با کد")
+        </a>
+        @await Html.PartialAsync("~/Views/Shared/_ThemeSwitch.cshtml")
+    </nav>
+
+    @await Html.PartialAsync("_Scripts")
+    @RenderSection("scripts", false)
+</body>
+</html>

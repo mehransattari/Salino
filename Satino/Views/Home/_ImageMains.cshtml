@@ -1,0 +1,54 @@
+﻿@using Satino.DataLayer;
+@{
+
+    SatinoContext db = new SatinoContext();
+
+}
+@if (db.ImageMains.Count() != 0)
+{
+    <section class="welcome_area bg-img background-overlay container  detailproImg  ">
+        <img src="~/Content/imgmain/@db.ImageMains.FirstOrDefault().SliderIMG" alt="بنر اصلی فروشگاه ساتینو" fetchpriority="high" />
+
+        <div class="container h-100">
+            <div class="row h-100 align-items-center">
+                <div class="col-12">
+                    <div class="hero-content">
+
+                        @*<a href="#" class="btn essence-btn">view collection</a>*@
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="welcome_area bg-img background-overlay container detailproMobImg">
+
+        <img src="~/Content/imgmain/@db.ImageMains.FirstOrDefault().SliderIMGMob" alt="بنر اصلی فروشگاه ساتینو" style="width:100%"/>
+        <div class="container h-100">
+            <div class="row h-100 align-items-center">
+                <div class="col-12">
+                    <div class="hero-content">
+
+                        @*<a href="#" class="btn essence-btn">view collection</a>*@
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <section class="welcome_area bg-img background-overlay container ">
+        <img src="~/Content/img/Layer9.png" alt="بنر اصلی فروشگاه ساتینو" />
+        <div class="container h-100">
+            <div class="row h-100 align-items-center">
+                <div class="col-12">
+                    <div class="hero-content">
+
+                        @*<a href="#" class="btn essence-btn">view collection</a>*@
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}

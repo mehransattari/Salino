@@ -1,0 +1,36 @@
+@using Satino.DataLayer
+@inject SatinoContext Db
+@{
+    var logo = Db.Settings.Select(setting => setting.imageSrc).FirstOrDefault();
+}
+<footer class="store-footer" dir="rtl">
+    <div class="store-footer-inner">
+        <div class="store-brand">
+            <a href="/" aria-label="صفحه اصلی ساتینو">
+                @await Html.PartialAsync("_BrandLogo", logo ?? "")
+            </a>
+            @await Component.InvokeAsync("Social")
+        </div>
+        <section>
+            <h2>خدمات مشتریان</h2>
+            <nav class="store-links" aria-label="خدمات مشتریان">
+                <a href="/Home/Mojavez">خدمات و مجوزها</a>
+                <a href="/Home/Gavanin">قوانین و مقررات</a>
+                <a href="/Home/AddEntegadat">انتقاد و پیشنهاد</a>
+                <a href="/User/login">ورود به حساب</a>
+                <a href="/User/Register">ثبت‌نام</a>
+            </nav>
+        </section>
+        <section>
+            <h2>نمادهای اعتماد</h2>
+            <div class="store-seals">
+                <script src="https://cdn.zarinpal.com/trustlogo/v1/trustlogo.js"></script>
+                <a target="_blank" rel="noopener" href="https://trustseal.enamad.ir/?id=149197&amp;Code=jet8lja9NmKjqUGrYaMc">
+                    <img src="~/Content/enamad.png" alt="مشاهده نماد اعتماد الکترونیکی ساتینو" />
+                </a>
+                <img src="~/Content/logo.png" alt="نشان فروشگاه" />
+            </div>
+        </section>
+    </div>
+    <p class="store-copy">© @DateTime.Now.Year فروشگاه ساتینو — تمامی حقوق محفوظ است.</p>
+</footer>

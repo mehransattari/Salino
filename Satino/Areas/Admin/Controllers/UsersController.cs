@@ -208,50 +208,43 @@ namespace Satino.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Edit( User user,string ostannameCurrent,string citynameCurrent)
         {
-            if (true)
+            if (user.cityname == "0")
             {
-                if (user.cityname == "0")
-                {
-                    user.cityname = db.users.Find(user.Id).cityname;
-                }
-                if (user.ostanname == "0")
-                {
-                    user.ostanname = db.users.Find(user.Id).ostanname;
-                   
-                }
-
-                Random random = new Random();
-                int mycode = random.Next(10000, 900000);
-             
-                user.CodeActivate = mycode.ToString();
-                user.UserPassword = user.UserPassword;
-                user.RoleId = user.RoleId;
-                user.OstanId = int.Parse(user.ostanname);
-                var userresult = db.users.Where(x => x.Id == user.Id).FirstOrDefault();
-
-                userresult.cityname = user.cityname;
-                userresult.ostanname = user.ostanname;
-                userresult.OstanId = user.OstanId;
-                userresult.CodeActivate = user.CodeActivate;
-                userresult.UserPassword = user.UserPassword;
-                userresult.Createdate = user.Createdate;
-                userresult.StreetAddress = user.StreetAddress;
-                userresult.FactorMain = user.FactorMain;
-                userresult.IsActive = user.IsActive;
-                userresult.RoleId = user.RoleId;
-                userresult.Mobile = user.Mobile;
-                userresult.PostalCode = user.PostalCode;
-                userresult.UserName = user.UserName;                 
-                         
-                db.Entry(userresult).State = EntityState.Modified;
-                db.SaveChanges();
-                return RedirectToAction("Index");
+                user.cityname = db.users.Find(user.Id).cityname;
             }
-            ViewBag.RoleId = new SelectList(db.roles, "Id", "RoleTitle", user.RoleId);
-            return View(user);
+            if (user.ostanname == "0")
+            {
+                user.ostanname = db.users.Find(user.Id).ostanname;
+
+            }
+
+            Random random = new Random();
+            int mycode = random.Next(10000, 900000);
+
+            user.CodeActivate = mycode.ToString();
+            user.OstanId = int.Parse(user.ostanname);
+            var userresult = db.users.Where(x => x.Id == user.Id).FirstOrDefault();
+
+            userresult.cityname = user.cityname;
+            userresult.ostanname = user.ostanname;
+            userresult.OstanId = user.OstanId;
+            userresult.CodeActivate = user.CodeActivate;
+            userresult.UserPassword = user.UserPassword;
+            userresult.Createdate = user.Createdate;
+            userresult.StreetAddress = user.StreetAddress;
+            userresult.FactorMain = user.FactorMain;
+            userresult.IsActive = user.IsActive;
+            userresult.RoleId = user.RoleId;
+            userresult.Mobile = user.Mobile;
+            userresult.PostalCode = user.PostalCode;
+            userresult.UserName = user.UserName;
+
+            db.Entry(userresult).State = EntityState.Modified;
+            db.SaveChanges();
+            return RedirectToAction("Index");
         }
 
-        // GET: Admin/Users/Delete/5
+// GET: Admin/Users/Delete/5
         public ActionResult Delete(int? id)
         {
             if (id == null)

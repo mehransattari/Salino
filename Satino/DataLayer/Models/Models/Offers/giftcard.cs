@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace Satino.Models
 {
-    public class giftcard
+    public class GiftCard
     {
         [Key]
         public int Id { get; set; }

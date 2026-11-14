@@ -22,7 +22,8 @@ namespace Satino.Controllers
 
         public ActionResult Payment(string gifcart, string countProduct, string sumAllPrices, string sendtypeId)
         {
-            var SumAllPrices_Without_SendPrice =Convert.ToInt32( Session["SumAllPrices"].ToString());
+            if (Session["SumAllPrices"] == null) return RedirectToAction("ShopCart", "Product");
+            var SumAllPrices_Without_SendPrice = Convert.ToInt32(Session["SumAllPrices"]);
             if(!string.IsNullOrEmpty(sendtypeId))
             {
                 int _sendTypeId = int.Parse(sendtypeId);
@@ -33,7 +34,7 @@ namespace Satino.Controllers
                 }
                 else
                 {
-                    return View("/");
+                    return RedirectToAction("ShopCart", "Product");
                 }
             }
             else
@@ -507,6 +508,11 @@ namespace Satino.Controllers
         public ActionResult ReturnParsian(int factormainId)
         {
 
+            if (!Request.HasFormContentType)
+            {
+                ViewBag.Message = "اطلاعات برگشت از درگاه دریافت نشد.";
+                return View();
+            }
             try
             {
                 #region parameters
@@ -665,9 +671,9 @@ namespace Satino.Controllers
 
                 return View();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                ViewBag.message = ex.Message;
+                ViewBag.Message = "بررسی نتیجهٔ پرداخت امکان‌پذیر نشد.";
                 return  View();
             }
            
@@ -855,7 +861,7 @@ namespace Satino.Controllers
                             db.SaveChanges();
 
                         }
-                        ViewBag.Message = Request.Query["Status"].FirstOrDefault();
+                        ViewBag.Message = "پرداخت لغو شد یا به پایان نرسید.";
                         ViewBag.SaleReferenceId = "**************";
                         ViewBag.Image = "~/Content/Images/notaccept.png";
                     }

@@ -95,6 +95,12 @@ namespace Satino.Controllers
 
 
         }
+        public ActionResult Error()
+        {
+            Response.StatusCode = 500;
+            return View("~/Views/Shared/Error.cshtml");
+        }
+
         public ActionResult TestVueJs()
         {
             return View();

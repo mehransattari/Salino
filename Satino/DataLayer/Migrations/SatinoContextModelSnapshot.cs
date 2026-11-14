@@ -1317,7 +1317,7 @@ namespace Satino.DataLayer.Migrations
                     b.ToTable("gifcardDates", (string)null);
                 });
 
-            modelBuilder.Entity("Satino.Models.giftcard", b =>
+            modelBuilder.Entity("Satino.Models.GiftCard", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

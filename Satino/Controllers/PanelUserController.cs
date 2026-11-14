@@ -9,6 +9,7 @@ using System.Linq;
 
 namespace Satino.Controllers
 {
+    [Authorize]
     public class PanelUserController : SatinoController
     {
         SatinoContext db = new SatinoContext();
@@ -54,35 +55,18 @@ namespace Satino.Controllers
         {
             if (user != null)
             {
-                if (user.cityname == "0")
+                var account = db.users.FirstOrDefault(u => u.Mobile == User.Identity.Name);
+                if (account == null) return NotFound();
+                if (int.TryParse(user.ostanname, out var province) && db.Ostans.Any(o => o.Id == province))
                 {
-                    user.cityname = db.users.Find(user.Id).cityname;
+                    account.OstanId = province;
+                    account.ostanname = user.ostanname;
                 }
-                if (user.ostanname == "0")
-                {
-                    user.ostanname = db.users.Find(user.Id).ostanname;
-
-                }
-
-
-
-                var userresult = db.users.Where(x => x.Id == user.Id).FirstOrDefault();
-                userresult.CodeActivate = RandomNumber.RandomMake().ToString();
-                userresult.cityname = user.cityname;
-                userresult.ostanname = user.ostanname;
-                userresult.OstanId =Convert.ToInt32( user.ostanname);
-                userresult.CodeActivate = RandomNumber.RandomMake().ToString();
-                userresult.UserPassword = user.UserPassword;
-                userresult.Createdate = user.Createdate;
-                userresult.StreetAddress = user.StreetAddress;
-                userresult.FactorMain = user.FactorMain;
-                userresult.IsActive = user.IsActive;
-                userresult.RoleId = user.RoleId;
-                userresult.Mobile = user.Mobile;
-                userresult.PostalCode = user.PostalCode;
-                userresult.UserName = user.UserName;
-     
-                db.Entry(userresult).State = EntityState.Modified;
+                if (!string.IsNullOrWhiteSpace(user.cityname) && user.cityname != "0")
+                    account.cityname = user.cityname;
+                account.StreetAddress = user.StreetAddress;
+                account.PostalCode = user.PostalCode;
+                account.UserName = user.UserName;
                 db.SaveChanges();
                 if(typePage==1)
                 return Redirect("/Product/ShopCart");
@@ -132,6 +116,7 @@ namespace Satino.Controllers
 
         public ActionResult FactorDetailShow(int? id, int? page = 1)
         {
+            if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
             if(id!=null)
             {
                 ViewBag.pagecurrent = page == 1 ? 1 : 1 + 4;
@@ -148,6 +133,7 @@ namespace Satino.Controllers
         }
         public ActionResult DetailFactorMain(int? id)
         {
+            if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
             if (id != null)
             {               
                 var result = db.FactorMains.FirstOrDefault(x => x.Id == id);               
@@ -176,9 +162,8 @@ namespace Satino.Controllers
         [Authorize(Roles = "User2,User3,User1")]
         public ActionResult TicketDetails(int? id)
         {
-            var Ticket = db.Ticket;
-            var result = id != null ? Ticket.Find(id) : null;
-            return View(result == null ? null : result);
+            var result = db.Ticket.FirstOrDefault(t => t.Id == id && t.User.Mobile == User.Identity.Name);
+            return result == null ? NotFound() : View(result);
         }
         [Authorize(Roles = "User2,User3,User1")]
         [HttpGet]
@@ -211,9 +196,8 @@ namespace Satino.Controllers
         [HttpGet]
         public ActionResult TicketsEdit(int? id)
         {
-            var Ticket = db.Ticket;
-            var result= id != null ? Ticket.Find(id) : null;
-            return View(result==null? null: result);
+            var result = db.Ticket.FirstOrDefault(t => t.Id == id && t.User.Mobile == User.Identity.Name);
+            return result == null ? NotFound() : View(result);
         }
         [Authorize(Roles = "User2,User3,User1")]
         [HttpPost]
@@ -221,7 +205,10 @@ namespace Satino.Controllers
         {
             if(ModelState.IsValid)
             {
-                db.Entry(ticket).State = EntityState.Modified;
+                var stored = db.Ticket.FirstOrDefault(t => t.Id == ticket.Id && t.User.Mobile == User.Identity.Name);
+                if (stored == null) return NotFound();
+                stored.TitleTicket = ticket.TitleTicket;
+                stored.TextTicket = ticket.TextTicket;
                 db.SaveChanges();
                 return RedirectToAction(nameof(TicketsIndex));
             }
@@ -237,6 +224,7 @@ namespace Satino.Controllers
         #region Report
         public ActionResult ReportFactors(int? id)
         {
+            if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
             if (id != null)
             {
                 int typeSend = Convert.ToInt32(Request.Param("typeSend"));
@@ -255,6 +243,7 @@ namespace Satino.Controllers
         //Print
         public ActionResult ReportFactorsPrint(int? id)
         {
+            if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
             if (id != null)
             {
                 var result = db.FactorDetails.Where(x => x.FactorMainId == id.Value).ToList();

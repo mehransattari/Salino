@@ -42,13 +42,14 @@ namespace Satino.Controllers
                     {
                         if (user.ostanname != "0" && user.ostanname != null && user.cityname != "0" && user.cityname != null)
                         {
-                            if (user.RoleId != 0)
+                            if (user.RoleId is 3 or 4 or 5)
                             {
 
                                 string pass = user.UserPassword.ToHashPassword();
                                 user.CodeActivate = RandomNumber.RandomMake().ToString();
                                 user.UserPassword = pass;
-                                user.RoleId = user.RoleId;
+                                user.Mobile = Mobile;
+                                user.IsActive = false;
                                 user.OstanId = int.Parse(user.ostanname);
 
                                 db.users.Add(user);
@@ -116,67 +117,25 @@ namespace Satino.Controllers
         public ActionResult RegisterDisposable(ViewModels.RegisterDisposableViewModel user)
         {
           
-                if (ModelState.IsValid)
-                {
-                    string Mobile = user.RegisterDtoDisposable_Mobile.ConvertToNumberEnglish();
-                    var username = db.users.Where(x => x.Mobile == Mobile).FirstOrDefault();
-                    if (username == null)
-                    {
-
-                                   var user1 = new User(); 
-                                user1.CodeActivate = RandomNumber.RandomMake().ToString();
-                              
-                                user1.RoleId = 2;
-                    user1.UserPassword = user1.CodeActivate.ToHashPassword();
-
-                                db.users.Add(user1);
-                                db.SaveChanges();
-
-                                int result = SmsService.SendSms(user1.Id);
-                                if (result == 1)
-                                {
-                                    return RedirectToAction(nameof(loginDisposable), new { userid = user1.Id });
-                                }
-                                else
-                                {
-                                    ViewBag.msg = " .درارسال کدفعالسازی خطا رخ داده است ";
-                                    return View();
-                                }
-
-
-
-                           
-                           
-
-                    }
-                    else
-                    {
-
-                    username.CodeActivate = RandomNumber.RandomMake().ToString();
-
-                    username.UserPassword = username.CodeActivate.ToHashPassword();
-                    db.Entry(username).State = EntityState.Modified;
-                    db.SaveChanges();
-                    int result = SmsService.SendSms(username.Id);
-                    if (result == 1)
-                    {
-                        return RedirectToAction(nameof(loginDisposable), new { userid = username.Id });
-                    }
-                    else
-                    {
-                        ViewBag.msg = " .درارسال کدفعالسازی خطا رخ داده است ";
-                        return View();
-                    }
-                }
-
-                }
-                return View();
-         
-
-
-
-
-
+            if (!ModelState.IsValid) return View(user);
+            string mobile = user.RegisterDtoDisposable_Mobile.ConvertToNumberEnglish();
+            var account = db.users.FirstOrDefault(u => u.Mobile == mobile);
+            if (account == null)
+            {
+                account = new User { Mobile = mobile, RoleId = 3, OstanId = db.Ostans.OrderBy(o => o.Id).Select(o => o.Id).First() };
+                db.users.Add(account);
+            }
+            account.CodeActivate = RandomNumber.RandomMake().ToString();
+            db.SaveChanges();
+            Session.Remove("OtpUserId");
+            if (SmsService.SendSms(account.Id) == 1)
+            {
+                Session["OtpUserId"] = account.Id;
+                Session["OtpUntil"] = DateTime.UtcNow.AddMinutes(5);
+                return RedirectToAction(nameof(loginDisposable), new { userid = account.Id });
+            }
+            ViewBag.msg = "ارسال کد امکان‌پذیر نشد. دوباره تلاش کنید.";
+            return View(user);
         }
         #endregion
         //______________________________________________________________________________
@@ -226,7 +185,7 @@ namespace Satino.Controllers
                             {
                                 return RedirectToAction("Index", "Home");
                             }
-                            else if (IsUser.Roles.Id == 5)
+                            else if (IsUser.Roles.Id is 4 or 5)
                             {
                                 return RedirectToAction("Index", "Home");
                             }
@@ -287,86 +246,35 @@ namespace Satino.Controllers
         public ActionResult loginDisposable(int userid)
         {
             var username = db.users.Where(x => x.Id == userid).FirstOrDefault();
+            if (username == null) return RedirectToAction(nameof(RegisterDisposable));
             ViewBag.usermobile = username.Mobile;
          
             return View();
         }
 
         [HttpPost]
-        //[ValidateAntiForgeryToken]
+        [ValidateAntiForgeryToken]
         public ActionResult loginDisposable(ViewModels.LoginDisposableViewModel user)
         {
-
-
-           
-                    string pass = user.LoginDtoDisposable_Password.ToHashPassword();
-                    string Mobile = user.LoginDtoDisposable_Mobile.ConvertToNumberEnglish();
-                    var IsUser = db.users.Where(x => x.Mobile == Mobile && x.UserPassword == pass).FirstOrDefault();
-
-                    if (IsUser != null)
-                    {
-
-                        IsUser.CodeActivate = RandomNumber.RandomMake().ToString();
-                        db.Entry(IsUser).State = EntityState.Modified;
-                        db.SaveChanges();
-
-                        if (IsUser.IsActive == true)
-                        {
-                            this.SetAuthCookie(IsUser.Mobile, true);
-                            ViewBag.msgSuccess = "true";
-                            if (IsUser.Roles.Id == 1)
-                            {
-
-                                return RedirectToAction("Index", "Home");
-                            }
-                            else if (IsUser.Roles.Id == 2)
-                            {
-                                return RedirectToAction("PanelUser", "Index");
-                            }
-                            else if (IsUser.Roles.Id == 3)
-                            {
-                                return RedirectToAction("Index", "Home");
-                            }
-                            else if (IsUser.Roles.Id == 5)
-                            {
-                                return RedirectToAction("Index", "Home");
-                            }
-                            else
-                            {
-
-                                return View();
-                            }
-                        }
-                        else
-                        {
-
-
-                            int result = SmsService.SendSms(IsUser.Id);
-                            if (result == 1)
-                            {
-                                return RedirectToAction(nameof(Activate), new { userid = IsUser.Id });
-                            }
-                            else
-                            {
-                                ViewBag.msg = " .درارسال کدفعالسازی خطا رخ داده است ";
-                                return View();
-                            }
-
-
-
-
-
-                        }
-                    }
-
-            return View();
-
-             
-              
-          
-
+            var account = Session["OtpUserId"] is int id ? db.users.Find(id) : null;
+            ViewBag.usermobile = account?.Mobile;
+            if (account == null || Session["OtpUntil"] is not DateTime until || until <= DateTime.UtcNow)
+                return RedirectToAction(nameof(RegisterDisposable));
+            Session.Remove("OtpUserId");
+            Session.Remove("OtpUntil");
+            if (!ModelState.IsValid || account.Mobile != user.LoginDtoDisposable_Mobile?.ConvertToNumberEnglish()
+                || account.CodeActivate != user.LoginDtoDisposable_Password?.ConvertToNumberEnglish())
+            {
+                ModelState.AddModelError("", "کد واردشده صحیح نیست. دوباره کد بگیرید.");
+                return View(user);
+            }
+            account.CodeActivate = RandomNumber.RandomMake().ToString();
+            if (!account.IsActive && account.RoleId == 3) account.IsActive = true;
+            db.SaveChanges();
+            if (!account.IsActive) return RedirectToAction(nameof(Activate), new { userid = account.Id });
+            this.SetAuthCookie(account.Mobile, true);
+            return RedirectToAction("Index", "Home");
         }
-
         #endregion
         //______________________________________________________________________________
         #region Signout
@@ -394,9 +302,13 @@ namespace Satino.Controllers
                 var IsMobile = db.users.Where(x => x.Mobile == mobile).FirstOrDefault();
                 if (IsMobile != null)
                 {
+                    IsMobile.CodeActivate = RandomNumber.RandomMake().ToString();
+                    db.SaveChanges();
                     int result = SmsService.SendSms(IsMobile.Id);
                     if (result == 1)
                     {
+                        Session["ResetUserId"] = IsMobile.Id;
+                        Session["ResetUntil"] = DateTime.UtcNow.AddMinutes(5);
                         return RedirectToAction(nameof(NewPassword),new { userId= IsMobile .Id});
                     }
                     else
@@ -423,7 +335,9 @@ namespace Satino.Controllers
         {
             if (userId!=null)
             {
-                ViewBag.mobile = db.users.Find(userId).Mobile;
+                var account = db.users.Find(userId);
+                if (account == null) return RedirectToAction(nameof(ForgetPassword));
+                ViewBag.mobile = account.Mobile;
             }
          
             return View();
@@ -435,10 +349,13 @@ namespace Satino.Controllers
             if (ModelState.IsValid)
             {
                 string codeactive = (newpass.CodeActivate.ToString().ConvertToNumberEnglish());
-                var IsMobile = db.users.Where(x => x.CodeActivate == codeactive).FirstOrDefault();
+                var IsMobile = Session["ResetUserId"] is int id && Session["ResetUntil"] is DateTime until && until > DateTime.UtcNow
+                    ? db.users.FirstOrDefault(x => x.Id == id && x.CodeActivate == codeactive) : null;
                 if (IsMobile != null)
                 {
                     string pass = newpass.UserPassword.ToHashPassword();
+                    Session.Remove("ResetUserId");
+                    Session.Remove("ResetUntil");
                     IsMobile.UserPassword = pass;
                     IsMobile.CodeActivate = RandomNumber.RandomMake().ToString();
                     db.Entry(IsMobile).State = EntityState.Modified;
@@ -465,6 +382,8 @@ namespace Satino.Controllers
             if (userid != null)
             {
                 var user = db.users.Find(userid);
+                if (user == null) return RedirectToAction(nameof(Register));
+                Session["ActivationUserId"] = user.Id;
                 var userMobile = user.Mobile;
                 ViewBag.mobile = userMobile;
                 if (db.roles.Find(user.RoleId).RoleName == "User2" ||db. roles.Find(user.RoleId).RoleName == "User3")
@@ -487,12 +406,14 @@ namespace Satino.Controllers
         }
         [HttpPost]
 
+        [ValidateAntiForgeryToken]
         public ActionResult Activate(ActivateCodeViewModel activate)
         {
             if (ModelState.IsValid)
             {
 
-                var userMe = db.users.Where(x => x.CodeActivate == activate.UserCode).FirstOrDefault();
+                var userMe = Session["ActivationUserId"] is int id && !string.IsNullOrWhiteSpace(activate.UserCode)
+                    ? db.users.FirstOrDefault(x => x.Id == id && x.CodeActivate == activate.UserCode) : null;
                 if (userMe != null)
                 {
                     if (db.roles.Find(userMe.RoleId).RoleName == "User2" || db.roles.Find(userMe.RoleId).RoleName == "User3")
@@ -501,6 +422,8 @@ namespace Satino.Controllers
                     }
                     else
                     {
+                        Session.Remove("ActivationUserId");
+                        userMe.CodeActivate = RandomNumber.RandomMake().ToString();
                         userMe.IsActive = true;
                         db.Entry(userMe).State = EntityState.Modified;
                         db.SaveChanges();

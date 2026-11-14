@@ -1,27 +1,11 @@
-﻿@model Satino.Models.ImageOffer
-    @if (Model != null)
-    {
-
-<div class="img5  imgoffer">
-    <a>
-        @*@if (@Model.SliderTitle != "" && Model.SliderTitle != null)
-        {
-
-            <h1 style="font-family: IRANSans;"> @Model.SliderTitle</h1>
-        }*@
- 
-        <img src="~/Content/imgoffer/@Model.SliderIMG" alt="تخفیف ویژه" loading="lazy" />
-    </a>
-</div>
-
-<div class="img5  imgoffermobile">
-    <a>
-@*@if (@Model.SliderTitle != "" && Model.SliderTitle != null)
+@model Satino.Models.ImageOffer
+@if (Model != null)
 {
-
-            <h1 style="font-family: IRANSans;"> @Model.SliderTitle</h1>
-}*@
-        <img src="~/Content/imgoffer/@Model.SliderIMGMob" alt="تخفیف ویژه" loading="lazy" />
-    </a>
-</div>
-    }
+    <picture class="store-offer">
+        @if (!string.IsNullOrWhiteSpace(Model.SliderIMGMob))
+        {
+            <source media="(max-width: 640px)" srcset="@Url.Content("~/Content/imgoffer/" + Model.SliderIMGMob)" />
+        }
+        <img src="~/Content/imgoffer/@Model.SliderIMG" alt="@(Model.SliderTitle ?? "تخفیف ویژه")" loading="lazy" />
+    </picture>
+}

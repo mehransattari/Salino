@@ -81,8 +81,8 @@ namespace Satino.DataLayer.DemoData
             db.MajorShops.Add(new MajorShop { MinSelectedProduct = 6, Count = 3, PriceMajor = 290000, Createdate = now, FarbicType = abrisham });
 
             db.giftcards.AddRange(
-                new giftcard { Code = "1404", Amount = 20000, NumberUse = 50 },
-                new giftcard { Code = "7777", Amount = 35000, NumberUse = 10 });
+                new GiftCard { Code = "1404", Amount = 20000, NumberUse = 50 },
+                new GiftCard { Code = "7777", Amount = 35000, NumberUse = 10 });
             db.gifcardDates.Add(new gifcardDate
             {
                 Code = "YALDA", Amount = 30000, NumberUse = 100,

@@ -237,7 +237,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var item in db.FactorMains.Where(x=> x.Paymentstatus == "100").OrderByDescending(x => x.DateCreateDatetime).Take(5))
+                                @foreach (var item in db.FactorMains.Where(x=> x.Paymentstatus == "100").OrderByDescending(x => x.DateCreateDatetime).Take(5).ToList())
                                 {
                                     <tr>
                                         <td class="sorting_1">@counter</td>
@@ -314,7 +314,7 @@
                 <!-- /.box-header -->
                 <div class="box-body">
                     <ul class="products-list product-list-in-box">
-                        @foreach (var item in db.Products.OrderByDescending(x => x.CreateDate).Take(4))
+                        @foreach (var item in db.Products.OrderByDescending(x => x.CreateDate).Take(4).ToList())
                         {
                             <li class="item">
 

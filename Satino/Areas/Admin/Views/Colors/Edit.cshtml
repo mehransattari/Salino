@@ -27,7 +27,7 @@
 
 
 
-        @Html.HiddenFor(x => x.Id)
+        @Html.AntiForgeryToken()
         <div class="form-horizontal">
             <h4>ویرایش   رنگ @Model.color</h4>
             <hr />

@@ -1,0 +1,6 @@
+@page { margin: 12mm; }
+body { direction: rtl; background: white; color: black; }
+table { width: 100%; border-collapse: collapse; }
+thead { display: table-header-group; }
+tr, img { break-inside: avoid; }
+button, .btn, .no-print { display: none !important; }

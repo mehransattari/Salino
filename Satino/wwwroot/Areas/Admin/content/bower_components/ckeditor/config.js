@@ -5,7 +5,7 @@
 
 CKEDITOR.editorConfig = function( config ) {
     config.language='fa';
-    config.skin='bootstrapck';
+    config.skin='moono';
     config.removePlugins='about,a11yhelp,clipboard,find,flash,forms,iframe,magicline,pagebreak,pastefromword,preview,scayt,showblocks,smiley,specialchar,table,tabletools,templates,wsc';
     config.extraPlugins = 'wpmore';
     config.height='360px';

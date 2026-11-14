@@ -28,7 +28,7 @@ namespace Satino.Areas.Admin.Controllers
             {
                 return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
             }
-            giftcard giftcard = db.giftcards.Find(id);
+            GiftCard giftcard = db.giftcards.Find(id);
             if (giftcard == null)
             {
                 return HttpNotFound();
@@ -47,7 +47,7 @@ namespace Satino.Areas.Admin.Controllers
         // more details see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create( giftcard giftcard)
+        public ActionResult Create( GiftCard giftcard)
         {
             if (ModelState.IsValid)
             {
@@ -67,7 +67,7 @@ namespace Satino.Areas.Admin.Controllers
             {
                 return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
             }
-            giftcard giftcard = db.giftcards.Find(id);
+            GiftCard giftcard = db.giftcards.Find(id);
             if (giftcard == null)
             {
                 return HttpNotFound();
@@ -80,7 +80,7 @@ namespace Satino.Areas.Admin.Controllers
         // more details see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit( giftcard giftcard)
+        public ActionResult Edit( GiftCard giftcard)
         {
             if (ModelState.IsValid)
             {
@@ -98,7 +98,7 @@ namespace Satino.Areas.Admin.Controllers
             {
                 return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
             }
-            giftcard giftcard = db.giftcards.Find(id);
+            GiftCard giftcard = db.giftcards.Find(id);
             if (giftcard == null)
             {
                 return HttpNotFound();
@@ -111,7 +111,7 @@ namespace Satino.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult DeleteConfirmed(int id)
         {
-            giftcard giftcard = db.giftcards.Find(id);
+            GiftCard giftcard = db.giftcards.Find(id);
             db.giftcards.Remove(giftcard);
             db.SaveChanges();
             return RedirectToAction("Index");

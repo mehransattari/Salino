@@ -6,7 +6,6 @@
 @{
     ViewBag.Title = "Search";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    int counter = 1;
     SatinoContext db = new SatinoContext();
     var loadInfoUrl = Url.Action(action: "PagedIndex", controller: "Product");
 
@@ -21,6 +20,10 @@
 
 
     <div class="proall">
+        @if (!Model.Any())
+        {
+            <p class="store-message">محصولی یافت نشد. کد کالا یا فیلترهای جستجو را تغییر دهید.</p>
+        }
         <nav aria-label="breadcrumb" style="direction:rtl;font-family: IRANSans;text-align-last:center ; text-align-last: center;
                    box-shadow: 0 0 11px 0 #131212; background: #f89721e6;  box-shadow: 0 0 19px 0 #ed2124 inset;  ">
             <ol class="breadcrumb" style="background: none;    display: block;">

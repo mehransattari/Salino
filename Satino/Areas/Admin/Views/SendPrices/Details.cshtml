@@ -1,0 +1,12 @@
+@model Satino.Models.SendPrice
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "جزئیات ارسال";
+}
+<section class="box box-info"><div class="box-body" dir="rtl">
+    <h1>جزئیات ارسال</h1>
+    <dl>
+        <dt>تعداد خرید برای ارسال رایگان</dt><dd>@Model.AsNumber</dd>
+    </dl>
+    <a asp-action="Index">بازگشت به فهرست</a>
+</div></section>

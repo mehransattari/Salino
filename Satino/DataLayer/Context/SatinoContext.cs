@@ -66,7 +66,7 @@ namespace Satino.DataLayer
 
         #region Offers
         public DbSet<SendPrice> SendPrices { get; set; }
-        public DbSet<giftcard> giftcards { get; set; }
+        public DbSet<GiftCard> giftcards { get; set; }
         public DbSet<gifcardDate> gifcardDates { get; set; }
         public DbSet<OfferPrice> OfferPrices { get; set; }
         public DbSet<MajorShop> MajorShops { get; set; }
@@ -103,7 +103,7 @@ namespace Satino.DataLayer
             modelBuilder.Entity<ImageOffer>().ToTable("ImageOffers");
             modelBuilder.Entity<ImageAdver>().ToTable("ImageAdvers");
             modelBuilder.Entity<SendPrice>().ToTable("SendPrices");
-            modelBuilder.Entity<giftcard>().ToTable("giftcards");
+            modelBuilder.Entity<GiftCard>().ToTable("giftcards");
             modelBuilder.Entity<gifcardDate>().ToTable("gifcardDates");
             modelBuilder.Entity<OfferPrice>().ToTable("OfferPrices");
             modelBuilder.Entity<MajorShop>().ToTable("MajorShops");

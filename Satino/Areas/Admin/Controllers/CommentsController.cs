@@ -127,7 +127,7 @@ namespace Satino.Areas.Admin.Controllers
 
                     Comments model = new Comments()
                     {
-                        Id = comments.Id + 1,
+
                         ProductId = comments.ProductId,
                         ParentId = comments.Id,
                         TextComment = comments.TextComment,
@@ -148,7 +148,6 @@ namespace Satino.Areas.Admin.Controllers
                 return RedirectToAction("Index");
             }
 
-            return View(comments);
             ViewBag.ProductId = new SelectList(db.Products, "Id", "Name", comments.ProductId);
             return View(comments);
         }
@@ -182,9 +181,20 @@ namespace Satino.Areas.Admin.Controllers
             }
             return View(comment);
         }
+        [HttpGet]
         public ActionResult Delete(int? id)
         {
-            Comments comments = db.Comments.Find(id);
+            var comment = db.Comments.Find(id);
+            return comment == null ? NotFound() : View(comment);
+        }
+
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public ActionResult DeleteConfirmed(int id)
+        {
+            var comments = db.Comments.Find(id);
+            if (comments == null) return NotFound();
+            db.Comments.RemoveRange(db.Comments.Where(c => c.ParentId == id));
             db.Comments.Remove(comments);
             db.SaveChanges();
             return RedirectToAction("Index");

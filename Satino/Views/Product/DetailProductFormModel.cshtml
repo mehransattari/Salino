@@ -10,7 +10,6 @@
     var offerdetail = db.OfferPrices.OrderByDescending(x => x.Createdate).FirstOrDefault();
     var FarbicProducts = db.FarbicTypeProducts.Where(x => x.ProductId == Model.Id).ToList();
     var FarbicTypes = db.FarbicTypes;
-    int selectedfarbictype = 0;
     int countAll = 0;
 
     if (Session["AllShopCart"] != null)
@@ -207,10 +206,10 @@
                                                             <div class="form-check-inline " style="">
                                                                 <div class="farbictype " style="margin-bottom:12px;">
 
-                                                                    <input type="radio" id="1" @((firstId != 0) ? "checked" : "")
-                                                                           value="@item.Id"name="FarbictypeId"
+                                                                    <input type="radio" id="fabric-@item.Id" @((firstId != 0) ? "checked" : "")
+                                                                           value="@item.Id" name="FarbictypeId"
                                                                            style="height: 20px;">
-                                                                    <label for="huey">@item.tiltle : @item.PriceMain.ToString("#,0تومان")</label>
+                                                                    <label for="fabric-@item.Id">@item.tiltle : @item.PriceMain.ToString("#,0تومان")</label>
                                                                  
 
                                                                 </div>
@@ -221,10 +220,10 @@
                                                             <div class="form-check-inline " style="">
                                                                 <div class="farbictype " style="margin-bottom:12px;">
 
-                                                                    <input type="radio" id="1"
-                                                                           value="@item.Id"name="FarbictypeId"
+                                                                    <input type="radio" id="fabric-@item.Id"
+                                                                           value="@item.Id" name="FarbictypeId"
                                                                            style="height: 20px;">
-                                                                    <label for="huey">@item.tiltle : @item.PriceMain.ToString("#,0تومان")</label>
+                                                                    <label for="fabric-@item.Id">@item.tiltle : @item.PriceMain.ToString("#,0تومان")</label>
                                                                  
 
                                                                 </div>
@@ -238,6 +237,17 @@
                                         </div>
                                     </div>
                                 </div>
+                                @{
+                                    var colors = db.ColorsProducts.Where(c => c.ProductId == Model.Id)
+                                        .Select(c => new { c.ColorId, Name = c.color.color }).ToList();
+                                }
+                                @if (colors.Count > 0)
+                                {
+                                    <label for="product-color">رنگ</label>
+                                    <select id="product-color" name="selectedColor">
+                                        @foreach (var color in colors) { <option value="@color.ColorId">@color.Name</option> }
+                                    </select>
+                                }
                                 <div class="rating cartDetailPro">
                                     <div class="col-md-12">
 
@@ -245,34 +255,18 @@
 
                                     </div>
                                     <br />        <br />
-                                    @{
-                                        List<ShopCartItem> shopcartMajor = Session["shopcartMajor"] as List<ShopCartItem>;
-                                    }
-                                    @if (User.Identity.IsAuthenticated)
+                                    @if (firstId == 0)
                                     {
-                                        if (db.users.Where(x => x.Mobile == User.Identity.Name).FirstOrDefault() != null)
-                                        {
-                                            <button type="submit" style="        border-radius: 6px;
-                                        font-size: large;
-                                        background: #f89721b0;
-                                        box-shadow: 0 0 19px 0 #ed212494 inset;
-                                        padding: 7px;
-                                        font-size: 12px ">
-
-                                                ثبت در سبد خرید
-                                            </button>
-                                        }
+                                        <p>این محصول در حال حاضر قابل سفارش نیست.</p>
+                                    }
+                                    else if (User.Identity?.IsAuthenticated == true)
+                                    {
+                                        <button type="submit" class="btn btnregister">افزودن به سبد خرید</button>
                                     }
                                     else
                                     {
-                                        <button type="button">
-                                            لطقا وارد شوید
-                                        </button>
-
+                                        <a href="/User/login">برای خرید وارد حساب شوید</a>
                                     }
-
-                                    <p>
-
                                 </div>
 
                             </form>
@@ -309,7 +303,7 @@
                                     }
                                 }
                             }
-                            <a v-on:click="AddCompare(@Model.Id)" class="btn   btnregister"><p style="margin-top: 6px;">ثبت در علاقه مندی ها</p></a>
+                            <button type="button" v-on:click="AddCompare(@Model.Id)" class="btn   btnregister"><p style="margin-top: 6px;">افزودن به مقایسه</p></button>
                         </div>
                     </div>
                 </div>

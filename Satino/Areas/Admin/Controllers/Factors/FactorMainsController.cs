@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using Satino.ToShamsi;
 using System.Net;
 using Satino.DataLayer;
 using Satino.Models;
@@ -360,9 +361,8 @@ namespace Satino.Areas.Admin.Controllers
                 }
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-             
               return Redirect("~/Home/Error");
               
             }
@@ -404,9 +404,26 @@ namespace Satino.Areas.Admin.Controllers
             if (ModelState.IsValid)
             {
 
-                factorMain.TypeSendPostName = factorMain.RoleId == 3 ?
-                    db.TypeSendPosts.Find(factorMain.TypeSendPostId).NameHaml :
-                    db.SendForMajors.Find(factorMain.TypeSendPostId).NameHaml;
+                var buyer = db.users.FirstOrDefault(u => u.Mobile == factorMain.UserMobile && u.RoleId >= 3);
+                var shipping = db.TypeSendPosts.Find(factorMain.TypeSendPostId);
+                if (buyer == null || shipping == null || factorMain.Amount < 0)
+                {
+                    ModelState.AddModelError("", "مشتری، مبلغ و روش ارسال را بررسی کنید.");
+                    ViewBag.TypeSendPostId = new SelectList(db.TypeSendPosts, "Id", "NameHaml", factorMain.TypeSendPostId);
+                    return View(factorMain);
+                }
+                factorMain.TypeSendPostName = shipping.NameHaml;
+                factorMain.UserId = buyer.Id;
+                factorMain.RoleId = buyer.RoleId;
+                factorMain.Username = buyer.UserName;
+                factorMain.AddressUser = buyer.StreetAddress;
+                factorMain.UserCodePosti = buyer.PostalCode;
+                factorMain.UserCity = buyer.cityname;
+                factorMain.UserOstan = buyer.ostanname;
+                factorMain.SumAllPrice = factorMain.Amount;
+                var now = DateTime.Now;
+                factorMain.DateCreateDatetime = now;
+                factorMain.DateCreate = now.ToShortDateString().ToShamsi();
 
                 db.FactorMains.Add(factorMain);
                 db.SaveChanges();

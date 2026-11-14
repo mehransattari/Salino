@@ -1,85 +1,22 @@
-﻿@using Satino.DataLayer;
+@using Satino.DataLayer
 @{
-
-    SatinoContext db = new SatinoContext();
-
+    using var db = new SatinoContext();
+    var products = db.Products.Where(p => p.IsShow).OrderByDescending(p => p.CreateDateEnglish).Take(12)
+        .Select(p => new { p.Id, p.CodeKala, p.ImgMain, p.GroupProduct.GroupTitle }).ToList();
 }
-
-<div style="margin-top: 299px;" class="container lastProDesktop">
-
-    <!------ Include the above in your HEAD tag ---------->
-    <div class="container" style="width: 100%; max-width: 830px;">
-        <div class="row" style="text-align: right; margin: 24px;">
-            <div class="col-12">
-                <h3 style="font-family: IRANSans;">آخرین محصولات</h3>
-            </div>
-        </div>
-        <hr />
-        
-        <div class="owl-carousel testimonial-carousel">
-            @if (db.Products.Count() != 0)
-            {
-                foreach (var item in db.Products.OrderByDescending(x => x.CreateDateEnglish).Take(12).ToList())
-                {
-           
-                <div class="single-testimonial" style="margin: 15px;"onclick="window.location.href='/Product/DetailProduct/'+@item.Id">
-                    <img src="~/Content/imgpro/@item.ImgMain" alt="@item.GroupProduct.GroupTitle @item.CodeKala" loading="lazy">
-                    <div class="testimonials-person-info">
-                        <p><b>@item.CodeKala</b><br />@item.GroupProduct.GroupTitle</p>
-                    </div>
-                
-                </div>
-                }
-
-            }
-        </div>
+<section id="latest-products" class="store-products">
+    <h2>آخرین محصولات</h2>
+    @if (products.Count == 0)
+    {
+        <p>هنوز محصولی ثبت نشده است.</p>
+    }
+    <div class="store-product-grid">
+        @foreach (var product in products)
+        {
+            <a href="/Product/DetailProduct/@product.Id">
+                <img src="~/Content/imgpro/@product.ImgMain" alt="" loading="lazy" />
+                <span><strong>@product.GroupTitle</strong><bdi>@product.CodeKala</bdi></span>
+            </a>
+        }
     </div>
-
-
-
-</div>
-
-<!------ Last Products ---------->
-<div style="" class="container lastProMob">
-
-    <div class="container" style="">
-        <div class="row" style="text-align: right; margin: 24px;">
-            <div class="col-12">
-                <h3 style="font-family: IRANSans;">آخرین محصولات</h3>
-            </div>
-        </div>
-        <hr />
-        
-        <div class="owl-carousel testimonial-carousel">
-            @if (db.Products.Count() != 0)
-            {
-                foreach (var item in db.Products.OrderByDescending(x => x.CreateDateEnglish).Take(12).ToList())
-                {
-                    
-                    <div class="single-testimonial" style="margin: 15px;"onclick="window.location.href='/Product/DetailProduct/'+@item.Id">
-                        <img src="~/Content/imgpro/@item.ImgMain" alt="@item.GroupProduct.GroupTitle @item.CodeKala" loading="lazy">
-                        <div class="testimonials-person-info">
-
-                            <p>
-                                <b>@item.CodeKala</b><br />
-
-                                @item.GroupProduct.GroupTitle
-
-                            </p>
-
-                        </div>
-                    
-                    </div>
-
-                }
-            }
-
-            </div>
-    </div>
-
-</div>
-
-
-
-
-
+</section>

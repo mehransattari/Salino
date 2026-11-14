@@ -164,7 +164,7 @@ namespace Satino.Areas.Admin.Controllers
             {
                 return HttpNotFound();
             }
-            return View(factorMain);
+            return View("~/Areas/Admin/Views/FactorMains/Details.cshtml", factorMain);
         }
         public ActionResult ReportsDaysPrint(StatusAllTypeFactorsEnum statusAllTypeFactorsEnum = 0,string AsDate = "")
         {

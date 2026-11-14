@@ -1,0 +1,13 @@
+@model Satino.Models.TypeSendPost
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "جزئیات ارسال";
+}
+<section class="box box-info"><div class="box-body" dir="rtl">
+    <h1>جزئیات ارسال</h1>
+    <dl>
+        <dt>روش ارسال</dt><dd>@Model.NameHaml</dd>
+        <dt>هزینهٔ ارسال</dt><dd>@Model.PriceHaml</dd>
+    </dl>
+    <a asp-action="Index">بازگشت به فهرست</a>
+</div></section>

@@ -1,33 +1,21 @@
-﻿@model Satino.Models.ImageAdver
-@using Satino.DataLayer;
-@{
-    SatinoContext db = new SatinoContext();
-  
-}
-
-@if(Model!=null)
+@model Satino.Models.ImageAdver
+@using Satino.DataLayer
+@if (Model != null)
 {
-
-
-
-    <div class="img1  ">
-        <a href="/Product/ListProducts/@Model.GroupIdTopLeft">
-            <img src="~/Content/imgadvr/@Model.Img3" alt="دسته‌بندی محصولات" loading="lazy" />
-        </a>
-    </div>
-    <div class="img2 ">
-        <a href="/Product/ListProducts/@Model.GroupIdTopRight">
-            <img src="~/Content/imgadvr/@Model.Img1" alt="دسته‌بندی محصولات" loading="lazy" />
-        </a>
-    </div>
-    <div class="img3 ">
-        <a href="/Product/ListProducts/@Model.GroupIdBottomLeft">
-            <img src="~/Content/imgadvr/@Model.Img4" alt="دسته‌بندی محصولات" loading="lazy" />
-        </a>
-    </div>
-    <div class="img4 ">
-        <a href="/Product/ListProducts/@Model.GroupIdBottomRight">
-            <img src="~/Content/imgadvr/@Model.Img2" alt="دسته‌بندی محصولات" loading="lazy" />
-        </a>
-    </div>
+    using var db = new SatinoContext();
+    var groups = db.groupProducts.Select(g => new { g.Id, g.GroupTitle }).ToDictionary(g => g.Id, g => g.GroupTitle);
+    var tiles = new[] { ("top-right", Model.GroupIdTopRight, Model.Img1), ("top-left", Model.GroupIdTopLeft, Model.Img3),
+                        ("bottom-right", Model.GroupIdBottomRight, Model.Img2), ("bottom-left", Model.GroupIdBottomLeft, Model.Img4) };
+    <section aria-label="دسته‌بندی محصولات" class="store-categories">
+        @foreach (var (position, id, image) in tiles)
+        {
+            if (!string.IsNullOrWhiteSpace(image))
+            {
+                <a class="tile-@position" href="/Product/ListProducts/@id">
+                    <img src="~/Content/imgadvr/@image" loading="lazy" alt="" />
+                    <span>@(groups.GetValueOrDefault(id) ?? "مشاهده محصولات") <i class="fa fa-angle-left" aria-hidden="true"></i></span>
+                </a>
+            }
+        }
+    </section>
 }

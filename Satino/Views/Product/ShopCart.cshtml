@@ -154,6 +154,7 @@
                                     <input hidden value="@item.CodeKala" name="CodeKala" />
                                     <input hidden value="@item.FarbictypeId" name="FarbictypeId" />
                                     <input hidden value="@item.FarbicTypeProductId" name="FarbicTypeProductId" />
+                                    <input type="hidden" name="colorId" value="@item.colorId" />
                                     <input hidden value="@item.GroupId" name="GroupId" />
                                     <input hidden value="@item.Farbictypeprice" name="Farbictypeprice" />
                                     <input hidden value="@item.ProductID" name="productId" />
@@ -174,7 +175,7 @@
 
                             <!--عملیات-------------------------------------------------->
                             <td class="" data-th="">
-                                <a href="/Product/DeleteFromShopCart/@item.FarbicTypeProductId" class="btn btn-danger btnrefresh"
+                                <a href="/Product/DeleteFromShopCart/@(item.FarbicTypeProductId)?colorId=@item.colorId" class="btn btn-danger btnrefresh"
                                    style="font-size: medium; font-family: IRANSans; border-radius: 11px;    border: 1px solid #212529; box-shadow: 0 0 11px 0 black;">
                                     حذف
                                     <i class="fa fa-remove"></i>
@@ -375,6 +376,7 @@
                                     <input hidden value="@item.CodeKala" name="CodeKala" />
                                     <input hidden value="@item.FarbictypeId" name="FarbictypeId" />
                                     <input hidden value="@item.FarbicTypeProductId" name="FarbicTypeProductId" />
+                                    <input type="hidden" name="colorId" value="@item.colorId" />
                                     <input hidden value="@item.GroupId" name="GroupId" />
                                     <input hidden value="@item.Farbictypeprice" name="Farbictypeprice" />
                                     <input hidden value="@item.ProductID" name="productId" />
@@ -398,7 +400,7 @@
                                 box-shadow: 0 0 5px 0 black;">
                             جمع  :    @item.sumproduct.ToString(" #,0 تومان")
                         </span>
-                        <a href="/Product/DeleteFromShopCart/@item.FarbicTypeProductId" class="btn btn-danger btnrefresh"
+                        <a href="/Product/DeleteFromShopCart/@(item.FarbicTypeProductId)?colorId=@item.colorId" class="btn btn-danger btnrefresh"
                            style="        font-size: medium;
         font-family: IRANSans;
         border-radius: 11px;

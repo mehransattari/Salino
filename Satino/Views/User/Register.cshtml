@@ -3,7 +3,7 @@
     ViewBag.Title = "Register";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
-<script src="~/Content/sweetalert/sweetalert.min.js"></script>
+<script src="~/Content/sweetalert/sweetalert.js"></script>
 <style>
     #CaptchaImage {
         width: 100%;
@@ -162,7 +162,7 @@
                         <script src='https://www.google.com/recaptcha/api.js'></script>
                         @Html.Label("کدامنیتی", htmlAttributes: new { @class = "control-label col-md-3", @style = "display: flex;" })
                         <div class="col-md-9" style="text-align: center;">
-                            @Html.Captcha("Refresh", "حروف تصویر را واردکنید. ", 4, "لطفا کد امنیتی راوارد کنید!", true)                       
+                            @Html.Captcha("تصویر جدید", "حروف تصویر را واردکنید. ", 4, "لطفا کد امنیتی راوارد کنید!", true)
                         </div>
                     </div>
                 </div>
@@ -182,14 +182,14 @@
 
                                     عمده عادی
                                 </label>
-                                @Html.RadioButton("RoleId", "5")
+                                @Html.RadioButton("RoleId", "4")
                             </div>
                             <div class="form-check-inline">
                                 <label class="form-check-label">
 
                                     عمده نمایندگی
                                 </label>
-                                @Html.RadioButton("RoleId", "6")
+                                @Html.RadioButton("RoleId", "5")
                             </div>
 
                         </div>

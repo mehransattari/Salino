@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# production connection string / secrets: never commit (see Satino/appsettings.Production.example.json)
+Satino/appsettings.Production.json

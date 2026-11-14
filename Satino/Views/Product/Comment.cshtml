@@ -1,104 +1,39 @@
-﻿@model Satino.Models.Comments
-@using Satino.DataLayer;
+@model Satino.Models.Comments
+@using Satino.DataLayer
 @{
-
-    SatinoContext db = new SatinoContext();
+    using var db = new SatinoContext();
+    int productId = Convert.ToInt32(ViewBag.proid);
+    var comments = db.Comments.Where(c => c.ProductId == productId && c.IsShow).OrderBy(c => c.Id).ToList();
+    var feedback = TempData["successmsgComment"] ?? TempData["errormsgComment"];
 }
-<script src="~/Content/sweetalert/sweetalert.js"></script>
-<div class="row bootstrap snippets">
-    <div class="col-md-12  col-sm-12">
-        <div class="comment-wrapper">
-            <div class="panel panel-info">
-                <div class="panel-heading">
-                    <h3 style="font-family: IRANSans">نظرات</h3>
-                </div>
-                <div class="panel-body">
-                    <form action="/Product/Comment" method="post">
-                        @*@Html.EditorFor(model => model.Name, new { htmlAttributes = new { @class = "form-control" ,placeholder = "نام خودراواردکنید..." } })
-                            @Html.ValidationMessageFor(model => model.Name, "", new { @class = "text-danger" })*@
-                        <input style="font-size: 15px;" type="text" name="Name" class="form-control" placeholder="نام خودراواردکنید..." />
-                        <br />
-                        @*@Html.EditorFor(model => model.TextComment, new { htmlAttributes = new { @class = "form-control", placeholder = "متن نظر..." } })
-                            @Html.ValidationMessageFor(model => model.TextComment, "", new { @class = "text-danger" })*@
-                        <textarea name="TextComment" style="font-size: 15px;" class="form-control" placeholder="متن نظر..." rows="3"></textarea>
-                        <br>
-                        <button type="submit" class="btn btn-info pull-right">ارسال</button>
-                        <div class="clearfix"></div>
-                    </form>
-                    <hr>
-                    <ul class="media-list">
-                        @if (db.Comments.Count() != 0)
-                        {
-                            int proid = Convert.ToInt32(ViewBag.proid);
-                            foreach (var item in db.Comments.Where(x => x.ProductId == proid).ToList())
-                            {
-                                if (item.IsShow == true)
-                                {
-                                   if (item.ParentId != null)
-                                    {
-                                        <li class="media"style="padding: 0px 74px;">
-                                            <a href="#" class="pull-left">
-                                                @if (item.ParentId == null)
-                                                {
-
-                                                    <img style="height:55px;width:55px;" src="~/Content/img/Layer1.png" alt="" class="img-circle">
-                                                }
-                                                else
-                                                {
-
-                                                    <img style="height:55px;width:55px;" src="~/Content/img/Layer6.png" alt="" class="img-circle">
-                                                }
-
-                                            </a>
-                                            <div class="media-body">
-                                                <span class="text-muted pull-right">
-                                                    <small class="text-muted">@item.Createdate</small>
-                                                </span>
-                                                <strong class="text-success">@item.Name</strong>
-                                                <p>
-                                                    @item.TextComment
-                                                </p>
-                                            </div>
-                                        </li>
-                                    }
-                                    else
-                                    {
-                                        <li class="media">
-                                            <a href="#" class="pull-left">
-                                                @if (item.ParentId == null)
-                                                {
-
-                                                    <img style="height:55px;width:55px;" src="~/Content/img/Layer1.png" alt="" class="img-circle">
-                                                }
-                                                else
-                                                {
-
-                                                    <img style="height:55px;width:55px;" src="~/Content/img/Layer6.png" alt="" class="img-circle">
-                                                }
-
-                                            </a>
-                                            <div class="media-body">
-                                                <span class="text-muted pull-right">
-                                                    <small class="text-muted">@item.Createdate</small>
-                                                </span>
-                                                <strong class="text-success">@item.Name</strong>
-                                                <p>
-                                                    @item.TextComment
-                                                </p>
-                                            </div>
-                                        </li>
-                                    }
-
-                                }
-
-                            }
-                        }
-
-                    </ul>
-                </div>
-
-            </div>
+<section class="product-reviews" id="product-comments" aria-labelledby="review-heading">
+    <h2 id="review-heading">نظرات کاربران</h2>
+    <div class="product-review-columns">
+        <div class="product-thread">
+            @if (comments.Count == 0)
+            {
+                <p>هنوز نظری برای این محصول منتشر نشده است.</p>
+            }
+            @foreach (var comment in comments.Where(c => c.ParentId == null || !comments.Any(p => p.Id == c.ParentId)))
+            {
+                <article>
+                    <header><strong>@comment.Name</strong><small>@comment.Createdate</small></header>
+                    <p>@comment.TextComment</p>
+                    @foreach (var reply in comments.Where(c => c.ParentId == comment.Id))
+                    {
+                        <blockquote><strong>@reply.Name</strong><p>@reply.TextComment</p><small>@reply.Createdate</small></blockquote>
+                    }
+                </article>
+            }
         </div>
-
+        <form method="post" action="/Product/Comment">
+            <input type="hidden" name="ProductId" value="@productId" />
+            <label for="review-name">نام شما</label>
+            <input id="review-name" name="Name" autocomplete="name" required maxlength="20" />
+            <label for="review-body">نظر شما</label>
+            <textarea id="review-body" name="TextComment" rows="3" required></textarea>
+            <button type="submit">ارسال نظر</button>
+            @if (feedback != null) { <p role="status">@feedback</p> }
+        </form>
     </div>
-</div>
+</section>

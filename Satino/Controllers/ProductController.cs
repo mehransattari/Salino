@@ -711,26 +711,23 @@ namespace Satino.Controllers
 
         }
         [HttpPost]
-        public ActionResult Comment(Comments comment)
+        public ActionResult Comment([Bind("Name,TextComment,ProductId")] Comments comment)
         {
-          
-
+            int productId = comment.ProductId != 0 ? comment.ProductId : Convert.ToInt32(Session["ProductId"]);
+            if (!db.Products.Any(p => p.Id == productId && p.IsShow)) return MissingProduct();
             if (ModelState.IsValid)
             {
-
-                comment.ProductId = Convert.ToInt32(Session["ProductId"]);
-                comment.Createdate = comment.Createdate + "_" + DateTime.Now.ToString("HH:mm:dd");
+                comment.ProductId = productId;
+                comment.Createdate += "_" + DateTime.Now.ToString("HH:mm:ss");
                 db.Comments.Add(comment);
                 db.SaveChanges();
-                TempData["successmsgComment"] = "نظر شما با موفقیت ثبت گردید.";
-                ViewBag.success = "نظر شما با موفقیت ثبت گردید.";
-                return RedirectToAction(nameof(DetailProduct), new { id = Convert.ToInt32(Session["ProductId"]) });
+                TempData["successmsgComment"] = "نظر شما ثبت شد و پس از بررسی نمایش داده می‌شود.";
             }
-            TempData["errormsgComment"] = "لطفا موارد مورد نیاز را وارد کنید.";
-            ViewBag.error = "لطفا موارد مورد نیاز را وارد کنید.";
-            return RedirectToAction(nameof(DetailProduct), new { id = Convert.ToInt32(Session["ProductId"]) });
-
-
+            else
+            {
+                TempData["errormsgComment"] = "نام و متن نظر را بررسی کنید.";
+            }
+            return Redirect(Url.Action(nameof(DetailProduct), new { id = productId }) + "#product-comments");
         }
         #endregion
 

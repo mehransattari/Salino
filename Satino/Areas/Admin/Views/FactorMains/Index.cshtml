@@ -1,4 +1,4 @@
-﻿
+
 
 @model X.PagedList.IPagedList<Satino.Models.FactorMain>
 @using X.PagedList.Mvc.Core
@@ -245,13 +245,9 @@
                                     @Html.DisplayFor(modelItem => item.UserMobile)
                                 </td>
                                 <td>
-                                    <div class="btn-group">
-                                        <button type="button" class="btn btn-info btn-flat dropdown-toggle" data-toggle="dropdown">عملیات</button>
-                                        <button type="button" class="btn btn-info btn-flat dropdown-toggle" data-toggle="dropdown">
-                                            <span class="caret"></span>
-                                            <span class="sr-only">Toggle Dropdown</span>
-                                        </button>
-                                        <ul class="dropdown-menu" role="menu">
+                                    <details class="row-actions">
+                                            <summary>عملیات</summary>
+                                            <ul>
                                            
                                             <li>@Html.ActionLink("جزئیات", "Details", new { id = item.Id }, new { @class = "btn btn-block btn-info btn-flat", @style = "color:white" })</li>
                                      
@@ -262,7 +258,7 @@
                                                 @Html.ActionLink("چاپ سفارش ", "ReportFactors", new { id = item.Id, typesend = item.TypeSendPostId, Discount = item.Discount }, new { @class = "btn btn-block btn-success btn-flat", @style = "color:white" })
                                             </li>
                                         </ul>
-                                    </div>
+                                        </details>
 
                                 </td>
                                 <td>

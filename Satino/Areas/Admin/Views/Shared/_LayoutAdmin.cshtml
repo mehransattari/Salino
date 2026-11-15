@@ -1,14 +1,25 @@
-@using Satino.DataLayer;
+@using Satino.DataLayer
 @{
-
-    SatinoContext db = new SatinoContext();
+    using var db = new SatinoContext();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var groups = new[] {
+        ("فروش", new[] { ("داشبورد","Default","Index","dashboard"), ("سفارش‌ها","FactorMains","Index","shopping-bag"), ("فروش روزانه","Report","ReportsDays","calendar"), ("فروش ماهانه","Report","ReportMonth","bar-chart") }),
+        ("کاتالوگ", new[] { ("محصولات","Products","Index","tags"), ("گروه‌های محصول","GroupProducts","Index","th-large"), ("پارچه‌ها","FarbicTypes","Index","th"), ("رنگ‌ها","Colors","Index","tint"), ("مناسبت‌ها","Monasebats","Index","diamond") }),
+        ("مشتریان", new[] { ("کاربران","Users","Index","users"), ("تیکت‌ها","Tickets","Index","ticket"), ("نظرها","Comments","Index","comments-o"), ("پیشنهادها و انتقادها","Entegadats","Index","envelope-o") }),
+        ("تخفیف و ارسال", new[] { ("تخفیف خرید","OfferPrices","Index","tag"), ("اولین خرید","OfferFirstShops","Index","gift"), ("مشتریان وفادار","OfferNumberShops","Index","star-o"), ("ارسال رایگان","SendPrices","Index","truck"), ("روش‌های ارسال","TypeSendPosts","Index","archive") }),
+        ("فروشگاه", new[] { ("تصاویر اصلی","ImageMains","Index","picture-o"), ("تصاویر تبلیغاتی","ImageAdvers","Index","image"), ("تصاویر تخفیف","ImageOffers","Index","ticket"), ("شبکه‌های اجتماعی","Socials","Index","share-alt"), ("مجوزها","Mojavezs","Index","certificate"), ("تنظیمات","Settings","Index","sliders"), ("راهنمای مدیریت","Default","Help","question-circle") })
+    };
+    var section = controller switch { "Galleries" or "FarbicTypeProducts" => "Products", "FactorDetails" => "FactorMains", "MonasebatProducts" => "Monasebats", _ => controller };
+    bool active(string c,string a) => c == section && (c is "Report" or "Default" ? a == action : true);
+    var pageTitle = groups.SelectMany(g => g.Item2).FirstOrDefault(i => active(i.Item2,i.Item3)).Item1 ?? "پنل مدیریت";
+    var adminName = db.users.Where(u => u.Mobile == User.Identity.Name).Select(u => u.UserName).FirstOrDefault();
 }
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
-
 <head>
     <meta charset="utf-8">
-    <title>مدیریت ساتینو</title>
+    <title>@pageTitle | مدیریت ساتینو</title>
     <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -25,7 +36,6 @@
     <!-- jvectormap -->
     <link rel="stylesheet" href="~/Areas/Admin/content/bower_components/jvectormap/jquery-jvectormap.css">
 
-    
     <!-- Theme style -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/AdminLTE.css">
     <!-- AdminLTE Skins. Choose a skin from the css/skins
@@ -33,315 +43,66 @@
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/skins/_all-skins.min.css">
     <link href="~/Content/alertifyjs/alertify.rtl.min.css" rel="stylesheet" />
 
-
-    <link rel="stylesheet"
-          href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
     <!-- customize adminlte -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/customize-adminlte.css">
-
-
-
-
-
-
-
-
-
 
     <script src="@Url.Content("~/Content/js/site-theme.js")"></script>
     <link rel="stylesheet" href="@Url.Content("~/Content/css/site-theme.css")" />
     <link rel="stylesheet" href="~/Content/css/admin-pages.css" asp-append-version="true" />
 </head>
-
-<body class="hold-transition skin-blue sidebar-mini">
-    <div class="wrapper">
-
-        <header class="main-header">
-            <!-- Logo -->
-            <a href="/Admin/Default/Index" class="logo">
-                <!-- mini logo for sidebar mini 50x50 pixels -->
-                <span class="logo-mini">پنل</span>
-                <!-- logo for regular state and mobile devices -->
-                <span class="logo-lg"><b>مدیریت ساتینو</b></span>
-            </a>
-            <!-- Header Navbar: style can be found in header.less -->
-            <nav class="navbar navbar-static-top">
-                <!-- Sidebar toggle button-->
-                <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
-                    <span class="sr-only">نمایش یا بستن منوی مدیریت</span>
-                </a>
-                <div class="navbar-custom-menu">
-                    <a href="/">
-                        <img alt="فروشگاه ساتینو" src="~/Content/img/Layer4.png" style="height: 46px;width: 92px;margin-left: 52px;" />
-                    </a>
-                </div>
-
-            </nav>
-        </header>
-        <!-- right side column. contains the logo and sidebar -->
-        <aside class="main-sidebar">
-            <!-- sidebar: style can be found in sidebar.less -->
-            <section class="sidebar">
-                <!-- Sidebar user panel -->
-                <div class="user-panel">
-
-                    <div class="user-box">
-
-                        @if (User.Identity.IsAuthenticated)
-                        {
-                            <div style="text-align: center;">
-                                <a href="/User/Signout">@db.users.Where(x => x.Mobile == User.Identity.Name).FirstOrDefault().UserName  <span class="fa fa-user fa-2x"></span></a>
-                            </div>
-                        }
-                        <br />
-                        <ul class="list-inline" style="text-align: center;">
-
-                            <li>
-                                <a href="/User/Signout"><span class="fa fa-sign-out fa-2x" data-toggle="tooltip" data-placement="bottom" title="خروج از حساب"></span></a>
-
-                            </li>
-                            <li>
-                                <a href="/"><span class="fa fa-eye fa-2x" data-toggle="tooltip" data-placement="bottom" title="صفحه اصلی سایت"></span></a>
-                            </li>
-
-                            <li>
-                                <a href="/Admin/Default/ChangePassword"><span class="fa fa-key fa-2x" data-toggle="tooltip" data-placement="bottom" title="تغییر رمزعبور"></span></a>
-                            </li>
-
-
-                        </ul>
-                        <hr />
-
-                    </div>
-
-                </div>
-                <!-- search form -->
-                <!-- /.search form -->
-                <!-- sidebar menu: : style can be found in sidebar.less -->
-                <ul class="sidebar-menu" data-widget="tree">
-
-                    <!----------داشبرد--------------->
-                    <li class="active ">
-                        <a href="/Admin/Default/Index">
-                            <i class="fa fa-dashboard"></i> <span>داشبرد</span>
-                        </a>
-
-                    </li>
-                    <!----------کاربران--------------->
-                    <li class="">
-                        <a href="/Admin/Users/Index">
-                            <i class="fa fa-user"></i> <span>کاربران</span>
-                        </a>
-                    </li>
-                    <!----------فاکتورها--------------->
-                    <li class="treeview">
-                        <a href="#">
-                            <i class="fa fa-book"></i>
-                            <span>فاکتورها</span>
-                            <span class="pull-left-container">
-                                <span class="label label-primary pull-left">1</span>
-                            </span>
-                        </a>
-                        <ul class="treeview-menu">
-                            <li><a href="/Admin/FactorMains/Index"><i class="fa fa-book"></i> فاکتور اصلی</a></li>
-
-
-                        </ul>
-                    </li>
-                    <!----------گزارشات--------------->
-                    <li class="treeview">
-                        <a href="#">
-                            <i class="fa fa-file"></i>
-                            <span>گزارشات</span>
-                            <span class="pull-left-container">
-                                <span class="label label-primary pull-left">2</span>
-                            </span>
-                        </a>
-                        <ul class="treeview-menu">
-                            <li><a href="/Admin/Report/ReportsDays"><i class="fa fa-file"></i> گزارشات فروش روزانه</a></li>
-                            <li><a href="/Admin/Report/ReportMonth"><i class="fa fa-file"></i> گزارشات فروش ماهانه</a></li>
-
-                        </ul>
-                    </li>
-                    <!----------محصولات--------------->
-                    <li class="treeview">
-                        <a href="#">
-                            <i class="fa fa-product-hunt"></i>
-                            <span>محصولات</span>
-                            <span class="pull-left-container">
-                                <span class="label label-primary pull-left">4</span>
-                            </span>
-                        </a>
-                        <ul class="treeview-menu">
-                            <li><a href="/Admin/GroupProducts/Index"><i class="fa fa-product-hunt"></i> گروه بندی محصولات</a></li>
-                            <li><a href="/Admin/FarbicTypes/Index"><i class="fa fa-product-hunt"></i> نوع پارچه</a></li>
-                            <li><a href="/Admin/Colors/Index"><i class="fa fa-product-hunt"></i> رنگ ها</a></li>
-                            <li>
-                                @if (db.groupProducts.Count() != 0 && db.Colors.Count() != 0 && db.FarbicTypes.Count() != 0)
-                                {
-                                    <a href="/Admin/Products/Index"><i class="fa fa-product-hunt"></i> محصولات</a>
-                                }
-                                else
-                                {
-                                    <a style="cursor:pointer" data-toggle="modal" data-target="#modal-danger">
-                                        <i class="fa fa-product-hunt"></i>
-                                        محصولات
-                                    </a>
-
-                                }
-
-
-                            </li>
-                            @*<li><a href="/Admin/FarbicTypeProducts/Index"><i class="fa fa-product-hunt"></i> پارچه محصولات</a></li>*@
-                        </ul>
-                    </li>
-
-                    <!----------مناسبت ها--------------->
-                    <!--<li class="treeview">
-                        <a href="#">
-                            <i class="fa fa-diamond"></i>
-                            <span>مناسبت ها</span>
-                            <span class="pull-left-container">
-                                <span class="label label-primary pull-left">2</span>
-                            </span>
-                        </a>
-                        <ul class="treeview-menu">
-                            <li><a href="/Admin/Monasebats/Index"><i class="fa fa-diamond"></i> مناسبت ها</a></li>
-                            <li><a href="/Admin/MonasebatProducts/Index"><i class="fa fa-diamond"></i> محصولات مناسبتی</a></li>
-
-                        </ul>
-                    </li>-->
-                    <!----------تصاویر--------------->
-                    <li class="treeview">
-                        <a href="#">
-                            <i class="fa fa-image"></i>
-                            <span>تصاویر</span>
-                            <span class="pull-left-container">
-                                <span class="label label-primary pull-left">3</span>
-                            </span>
-                        </a>
-                        <ul class="treeview-menu">
-                            <li><a href="/Admin/ImageMains/Index"><i class="fa fa-image"></i> تصویراصلی سایت</a></li>
-                            <li><a href="/Admin/ImageAdvers/Index"><i class="fa fa-image"></i> تصاویرتبلیغاتی</a></li>
-                            <li><a href="/Admin/ImageOffers/Index"><i class="fa fa-image"></i> تصویرتخفیف</a></li>
-                        </ul>
-                    </li>
-                  
-                    <!----------جشنواره ها--------------->
-                    <li class="treeview">
-                        <a href="#">
-                            <i class="fa fa-bomb"></i>
-                            <span>جشنواره ها</span>
-                            <span class="pull-left-container">
-                                <span class="label label-primary pull-left">4</span>
-                            </span>
-                        </a>
-                        <ul class="treeview-menu">
-                            <li><a href="/Admin/OfferPrices/Index"><i class="fa fa-bomb"></i> جشنواره تخفیف خریدچندمی </a></li>
-                            <li><a href="/Admin/OfferFirstShops/Index"><i class="fa fa-bomb"></i> جشنواره خرید اولی ها</a></li>
-                            <li><a href="/Admin/OfferNumberShops/Index"><i class="fa fa-bomb"></i> جشنواره مشتریان وفادار</a></li>
-                            <li><a href="/Admin/SendPrices/Index"><i class="fa fa-bomb"></i> جشنواره ارسال رایگان</a></li>
-
-                        </ul>
-                    </li>
-            
-                    <!----------  شبکه اجتماعی--------------->
-                    <li class="">
-                        <a href="/Admin/Socials/Index">
-                            <i class="fa ion-social-whatsapp"></i> <span>    شبکه اجتماعی</span>
-                        </a>
-
-                    </li>
-                    <!----------  تنظیمات--------------->
-                    <li class="">
-                        <a href="/Admin/Settings/Index">
-                            <i class="fa ion-settings"></i> <span>تنظیمات</span>
-                        </a>
-                    </li>
-                    <!----------  نظرات--------------->
-                    <li class="">
-                        <a href="/Admin/Comments/Index">
-                            <i class="fa fa-comment"></i> <span>نظرات</span>
-                        </a>
-                    </li>
-                    <!----------  تیکت ها--------------->
-                    <li class="">
-                        <a href="/Admin/Tickets/Index">
-                            <i class="fa fa-ticket"></i> <span>تیکت ها</span>
-                        </a>
-                    </li>
-                    <!---------- پیشنهادات وانتقادات--------------->
-                    <li class="">
-                        <a href="/Admin/Entegadats/Index">
-                            <i class="fa fa-commenting-o"></i> <span>پیشنهادات وانتقادات</span>
-                        </a>
-
-                    </li>
-                    <!---------- ارسال پستی--------------->
-                    <li class="">
-                        <a href="/Admin/TypeSendPosts/Index">
-                            <i class="fa fa-cart-plus"></i> <span>ارسال پستی</span>
-                        </a>
-                    </li>
-                    <!---------- مجوز ها--------------->
-                    <li class="">
-                        <a href="/Admin/Mojavezs/Index">
-                            <i class="fa fa-newspaper-o"></i> <span> مجوز ها</span>
-                        </a>
-
-                    </li>
-                    <!---------- راهنمایی ها--------------->
-                    @*<li class="">
-                        <a href="/Admin/Default/Help">
-                            <i class="fa fa-header"></i> <span> راهنمایی</span>
-                        </a>
-
-                    </li>*@
-
-                </ul>
-            </section>
-            <!-- /.sidebar -->
-        </aside>
-
-        <!-- Content Wrapper. Contains page content -->
-        <div class="content-wrapper" >
-            <!-- Content Header (Page header) -->
-            <!-- Main content -->
-            <section class="content">
-                @RenderBody()
-            </section>
-            <!-- /.content -->
-        </div>
-
-        <div class="control-sidebar-bg"></div>
-    </div>
-
-    <div class="modal modal-danger fade" id="modal-danger" style="display: none;">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
-                    </button>
-                    <h4 class="modal-title">اخطار!</h4>
-                </div>
-                <div class="modal-body">
-                    <p>مدیر محترم لطفا ابتدا گروه بندی , رنگ بندی  را پر کنید سپس محصول درج نمائید.</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline pull-left" data-dismiss="modal">خروج</button>
-
-                </div>
+<body class="admin-workspace">
+    <a class="skip-admin" href="#admin-main">رفتن به محتوای صفحه</a>
+    <div class="admin-shell">
+        <aside class="admin-rail">
+            <div class="rail-brand"><a href="/Admin"><img src="~/Content/img/satni.svg" alt="ساتینو" /></a><span>مدیریت فروشگاه</span>
+                <button class="rail-toggle" aria-controls="admin-navigation" aria-expanded="false" type="button"><i class="fa fa-bars"></i> منو</button>
             </div>
-            <!-- /.modal-content -->
+            <nav id="admin-navigation" aria-label="بخش‌های مدیریت">
+                @foreach (var (label, items) in groups) {
+                    <details class="rail-group" open="@(items.Any(i => active(i.Item2,i.Item3)) || label == "فروش")">
+                        <summary>@label</summary>
+                        @foreach (var (name,c,a,icon) in items) {
+                            <a href="@Url.Action(a,c,new { area = "Admin" })" aria-current="@(active(c,a) ? "page" : null)"><i class="fa fa-@icon" aria-hidden="true"></i>@name</a>
+                        }
+                    </details>
+                }
+                <div class="rail-account"><a href="/Admin/Default/ChangePassword"><i class="fa fa-key"></i> تغییر رمز عبور</a><a href="/User/Signout"><i class="fa fa-sign-out"></i> خروج از حساب</a></div>
+            </nav>
+        </aside>
+        <div class="admin-stage">
+            <header class="admin-top"><span><i class="fa fa-user-circle-o"></i> @adminName</span><div>
+                <a href="/"><i class="fa fa-external-link"></i> مشاهدهٔ فروشگاه</a>
+                <button type="button" data-theme-toggle aria-label="تغییر حالت روشن و تیره"><i class="fa fa-adjust"></i></button>
+            </div></header>
+            <main id="admin-main" class="content-wrapper" tabindex="-1"><div class="content">@RenderBody()</div></main>
         </div>
-        <!-- /.modal-dialog -->
     </div>
-
-
-
-
-    <!-- ./wrapper -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            for (const table of document.querySelectorAll(".box-body table.table-hover")) {
+                const header = table.rows[0];
+                if (!header || !Array.from(header.cells).every(cell => cell.tagName === "TH" && cell.colSpan === 1)) continue;
+                const dataRows = Array.from(table.rows).slice(1);
+                if (!dataRows.length || dataRows.some(row => Array.from(row.cells).some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1))) continue;
+                for (const row of dataRows) {
+                    for (const cell of row.cells) {
+                        const name = header.cells[cell.cellIndex]?.textContent.trim();
+                        cell.dataset.label = name || (cell.querySelector("input[type=checkbox]") ? "انتخاب" : "");
+                    }
+                }
+                header.classList.add("record-head");
+                table.classList.add("record-table");
+            }
+        });
+        const toggle = document.querySelector(".rail-toggle");
+        toggle.addEventListener("click", () => toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true")));
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.focus();
+            }
+        });
+    </script>
     <!-- jQuery 3 -->
     <script src="~/Areas/Admin/content/bower_components/jquery/dist/jquery.min.js"></script>
     <!-- Bootstrap 3.3.7 -->
@@ -361,13 +122,8 @@
     <!-- ChartJS -->
     <script src="~/Areas/Admin/content/bower_components/Chart.js/Chart.js"></script>
     <script src="~/Scripts/alertify.min.js"></script>
- 
-
 
     @RenderSection("scripts", false)
 
-
-@await Html.PartialAsync("~/Views/Shared/_ThemeSwitch.cshtml")
 </body>
-
 </html>

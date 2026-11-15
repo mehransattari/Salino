@@ -1,4 +1,4 @@
-﻿@model IEnumerable<Satino.Models.Monasebat>
+@model IEnumerable<Satino.Models.Monasebat>
 
 @{
     ViewBag.Title = "Index";
@@ -66,13 +66,9 @@
 
 
                                         <td>
-                                            <div class="btn-group">
-                                                <button type="button" class="btn btn-info btn-flat dropdown-toggle" data-toggle="dropdown">عملیات</button>
-                                                <button type="button" class="btn btn-info btn-flat dropdown-toggle" data-toggle="dropdown">
-                                                    <span class="caret"></span>
-                                                    <span class="sr-only">Toggle Dropdown</span>
-                                                </button>
-                                                <ul class="dropdown-menu" role="menu">
+                                            <details class="row-actions">
+                                            <summary>عملیات</summary>
+                                            <ul>
                                                     <li>
                                                         @Html.ActionLink("محصولات", "DetailsProducts", new { id = item.Id }, new { @class = "btn btn-block btn-primary btn-flat", @style = "color:white" })
 
@@ -85,7 +81,7 @@
                                                     </li>
 
                                                 </ul>
-                                            </div>
+                                        </details>
 
                                         </td>
 

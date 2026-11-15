@@ -1,4 +1,4 @@
-﻿using Satino.DataLayer;
+using Satino.DataLayer;
 using Satino.Models;
 using System;
 using System.Collections.Generic;
@@ -172,10 +172,9 @@ namespace Satino.Controllers
                         {
                             this.SetAuthCookie(IsUser.Mobile, true);
                             ViewBag.msgSuccess = "true";
-                            if (IsUser.Roles.Id == 1)
+                            if (IsUser.Roles.RoleName == "Admin1")
                             {
-
-                                return RedirectToAction("Index", "Home");
+                                return RedirectToAction("Index", "Default", new { area = "Admin" });
                             }
                             else if (IsUser.Roles.Id == 2)
                             {
@@ -273,6 +272,7 @@ namespace Satino.Controllers
             db.SaveChanges();
             if (!account.IsActive) return RedirectToAction(nameof(Activate), new { userid = account.Id });
             this.SetAuthCookie(account.Mobile, true);
+            if (account.Roles.RoleName == "Admin1") return RedirectToAction("Index", "Default", new { area = "Admin" });
             return RedirectToAction("Index", "Home");
         }
         #endregion

@@ -1,0 +1,28 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ورود به مدیریت ساتینو</title>
+    <script src="~/Content/js/site-theme.js"></script>
+    <link rel="stylesheet" href="~/Content/css/admin-pages.css" asp-append-version="true" />
+</head>
+<body class="admin-login">
+<main>
+    <header class="login-brand"><img src="~/Content/img/satni.svg" alt="ساتینو" /><span>مدیریت فروشگاه</span></header>
+    <div class="login-body"><h1>ورود به مدیریت ساتینو</h1>
+    @Html.ValidationSummary(true)
+    <form method="post" action="@Url.Content("~/Admin/Login")">
+        @Html.AntiForgeryToken()
+        <label>نام کاربری یا شماره موبایل<input name="username" value="@ViewBag.Username" autocomplete="username" dir="auto" required /></label>
+        <label>رمز عبور<input type="password" name="password" autocomplete="current-password" dir="ltr" required /></label>
+        <button type="submit">ورود به پنل مدیریت</button>
+    </form>
+    <a href="@Url.Content("~/")">بازگشت به فروشگاه</a>
+    </div>
+</main>
+</body>
+</html>

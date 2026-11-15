@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using System.Threading.RateLimiting;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using Satino.DataLayer;
@@ -55,9 +56,23 @@ builder.Services
         o.AccessDeniedPath = "/User/login";
         o.ExpireTimeSpan = TimeSpan.FromMinutes(43200);
         o.SlidingExpiration = true;
+        o.Events.OnRedirectToLogin = o.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.Redirect(context.Request.Path.StartsWithSegments("/Admin")
+                ? context.Request.PathBase + "/Admin/Login"
+                : context.RedirectUri);
+            return Task.CompletedTask;
+        };
     });
 builder.Services.AddScoped<IClaimsTransformation, DatabaseRoleClaimsTransformation>();
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("admin-login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
 
 var app = builder.Build();
 
@@ -74,6 +89,7 @@ else
 
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -82,7 +98,7 @@ app.MapControllers(); // attribute-routed API controllers (api/...)
 app.MapAreaControllerRoute(
     name: "Admin_default",
     areaName: "Admin",
-    pattern: "Admin/{controller}/{action=Index}/{id?}");
+    pattern: "Admin/{controller=Default}/{action=Index}/{id?}");
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

@@ -5,6 +5,8 @@
     <!-- Ported from .NET Framework 4.x code that predates nullable reference types. -->
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- UseStaticFiles serves the original paths; the app does not map precompressed endpoints. -->
+    <CompressionEnabled>false</CompressionEnabled>
     <RootNamespace>Satino</RootNamespace>
     <!-- System.Drawing (WebImage uploads) is Windows-only; the site is hosted on Windows/IIS. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
@@ -34,6 +36,15 @@
   <ItemGroup>
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
     <Content Update="appsettings.Production.example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!-- The Web SDK excludes bower_components by default. Publish the admin runtime assets. -->
+  <ItemGroup>
+    <AdminAsset Include="bootstrap/dist/js/bootstrap.min.js;chart.js/Chart.js;fastclick/lib/fastclick.js;jquery/dist/jquery.min.js;jquery-slimscroll/jquery.slimscroll.min.js;jquery-sparkline/dist/jquery.sparkline.min.js;jvectormap/jquery-jvectormap.css;font-awesome/css/font-awesome.min.css;Ionicons/css/ionicons.min.css" />
+    <Content Include="@(AdminAsset->'wwwroot/Areas/Admin/content/bower_components/%(Identity)')" />
+    <Content Include="wwwroot/Areas/Admin/content/bower_components/font-awesome/fonts/**/*;wwwroot/Areas/Admin/content/bower_components/Ionicons/fonts/**/*" />
+    <Content Include="wwwroot/Areas/Admin/content/bower_components/ckeditor/**/*"
+             Exclude="wwwroot/Areas/Admin/content/bower_components/ckeditor/samples/**/*;wwwroot/Areas/Admin/content/bower_components/ckeditor/build-config.js;wwwroot/Areas/Admin/content/bower_components/ckeditor/CHANGES.md;wwwroot/Areas/Admin/content/bower_components/ckeditor/README.md" />
   </ItemGroup>
 
 </Project>

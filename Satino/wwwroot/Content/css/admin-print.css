@@ -1,0 +1,9 @@
+@media screen {
+    body { background:#eef1ec; }
+    .wrapper.container { background:transparent; max-width:1100px; }
+    .wrapper .invoice { border:1px solid #cdd8ce; border-top:4px solid #275f4a; border-radius:12px; background:white; color:#24382e; padding:clamp(12px,3vw,32px); }
+    .wrapper .invoice .page-header { color:#244d3c; margin-top:0; padding-bottom:12px; }
+    .invoice .table th { background:#eef3ed; color:#284938; }
+}
+@media screen and (max-width:700px) { .invoice .invoice-col { float:none; width:100%; margin-bottom:10px; } }
+@media print { .invoice .page-header { border-bottom:2px solid #344d40; }.invoice thead { display:table-header-group; } }

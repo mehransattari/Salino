@@ -139,3 +139,37 @@ body.store-layout, .store-layout > .body { margin-top: 0; }
 .store-layout .reg :is(h1,h2,h3,p,label) { color: var(--ink); }
 .store-layout .reg .cover { line-height: 1.9; }
 .payment-receipt { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 8px 18px; }
+
+.catalog { padding-block: clamp(20px, 4vw, 48px); }
+.catalog h1 { margin-block: 16px; color: var(--ink); }
+.catalog-filters, .catalog-pages { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-block: 20px; }
+.catalog-filters { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.catalog-filters label { display: grid; flex: 1 1 150px; min-width: 0; gap: 6px; margin: 0; }
+.catalog-filters input, .catalog-filters select, .catalog-filters .nice-select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); padding-inline: 12px; height: 44px; }
+.catalog-filters button, .catalog-pages a { border: 0; border-radius: 8px; background: var(--ink); color: var(--surface); padding: 10px 18px; min-height: 44px; }
+.catalog-filters a { padding-block: 10px; }
+.catalog-pages { justify-content: center; align-items: center; }
+.catalog .store-product-grid img { width: 100%; }
+.catalog .store-product-grid small { display: block; margin: 0 14px 12px; color: var(--ink); }
+.catalog .store-product-grid strong { overflow-wrap: anywhere; }
+.account-menu { display: grid; align-self: start; gap: 4px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.account-menu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 12px; color: var(--ink); border-radius: 8px; }
+.account-menu a:hover, .account-menu a:focus-visible { background: var(--page); }
+.personInfoD:has(.account-menu) .scrollspy-example { min-width: 0; height: auto !important; }
+.personInfoD:has(.account-menu) .personInfo { height: auto !important; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+    .account-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; }
+    .account-menu + .scrollspy-example { flex: 0 0 100%; max-width: 100%; padding-inline: 0; }
+    .personInfoD:has(.account-menu) .personInfo { padding: 12px !important; overflow-x: auto; }
+}
+.ticket-list header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ticket-list article { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-block: 12px; overflow-wrap: anywhere; }
+.ticket-list h2 { font-size: 1.15rem; }
+.ticket-list details { margin-top: 12px; }
+.ticket-list details p { white-space: pre-line; }
+.major-line { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-block: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.major-line img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.major-line input { width: 6em; }
+.major-line button, .major-line input { min-height: 44px; padding-inline: 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+
+.catalog > .personInfoD { margin-inline: 0; }

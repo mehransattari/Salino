@@ -73,7 +73,7 @@ q:before, q:after {
 
 .cart {
   margin: 50px auto;
-  width: 300px;
+  width: min(300px, 100%);
   overflow: hidden;
   color: white;
   text-shadow: 0 1px rgba(0, 0, 0, 0.6);

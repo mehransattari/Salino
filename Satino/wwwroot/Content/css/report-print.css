@@ -1,6 +1,19 @@
-@page { margin: 12mm; }
 body { direction: rtl; background: white; color: black; }
-table { width: 100%; border-collapse: collapse; }
-thead { display: table-header-group; }
-tr, img { break-inside: avoid; }
-button, .btn, .no-print { display: none !important; }
+.wrapper .box:has(.invoice) { height: auto !important; }
+@media screen and (max-width: 767px) {
+    .wrapper.container, #applist { padding-inline: 6px; }
+    .wrapper .invoice { margin: 8px 0; padding: 12px; }
+    .invoice .invoice-info { padding: 0 !important; }
+    .invoice .invoice-col { width: 100%; float: none; border-left: 0 !important; padding-block: 8px; font-size: 14px; overflow-wrap: anywhere; }
+    .invoice .invoice-col + .invoice-col { border-top: 1px solid #ddd; }
+    .invoice .table-responsive { max-width: 100%; overflow-x: auto; }
+    .invoice .table { font-size: 13px; }
+    .invoice .page-header, .invoice .page-header small { font-size: 15px; }
+}
+@media print {
+    @page { margin: 12mm; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { display: table-header-group; }
+    tr, img { break-inside: avoid; }
+    button, .btn, .no-print { display: none !important; }
+}

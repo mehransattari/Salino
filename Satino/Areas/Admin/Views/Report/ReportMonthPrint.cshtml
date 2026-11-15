@@ -1,4 +1,4 @@
-﻿@model  IEnumerable<Satino.Models.FactorMain>
+@model  IEnumerable<Satino.Models.FactorMain>
 @using Satino.DataLayer;
 @using Satino.Models;
 @{
@@ -12,7 +12,7 @@
 }
 
 
-<link rel="stylesheet" href="~/Content/css/report-print.css" media="print" />
+
 <style>
     .popover-title {
         padding: 8px 14px;
@@ -68,14 +68,14 @@
 
 
 <!DOCTYPE html>
-<html>
+<html lang="fa" dir="rtl">
 
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>پرینت سفارش | فروشگاه ساتینو</title>
     <!-- Tell the browser to be responsive to screen width -->
-    <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
     <!-- Bootstrap 3.3.7 -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/bootstrap-theme.css">
     <!-- Bootstrap rtl -->
@@ -98,6 +98,7 @@
           href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
     <!-- customize adminlte -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/customize-adminlte.css">
+    <link rel="stylesheet" href="~/Content/css/report-print.css" asp-append-version="true" />
 </head>
 
 <body onload="window.print();">

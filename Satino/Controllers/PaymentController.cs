@@ -22,19 +22,21 @@ namespace Satino.Controllers
 
         public ActionResult Payment(string gifcart, string countProduct, string sumAllPrices, string sendtypeId)
         {
-            if (Session["SumAllPrices"] == null) return RedirectToAction("ShopCart", "Product");
-            var SumAllPrices_Without_SendPrice = Convert.ToInt32(Session["SumAllPrices"]);
+            var wholesale = Session["shopcartMajor"] as List<ShopCartItem>;
+            if (wholesale == null && Session["SumAllPrices"] == null) return RedirectToAction("ShopCart", "Product");
+            var SumAllPrices_Without_SendPrice = wholesale?.Sum(l => l.sumproduct) ?? Convert.ToInt32(Session["SumAllPrices"]);
             if(!string.IsNullOrEmpty(sendtypeId))
             {
-                int _sendTypeId = int.Parse(sendtypeId);
-                var PriceHaml = db.TypeSendPosts.FirstOrDefault(x => x.Id == _sendTypeId)?.PriceHaml;
-                if (PriceHaml != null)
+                int.TryParse(sendtypeId, out int _sendTypeId);
+                var PriceHaml = wholesale != null ? db.SendForMajors.FirstOrDefault(x => x.Id == _sendTypeId)?.PriceHaml
+                    : db.TypeSendPosts.FirstOrDefault(x => x.Id == _sendTypeId)?.PriceHaml;
+                if (int.TryParse(PriceHaml, out int shipping) && (long)SumAllPrices_Without_SendPrice + shipping <= int.MaxValue)
                 {
-                    sumAllPrices = ((SumAllPrices_Without_SendPrice) + int.Parse(PriceHaml)).ToString();
+                    sumAllPrices = ((SumAllPrices_Without_SendPrice) + shipping).ToString();
                 }
                 else
                 {
-                    return RedirectToAction("ShopCart", "Product");
+                    return RedirectToAction(wholesale != null ? "Majorshopping" : "ShopCart", "Product");
                 }
             }
             else
@@ -143,36 +145,19 @@ namespace Satino.Controllers
         // GET: Home
         public ActionResult Index(string SumAllPrices = "")
         {
-            int senttypeId = 0;
-            if (TempData["sendtypeId"]!=null)
+            int senttypeId = Convert.ToInt32(TempData["sendtypeId"]);
+            var wholesale = Session["shopcartMajor"] as List<ShopCartItem>;
+            if (wholesale == null && Session["SumAllPrices"] == null)
+                return RedirectToAction("ShopCart", "Product");
+            int subtotal = wholesale?.Sum(l => l.sumproduct) ?? Convert.ToInt32(Session["SumAllPrices"]);
+            int shipping = 0;
+            if (senttypeId != 0)
             {
-                 senttypeId = Convert.ToInt32(TempData["sendtypeId"]);
-                if(senttypeId!=0)
-                {
-                    var SumAllPrices_Without_SendPrice = Convert.ToInt32(Session["SumAllPrices"].ToString());
-                    int _sendTypeId = senttypeId;
-                    var PriceHaml = db.TypeSendPosts.FirstOrDefault(x => x.Id == _sendTypeId)?.PriceHaml;
-
-                    if (PriceHaml != null)
-                    {
-                        SumAllPrices = ((SumAllPrices_Without_SendPrice) + int.Parse(PriceHaml)).ToString();
-                    }
-                }
-                else
-                {
-                    var SumAllPrices_Without_SendPrice = Convert.ToInt32(Session["SumAllPrices"].ToString());                 
-                     SumAllPrices = (SumAllPrices_Without_SendPrice).ToString() ;                 
-                }
-              
+                var cost = wholesale == null ? db.TypeSendPosts.Find(senttypeId)?.PriceHaml : db.SendForMajors.Find(senttypeId)?.PriceHaml;
+                if (!int.TryParse(cost, out shipping) || (long)subtotal + shipping > int.MaxValue)
+                    return RedirectToAction(wholesale == null ? "ShopCart" : "Majorshopping", "Product");
             }
-            else
-            {
-                var SumAllPrices_Without_SendPrice = Convert.ToInt32(Session["SumAllPrices"].ToString());
-                SumAllPrices = (SumAllPrices_Without_SendPrice).ToString();
-            }
-          
-
-            ViewBag.sum = Convert.ToInt32(SumAllPrices);
+            ViewBag.sum = subtotal + shipping;
             TempData["sum"] = ViewBag.sum;
 
             if (senttypeId != 0)

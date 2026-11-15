@@ -1,17 +1,11 @@
-﻿
 @{
-    ViewBag.Title = "Index";
-    Layout = null;
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "گزارش فروش";
 }
-
-
-<!DOCTYPE html>
-<html>
-<head>
-    <title></title>
-    <meta charset="utf-8" />
-</head>
-<body onload="window.print();">
-    <h2>گزارشات</h2>
-</body>
-</html>
+<section class="box box-primary">
+    <header class="box-header"><h1 class="box-title">گزارش فروش</h1></header>
+    <nav class="box-body" aria-label="گزارش‌های فروش">
+        <a class="btn btn-primary" href="/Admin/Report/ReportsDays">گزارش روزانه</a>
+        <a class="btn btn-default" href="/Admin/Report/ReportMonth">گزارش ماهانه</a>
+    </nav>
+</section>

@@ -1,4 +1,4 @@
-﻿using Satino.DataLayer;
+using Satino.DataLayer;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,193 +17,69 @@ namespace Satino.Controllers
     {
         SatinoContext db = new SatinoContext();
 
-        #region Searches
-        [HttpPost]
-        public ActionResult Search(string search)
-        {
-            ViewBag.MonasebatId = new SelectList(db.Monasebats, "Id", "MonasebatTitle");
-            ViewBag.ColorId = new SelectList(db.Colors, "Id", "color");
-            if (!String.IsNullOrWhiteSpace(search))
-            {
-                ViewBag.TextSearch = "متن جستجو: " + search;
-                var searchConvert = search.ConvertToNumberPersioan();
-                var Product = db.Products.Where(x => x.GroupProduct.GroupTitle.Contains(search) || x.CodeKala.Contains(searchConvert) || x.Color.color.Contains(search) || x.Description.Contains(search) || x.Name.Contains(search)).ToList();
-                if (Product.Count() != 0)
-                {
-                    Session["ProductForSearchText"] = Product;
-                    var list = GetData(Product,null, pageNumber: 0);
-                    return View(list);
-                   
-                }
-                else
-                {
-                    ViewBag.TextSearch = "متن جستجو: " + "خالی";
-                    var result = db.Products.Where(x => x.IsShow == true).ToList();
-                    Session["ProductForSearchText"] = result;
-                    var list = GetData(result, null, pageNumber: 0);
-                    return View(list);
-                  
-                }
-
-            }
-
-            else
-            {
-                ViewBag.TextSearch = "متن جستجو: " + "خالی";
-                var result = db.Products.Where(x => x.IsShow == true).ToList();
-                Session["ProductForSearchText"] = result;
-                var list = GetData(result, null, pageNumber: 0);
-                return View(list);
-            }
-
-        }
-        [HttpPost]
-        public ActionResult SearchByCodeKala(string search)
-        {
-            ViewBag.MonasebatId = new SelectList(db.Monasebats, "Id", "MonasebatTitle");
-            ViewBag.ColorId = new SelectList(db.Colors, "Id", "color");
-            if (!String.IsNullOrWhiteSpace(search))
-            {
-                ViewBag.TextSearch = "کدکالا: " + search;
-                var searchConvert = search.ConvertToNumberPersioan();
-                var Product = db.Products.Where(x => x.CodeKala.Contains(search) ).ToList();
-                if (Product.Count() != 0)
-                {
-                    Session["ProductForSearchText"] = Product;
-                    var list = GetData(Product, null, pageNumber: 0);
-                    return View(nameof(Search),list);
-                }
-                else
-                {
-                    ViewBag.TextSearch = "کدکالا: " + "تائید نشده";
-                    Session["ProductForSearchText"] = Product;
-                    var list = GetData(Product, null, pageNumber: 0);
-                    return View(nameof(Search),list);
-              
-                }
-
-            }
-            else
-            {
-                ViewBag.TextSearch = "متن جستجو: " + "خالی";
-                var Product = db.Products.Where(x => x.IsShow == true).ToList();
-                Session["ProductForSearchText"] = Product;
-                var list = GetData(Product, null, pageNumber: 0);
-                return View(nameof(Search), list);
-            }
-
-        }
-        [HttpPost]
-        public ActionResult SearchByColorKala(int? ColorId)
-        {
-            ViewBag.MonasebatId = new SelectList(db.Monasebats, "Id", "MonasebatTitle");
-            ViewBag.ColorId = new SelectList(db.Colors, "Id", "color");
-            if (ColorId != 0 && ColorId != null)
-            {
-                string colorname = db.Colors.Find(ColorId).color;
-                ViewBag.TextSearch = "رنگ کالا: " + colorname;
-                var Product = db.Products.Where(x => x.Color.color.Contains(colorname) && x.IsShow == true).ToList();
-                if (Product.Count() != 0)
-                {
-                    Session["ProductForSearchText"] = Product;
-                    var list = GetData(Product, null, pageNumber: 0);
-                    return View(nameof(Search), list);
-                }
-                else
-                {
-                    //ViewBag.TextSearch = "رنگ کالا: " + "تائید نشده";
-                    Session["ProductForSearchText"] = Product;
-                    var list = GetData(Product, null, pageNumber: 0);
-                    return View(nameof(Search), list);
-                }
-
-            }
-            else
-            {
-                ViewBag.TextSearch = "متن جستجو: " + "خالی";
-                var Product = db.Products.Where(x => x.IsShow == true).ToList();
-                Session["ProductForSearchText"] = Product;
-                var list = GetData(Product, null, pageNumber: 0);
-                return View(nameof(Search), list);
-            }
-
-        }
-        [HttpPost]
-        public ActionResult SearchByMonasebat(string search)
-        {
-            ViewBag.MonasebatId = new SelectList(db.Monasebats, "Id", "MonasebatTitle");
-            ViewBag.ColorId = new SelectList(db.Colors, "Id", "color");
-            if (!String.IsNullOrWhiteSpace(search))
-            {
-
-                int mId = Convert.ToInt32(search);
-                var monasebatId = mId;
-                string monasebatTitle = db.Monasebats.Where(x => x.Id == mId).FirstOrDefault().MonasebatTitle;
-                ViewBag.TextSearch = "مناسبت: " + monasebatTitle;
-                var Product = db.MonasebatProducts.Where(x => x.MonasebatId == monasebatId).ToList();
-                List<Product> products = new List<Satino.Models.Product>();
-                foreach (var item in Product)
-                {
-                    Product productItem = db.Products.Where(x => x.Id == item.ProductId && x.IsShow == true).FirstOrDefault();
-                    if(productItem!=null)
-                    {
-                        Session["ProductForSearchText"] = productItem;
-                        products.Add(productItem);
-                    }
-                 
-                }
-
-                if (products.Count() != 0)
-                {
-                  
-                    var list = GetData(products, null, pageNumber: 0);
-                    Session["ProductForSearchText"] = products;
-                    return View(nameof(Search), list);
-                }
-                else
-                {
-                    ViewBag.TextSearch = "مناسبت: " + "تائید نشده";
-              
-                    var list = GetData(db.Products.Where(x => x.IsShow == true).ToList(), null, pageNumber: 0);
-                    Session["ProductForSearchText"] = db.Products.Where(x => x.IsShow == true).ToList();
-                    return View(nameof(Search), list);
-                }
-
-            }
-            else
-            {
-                ViewBag.TextSearch = "متن جستجو: " + "خالی";
-                var Product = db.Products.Where(x => x.IsShow == true).ToList();
-                Session["ProductForSearchText"] = Product;
-                var list = GetData(Product, null, pageNumber: 0);
-                return View(nameof(Search), list);
-            }
-
-        }
-        #endregion
-
         #region ShowProducts
+        [HttpPost]
+        public ActionResult Search(string search) =>
+            RedirectToAction(nameof(ListProducts), new { query = search });
 
+        [HttpPost]
+        public ActionResult SearchByCodeKala(string search, int? groupId) =>
+            RedirectToAction(nameof(ListProducts), new { id = groupId, code = search });
+
+        [HttpPost]
+        public ActionResult SearchByColorKala(int? ColorId, int? groupId) =>
+            RedirectToAction(nameof(ListProducts), new { id = groupId, colorId = ColorId });
+
+        [HttpPost]
+        public ActionResult SearchByMonasebat(string search, int? groupId) =>
+            RedirectToAction(nameof(ListProducts), new { id = groupId, occasion = search });
 
         #region ListProduct With Scroll Page
-
-
-        public ActionResult ListProducts(int? Id,int page=1)
+        public ActionResult ListProducts(int? id, int page = 1, string code = null, string query = null,
+            int? colorId = null, int? occasion = null, string search_CodeKala = null)
         {
-            ViewBag.MonasebatId = new SelectList(db.Monasebats, "Id", "MonasebatTitle");
-            ViewBag.ColorId = new SelectList(db.Colors, "Id", "color");
-         
-            if (Id != 0)
-            {             
-                Session["GroupId"] = Id;            
-            }          
-            //آغاز کار با صفحه صفر است
-           // var list = GetData(null,Id, pageNumber: 0);
-            var Product = db.Products.Where(x => x.GroupId == Id && x.IsShow == true).OrderByDescending(x => x.CreateDateEnglish).ToList();
-            ViewBag.CountProducts = Product.Count();
-            ViewBag.pagecurrent = page;
-            ViewBag.groupId = Id;
-            return View(Product.ToPagedList(page,18)); //نمایش ابتدایی صفحه
+            code = (code ?? search_CodeKala)?.Trim();
+            query = query?.Trim();
+            var products = db.Products.Where(p => p.IsShow);
+            if (id.HasValue && id != 0)
+                products = products.Where(p => p.GroupId == id);
+            if (!string.IsNullOrEmpty(code))
+            {
+                var latin = code.ConvertToNumberEnglish();
+                var persian = code.ConvertToNumberPersioan();
+                products = products.Where(p => p.CodeKala.Contains(latin) || p.CodeKala.Contains(persian));
+            }
+            if (!string.IsNullOrEmpty(query))
+            {
+                var latin = query.ConvertToNumberEnglish();
+                var persian = query.ConvertToNumberPersioan();
+                products = products.Where(p => p.Name.Contains(query) || p.Description.Contains(query) ||
+                    p.GroupProduct.GroupTitle.Contains(query) || p.Color.color.Contains(query) ||
+                    p.CodeKala.Contains(latin) || p.CodeKala.Contains(persian));
+            }
+            if (colorId > 0)
+                products = products.Where(p => p.ColorId == colorId);
+            if (occasion > 0)
+                products = products.Where(p => db.MonasebatProducts.Any(m => m.ProductId == p.Id && m.MonasebatId == occasion));
+            var total = products.Count();
+            page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / 18d)));
+            var items = products.OrderByDescending(p => p.CreateDateEnglish).ThenByDescending(p => p.Id)
+                .Skip((page - 1) * 18).Take(18).ToList();
+            var ids = items.Select(p => p.Id).ToList();
+            ViewBag.Prices = db.FarbicTypeProducts.Where(v => ids.Contains(v.ProductId) && v.FarbicTypes.IsShow)
+                .GroupBy(v => v.ProductId).Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
+                .ToDictionary(v => v.Id, v => v.Price);
+            ViewBag.Colors = new SelectList(db.Colors.OrderBy(c => c.color), "Id", "color", colorId);
+            ViewBag.Occasions = new SelectList(db.Monasebats.OrderBy(m => m.MonasebatTitle), "Id", "MonasebatTitle", occasion);
+            ViewBag.GroupTitle = db.groupProducts.Where(g => g.Id == id).Select(g => g.GroupTitle).FirstOrDefault();
+            ViewBag.GroupId = id;
+            ViewBag.Code = code;
+            ViewBag.Query = query;
+            ViewBag.Color = colorId;
+            ViewBag.Occasion = occasion;
+            ViewBag.Total = total;
+            ViewBag.Page = page;
+            return View(items);
         }
         [HttpPost]
         [AjaxOnly]
@@ -320,386 +196,114 @@ namespace Satino.Controllers
 
         #region Major
         [Authorize(Roles = "User2,User3")]
-        public ActionResult Majorshopping()
+        [HttpGet]
+        public ActionResult Majorshopping(int? groupId, int? productId)
         {
-
-
-
-            List<ShopCartItem> ShopCartItem = Session["shopcartMajor"] as List<ShopCartItem>;
-            return View(ShopCartItem);
-
-
+            var products = db.Products.Where(p => p.IsShow && p.GroupId == groupId);
+            ViewBag.Groups = new SelectList(db.groupProducts.OrderBy(g => g.GroupTitle), "Id", "GroupTitle", groupId);
+            ViewBag.Products = new SelectList(products.OrderBy(p => p.CodeKala), "Id", "CodeKala", productId);
+            var product = products.FirstOrDefault(p => p.Id == productId);
+            ViewBag.Group = groupId;
+            ViewBag.Product = product?.Id;
+            ViewBag.Fabrics = new SelectList(db.FarbicTypeProducts.Where(v => v.ProductId == productId && v.FarbicTypes.IsShow)
+                .Select(v => v.FarbicTypes).Distinct(), "Id", "tiltle");
+            ViewBag.Colors = new SelectList(db.Colors.Where(c => c.Id == (product == null ? null : product.ColorId) ||
+                db.ColorsProducts.Any(cp => cp.ProductId == productId && cp.ColorId == c.Id)), "Id", "color");
+            ViewBag.Minimum = db.MajorShops.OrderByDescending(r => r.Createdate).ThenByDescending(r => r.Id)
+                .Select(r => (int?)r.Count).FirstOrDefault();
+            ViewBag.Shipping = db.SendForMajors.Where(m => m.PriceHaml != "0").ToList();
+            return View(Session["shopcartMajor"] as List<ShopCartItem> ?? new List<ShopCartItem>());
         }
+
         [Authorize(Roles = "User2,User3")]
         [HttpPost]
-        public ActionResult Majorshopping(int? GroupId, int? ProductId, int? FarbicId, int? countcart, string selectedColor,string colorName)
+        public ActionResult Majorshopping(int? groupId, int? productId, int? FarbicId, int? countcart, int? colorId, string colorName)
         {
-            #region Header Search
-
-            ViewBag.GroupId = new SelectList(db.groupProducts, "Id", "GroupTitle");
-
-            long sumproduct = 0;
-            int farbicId = 0;
-            Int64 farbicPrice = 0;
-
-            if (GroupId == null)
+            var variant = db.FarbicTypeProducts.FirstOrDefault(v => v.ProductId == productId && v.Products.GroupId == groupId &&
+                v.Products.IsShow && v.FarbicTypeId == FarbicId && v.FarbicTypes.IsShow);
+            if (colorId == null && !string.IsNullOrEmpty(colorName))
+                colorId = db.Colors.Where(c => c.color == colorName).Select(c => (int?)c.Id).FirstOrDefault();
+            var minimum = db.MajorShops.OrderByDescending(r => r.Createdate).ThenByDescending(r => r.Id).Select(r => (int?)r.Count).FirstOrDefault();
+            if (variant == null || minimum == null || countcart.GetValueOrDefault() < Math.Max(1, minimum.Value) ||
+                !colorId.HasValue || !(variant.Products.ColorId == colorId || db.ColorsProducts.Any(c => c.ProductId == productId && c.ColorId == colorId)))
             {
-                ViewBag.showproduct = false;
-                ViewBag.showfarbic = false;
-                ViewBag.showCount = false;
+                TempData["MajorMessage"] = "رنگ، پارچه و تعداد سفارش را بررسی کنید.";
+                return RedirectToAction(nameof(Majorshopping), new { groupId, productId });
             }
-            else if (GroupId != null && ProductId == null)
+            var cart = CopyMajorCart();
+            var line = cart.FirstOrDefault(l => l.FarbicTypeProductId == variant.Id && l.colorId == colorId);
+            if (line == null)
             {
-                ViewBag.GroupId = new SelectList(db.groupProducts, "Id", "GroupTitle");
-                ViewBag.ProductId = new SelectList(db.Products.Where(x => x.GroupId == GroupId && x.IsShow == true).ToList(), "Id", "CodeKala");
-                ViewBag.showproduct = true;
-                ViewBag.showfarbic = false;
-                ViewBag.showCount = false;
+                line = new ShopCartItem { ProductID = variant.ProductId, FarbicTypeProductId = variant.Id,
+                    FarbictypeId = variant.FarbicTypeId, GroupId = variant.Products.GroupId, Imgpath = variant.Products.ImgMain,
+                    CodeKala = variant.Products.CodeKala, colorId = colorId.Value };
+                cart.Add(line);
             }
-            else if (GroupId != null && ProductId != null && FarbicId == null)
-            {
-                #region Find FarbicType
-
-                List<FarbicTypeProducts> ftypeProductList = new List<FarbicTypeProducts>();
-                var ftp = db.FarbicTypeProducts.Where(x => x.ProductId == ProductId).ToList();
-                foreach (var item in ftp)
-                {
-                    ftypeProductList.Add(item);
-
-                }
-                List<FarbicType> FarbicTypetList = new List<FarbicType>();
-                foreach (var item in ftypeProductList)
-                {
-                    FarbicTypetList.Add(db.FarbicTypes.Where(x => x.Id == item.FarbicTypeId).FirstOrDefault());
-
-                }
-
-                #endregion
-
-
-                ViewBag.GroupId = new SelectList(db.groupProducts, "Id", "GroupTitle");
-                ViewBag.ProductId = new SelectList(db.Products.Where(x => x.GroupId == GroupId && x.IsShow == true).ToList(), "Id", "CodeKala");
-                ViewBag.FarbicId = new SelectList(FarbicTypetList, "Id", "tiltle");
-                ViewBag.showCount = false;
-                ViewBag.showproduct = true;
-                ViewBag.showfarbic = true;
-            }
+            if ((long)line.Count + countcart.Value > int.MaxValue)
+                TempData["MajorMessage"] = "تعداد واردشده بیش از حد مجاز است.";
             else
             {
-                #region Find FarbicType
-
-                List<FarbicTypeProducts> ftypeProductList = new List<FarbicTypeProducts>();
-                var ftp = db.FarbicTypeProducts.Where(x => x.ProductId == ProductId).ToList();
-                foreach (var item in ftp)
-                {
-                    ftypeProductList.Add(item);
-
-                }
-                List<FarbicType> FarbicTypetList = new List<FarbicType>();
-                foreach (var item in ftypeProductList)
-                {
-                    FarbicTypetList.Add(db.FarbicTypes.Where(x => x.Id == item.FarbicTypeId && x.IsShow == true).FirstOrDefault());
-
-                }
-
-                #endregion
-
-                ViewBag.GroupId = new SelectList(db.groupProducts, "Id", "GroupTitle");
-                ViewBag.ProductId = new SelectList(db.Products.Where(x => x.GroupId == GroupId && x.IsShow == true).ToList(), "Id", "CodeKala");
-                ViewBag.FarbicId = new SelectList(FarbicTypetList, "Id", "tiltle");
-                ViewBag.showproduct = true;
-                ViewBag.showfarbic = true;
-                ViewBag.showCount = true;
-                farbicId = Convert.ToInt32(FarbicId);
-                farbicPrice = db.FarbicTypes.Where(x => x.Id == farbicId).FirstOrDefault().PriceMain;
-                sumproduct = farbicPrice * Convert.ToInt32(countcart);
+                line.Count += countcart.Value;
+                SaveMajorCart(cart);
             }
-
-            #endregion
-
-            #region Add to shopcart
-
-
-            if (GroupId != null && ProductId != null && FarbicId != null && countcart != null)
-            {
-                List<ShopCartItem> ShopCartItemViewModel = new List<ShopCartItem>();
-                List<AllShopCart> AllShopCart = new List<AllShopCart>();
-
-                if (Session["shopcartMajor"] != null)
-                {
-                    ShopCartItemViewModel = Session["shopcartMajor"] as List<ShopCartItem>;
-                }
-
-                int FarbicTypeId = Convert.ToInt32(FarbicId);
-                int productId = Convert.ToInt32(ProductId);
-                string codeKala = db.Products.Where(x => x.Id == productId && x.IsShow == true).FirstOrDefault().CodeKala;
-                int FarbicTypeProductId = db.FarbicTypeProducts.Where(x => x.FarbicTypeId == FarbicTypeId && x.ProductId == productId).FirstOrDefault().Id;
-                var shopcart = ShopCartItemViewModel.Where(x => x.FarbictypeId == FarbicTypeId && x.GroupId == Convert.ToInt32(GroupId) && x.ProductID == Convert.ToInt32(productId) && x.FarbicTypeProductId == FarbicTypeProductId).FirstOrDefault();
-                if (ShopCartItemViewModel.Any(p => p.FarbictypeId == FarbicTypeId) && ShopCartItemViewModel.Any(p => p.GroupId == Convert.ToInt32(GroupId)) && ShopCartItemViewModel.Any(p => p.CodeKala == codeKala) && ShopCartItemViewModel.Any(p => p.FarbicTypeProductId == FarbicTypeProductId))
-                {
-
-
-                    #region Cheked success Input
-                    var major1 = db.MajorShops.OrderByDescending(x => x.Createdate).FirstOrDefault();
-                    if (major1.Count <= countcart)
-                    {
-                        shopcart.Count = Convert.ToInt32(countcart);
-                    }
-                    else
-                    {
-                        shopcart.Count = major1.Count;
-                    }
-
-                    #endregion
-                    shopcart.Count += Convert.ToInt32(countcart);
-                    shopcart.sumproduct += Convert.ToInt32(sumproduct);
-                }
-                else
-                {
-                    #region Cheked success Input
-                    var major1 = db.MajorShops.OrderByDescending(x => x.Createdate).FirstOrDefault();
-                    int Count = 0;
-                    if (major1.Count <= countcart)
-                    {
-                        Count = Convert.ToInt32(countcart);
-                    }
-                    else
-                    {
-                        Count = major1.Count;
-                    }
-
-                    #endregion
-                    int colorId = db.Colors.Where(x => x.color == colorName).FirstOrDefault().Id;
-                    ShopCartItemViewModel.Add(new ShopCartItem()
-                    {
-                        ProductID = productId,
-                        Count = Count,
-                        sumproduct = Convert.ToInt32(sumproduct),
-                        Farbictypeprice = Convert.ToInt32(farbicPrice),
-                        FarbictypeId = FarbicTypeId,
-                        Imgpath = db.Products.Where(x => x.Id == productId && x.IsShow == true).FirstOrDefault().ImgMain,
-                        GroupId = Convert.ToInt32(GroupId),
-                        CodeKala = codeKala,
-                        FarbicTypeProductId = FarbicTypeProductId,
-                        colorId = colorId
-                    });
-                }
-
-                Session["shopcartMajor"] = ShopCartItemViewModel;
-
-                #region Update all ShopCart in Session["shopcart"]
-
-
-                if (Session["shopcartMajor"] != null)
-                {
-                    var major = db.MajorShops.OrderByDescending(x => x.Createdate).ToList();
-                    List<ShopCartItem> shopcartList1 = Session["shopcartMajor"] as List<ShopCartItem>;
-                    foreach (var itemmajor in major)
-                    {
-
-                        int MinSelectedProduct = (itemmajor.MinSelectedProduct);
-                        if (shopcartList1.Count() >= MinSelectedProduct)
-                        {
-                            foreach (var itemshop in shopcartList1.ToList())
-                            {
-                                if (itemmajor.FarbicId == itemshop.FarbictypeId)
-                                {
-                                    int majorPrice = itemmajor.PriceMajor;
-
-                                    itemshop.Farbictypeprice = majorPrice;
-                                    itemshop.sumproduct = majorPrice * itemshop.Count;
-                                }
-                                //int currentPrice = Convert.ToInt32(db.FarbicTypes.Where(x => x.Id == itemshop.FarbictypeId).FirstOrDefault().PriceMain);
-
-
-                            }
-                            Session["shopcartMajor"] = shopcartList1;
-                        }
-                    }
-
-                }
-
-                #endregion
-
-
-                return RedirectToAction(nameof(Majorshopping));
-            }
-
-            #endregion
-
-            List<ShopCartItem> ShopCartItem = Session["shopcartMajor"] as List<ShopCartItem>;
-
-            return RedirectToAction(nameof(Majorshopping));
+            return RedirectToAction(nameof(Majorshopping), new { groupId, productId });
         }
 
-        [Authorize(Roles = "User2,User3")]
-        public ActionResult RefreshMajor(string Farbictypeprice, string Count, string sumproduct, string CodeKala, string FarbictypeId, string FarbicTypeProductId, string GroupId, string productId, string ImagPath)
+        private List<ShopCartItem> CopyMajorCart() =>
+            (Session["shopcartMajor"] as List<ShopCartItem>)?.Select(line => line.Copy()).ToList() ?? new List<ShopCartItem>();
+
+        private void SaveMajorCart(List<ShopCartItem> cart)
         {
-
-            List<ShopCartItem> shopcartList = Session["shopcartMajor"] as List<ShopCartItem>;
-            var _shopcart = shopcartList.Where(x => x.FarbicTypeProductId == Convert.ToInt32(FarbicTypeProductId)).FirstOrDefault();
-            int firstCount = _shopcart.Count;
-            int nextCount = int.Parse(Count);
-            int endCount = Math.Abs(nextCount - firstCount);
-            var major = db.MajorShops.OrderByDescending(x => x.Createdate).FirstOrDefault();
-            int farbicid = Convert.ToInt32(_shopcart.FarbictypeId);
-            int currentFarbictypeprice = Convert.ToInt32(db.FarbicTypes.Where(x => x.Id == farbicid).FirstOrDefault().PriceMain);
-
-            #region  Update count in Session["shopcart"]
-            foreach (var item in shopcartList)
-            {
-                if (item.FarbicTypeProductId == int.Parse(FarbicTypeProductId))
-                {
-                    #region Cheked success Input
-
-                    if (major.Count <= int.Parse(Count))
-                    {
-                        item.Count = int.Parse(Count);
-                    }
-                    else
-                    {
-                        item.Count = major.Count;
-                    }
-
-                    #endregion
-                    item.Count = int.Parse(Count);
-                }
-                Session["shopcartMajor"] = shopcartList;
-            }
-            #endregion
-
-
-            #region Update all ShopCart in Session["shopcart"]
-
-
-            if (Session["shopcartMajor"] != null)
-            {
-                var major1 = db.MajorShops.OrderByDescending(x => x.Createdate).ToList();
-                List<ShopCartItem> shopcartList1 = Session["shopcartMajor"] as List<ShopCartItem>;
-                foreach (var itemmajor in major1)
-                {
-
-                    int MinSelectedProduct = (itemmajor.MinSelectedProduct);
-                    if (shopcartList1.Count() >= MinSelectedProduct)
-                    {
-                        foreach (var itemshop in shopcartList1.ToList())
-                        {
-                            if (itemmajor.FarbicId == itemshop.FarbictypeId)
-                            {
-                                int majorPrice = itemmajor.PriceMajor;
-
-                                itemshop.Farbictypeprice = majorPrice;
-                                itemshop.sumproduct = majorPrice * itemshop.Count;
-                            }
-
-                        }
-                        Session["shopcartMajor"] = shopcartList1;
-                    }
-                    else
-                    {
-                        foreach (var itemshop in shopcartList1.ToList())
-                        {
-                            if (itemmajor.FarbicId == itemshop.FarbictypeId)
-                            {
-                                int CurrentPrice = Convert.ToInt32(db.FarbicTypes.Find(itemshop.FarbictypeId).PriceMain);
-
-                                itemshop.Farbictypeprice = CurrentPrice;
-                                itemshop.sumproduct = CurrentPrice * itemshop.Count;
-                            }
-
-                        }
-                        Session["shopcartMajor"] = shopcartList1;
-                    }
-                }
-
-            }
-
-            #endregion
-
-            return RedirectToAction("Majorshopping");
-
-        }
-        [Authorize(Roles = "User2,User3")]
-        public ActionResult DeleteFromMajor(int id)
-        {
-            #region Delete From ShopCartItem
-
-            List<ShopCartItem> shopcartList = Session["shopcartMajor"] as List<ShopCartItem>;
-            int ProductId = shopcartList.Where(x => x.FarbicTypeProductId == id).FirstOrDefault().ProductID;
-            var _shopcart = shopcartList.Where(x => x.FarbicTypeProductId == id).FirstOrDefault();
-
-
-
-
-            var offerdetail = db.OfferPrices.OrderByDescending(x => x.Createdate).FirstOrDefault();
-            int farbicid = Convert.ToInt32(_shopcart.FarbictypeId);
-            int currentFarbictypeprice = Convert.ToInt32(db.FarbicTypes.Where(x => x.Id == farbicid).FirstOrDefault().PriceMain);
-            int index = shopcartList.FindIndex(p => p.FarbicTypeProductId == id);
-            shopcartList.RemoveAt(index);
-            Session["shopcartMajor"] = shopcartList;
-
-
-            #endregion
-            if (shopcartList.Count() == 0)
+            if (cart.Count == 0)
             {
                 Session.Remove("shopcartMajor");
+                return;
             }
-            else
+            var rules = db.MajorShops.OrderByDescending(r => r.Createdate).ThenByDescending(r => r.Id).ToList();
+            int variantCount = cart.Select(l => l.FarbicTypeProductId).Distinct().Count();
+            long subtotal = 0;
+            foreach (var line in cart)
             {
-                #region Update all ShopCart in Session["shopcart"]
-
-
-                if (Session["shopcartMajor"] != null)
+                var rule = rules.FirstOrDefault(r => r.FarbicId == line.FarbictypeId && variantCount >= r.MinSelectedProduct);
+                long price = rule?.PriceMajor ?? db.FarbicTypes.Find(line.FarbictypeId).PriceMain;
+                if (price < 0 || price > int.MaxValue || price * line.Count > int.MaxValue - subtotal)
                 {
-                    var major = db.MajorShops.OrderByDescending(x => x.Createdate).ToList();
-                    List<ShopCartItem> shopcartList1 = Session["shopcartMajor"] as List<ShopCartItem>;
-                    foreach (var itemmajor in major)
-                    {
-
-                        int MinSelectedProduct = (itemmajor.MinSelectedProduct);
-                        if (shopcartList1.Count() >= MinSelectedProduct)
-                        {
-                            foreach (var itemshop in shopcartList1.ToList())
-                            {
-                                if (itemmajor.FarbicId == itemshop.FarbictypeId)
-                                {
-                                    int majorPrice = itemmajor.PriceMajor;
-
-                                    itemshop.Farbictypeprice = majorPrice;
-                                    itemshop.sumproduct = majorPrice * itemshop.Count;
-                                }
-
-                            }
-                            Session["shopcartMajor"] = shopcartList1;
-                        }
-                        else
-                        {
-                            foreach (var itemshop in shopcartList1.ToList())
-                            {
-                                if (itemmajor.FarbicId == itemshop.FarbictypeId)
-                                {
-                                    int CurrentPrice = Convert.ToInt32(db.FarbicTypes.Find(itemshop.FarbictypeId).PriceMain);
-
-                                    itemshop.Farbictypeprice = CurrentPrice;
-                                    itemshop.sumproduct = CurrentPrice * itemshop.Count;
-                                }
-
-                            }
-                            Session["shopcartMajor"] = shopcartList1;
-                        }
-                    }
-
+                    TempData["MajorMessage"] = "مبلغ سبد بیش از حد مجاز است. تعداد کمتری وارد کنید.";
+                    return;
                 }
-
-                #endregion
+                line.Farbictypeprice = (int)price;
+                line.sumproduct = (int)(price * line.Count);
+                subtotal += line.sumproduct;
             }
-
-
-            return RedirectToAction(nameof(Majorshopping));
-
+            Session["shopcartMajor"] = cart;
         }
 
+        [Authorize(Roles = "User2,User3")]
+        public ActionResult RefreshMajor(int FarbicTypeProductId, int? colorId, int Count)
+        {
+            var cart = CopyMajorCart();
+            var line = cart.FirstOrDefault(l => l.FarbicTypeProductId == FarbicTypeProductId && (!colorId.HasValue || l.colorId == colorId));
+            if (line != null)
+            {
+                var minimum = db.MajorShops.OrderByDescending(r => r.Createdate).ThenByDescending(r => r.Id).Select(r => (int?)r.Count).FirstOrDefault();
+                line.Count = Math.Max(Math.Max(1, minimum ?? 1), Count);
+                SaveMajorCart(cart);
+            }
+            return RedirectToAction(nameof(Majorshopping));
+        }
 
+        [Authorize(Roles = "User2,User3")]
+        public ActionResult DeleteFromMajor(int id, int? colorId)
+        {
+            var cart = CopyMajorCart();
+            var line = cart.FirstOrDefault(l => l.FarbicTypeProductId == id && (!colorId.HasValue || l.colorId == colorId));
+            if (line != null)
+            {
+                cart.Remove(line);
+                SaveMajorCart(cart);
+            }
+            return RedirectToAction(nameof(Majorshopping));
+        }
         #endregion
 
         #region Comment

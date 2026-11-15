@@ -88,7 +88,7 @@
 
     // :: Nice Select Active Code
     if ($.fn.niceSelect) {
-        $('select').niceSelect();
+        $('select').not('.catalog-filters select').niceSelect();
     }
 
     // :: Slider Range Price Active Code

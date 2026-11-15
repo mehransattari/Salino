@@ -7,3 +7,15 @@
     .content-wrapper .form-horizontal .form-group { margin-inline: 0; }
     .content-wrapper input, .content-wrapper select, .content-wrapper textarea { max-width: 100%; }
 }
+.content-wrapper .content-header { margin-bottom: 16px; }
+.content-wrapper .box.container { max-width: 100%; }
+.content-wrapper .form-horizontal { padding-block: 12px; }
+.content-wrapper .box .form-control { border-radius: 6px; }
+.content-wrapper .table td, .content-wrapper .table th { vertical-align: middle; }
+.content-wrapper .table .btn-group.open .dropdown-menu { position: static; clear: both; min-width: 7em; }
+@media (max-width: 767px) {
+    .content-wrapper .box { margin-bottom: 16px; }
+    .content-wrapper .form-horizontal .control-label { margin-bottom: 6px; }
+    .content-wrapper .form-control, .content-wrapper .btn { min-height: 42px; }
+    .content-wrapper .content-header .breadcrumb { display: flex; flex-wrap: wrap; gap: 4px; }
+}

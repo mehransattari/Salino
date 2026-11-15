@@ -1,4 +1,4 @@
-﻿using Satino.DataLayer;
+using Satino.DataLayer;
 using Satino.Models;
 using System;
 using System.Collections.Generic;
@@ -103,7 +103,7 @@ namespace Satino.Controllers
 
         public ActionResult TestVueJs()
         {
-            return View();
+            return RedirectToAction(nameof(Index));
         }
     }
 }

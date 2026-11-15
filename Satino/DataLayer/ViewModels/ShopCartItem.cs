@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -7,6 +7,8 @@ namespace Satino.ViewModels
 {
     public class ShopCartItem
     {
+        public ShopCartItem Copy() => (ShopCartItem)MemberwiseClone();
+
         public int ProductID { get; set; }
         public string CodeKala { get; set; }
         public int GroupId { get; set; }

@@ -1,4 +1,4 @@
-﻿
+
 @model  X.PagedList.IPagedList<Satino.Models.FactorMain>
 @using Satino.DataLayer;
 @using X.PagedList.Mvc.Core
@@ -68,7 +68,7 @@
                              border: none;" data-original-title="" title="" data-mdpersiandatetimepickershowing="false">
                                     <span class="fa fa-calendar fa-2x" style="cursor:pointer"></span>
                                 </div>
-                                <input name="AsDate" type="text" style="border: 1px solid blue;margin-top: 5px;" class="form-control" readonly="readonly" id="AsDate" placeholder="از تاریخ..." data-mddatetimepicker="true" data-placement="right" data-mdpersiandatetimepicker="" data-trigger="focus" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" data-original-title="" title="" data-mdpersiandatetimepickershowing="true">
+                                <input name="AsDate" type="text" style="border: 1px solid blue;margin-top: 5px;" class="form-control" readonly="readonly" value="@ViewBag.AsDate" id="AsDate" placeholder="از تاریخ..." data-mddatetimepicker="true" data-placement="right" data-mdpersiandatetimepicker="" data-trigger="focus" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" data-original-title="" title="" data-mdpersiandatetimepickershowing="true">
 
                             </div>
 
@@ -88,7 +88,7 @@
                                 <option value="0">جستجو براساس حالت کلی سفارش....</option>
                                 @foreach (Satino.Models.StatusAllTypeFactorsEnum item in Enum.GetValues(typeof(Satino.Models.StatusAllTypeFactorsEnum)))
                                 {
-                                    <option value="@item"> @item.ToDisplay() </option>
+                                    <option value="@item" selected="@(Equals(item, ViewBag.statusAllTypeFactorsEnum) ? "selected" : null)"> @item.ToDisplay() </option>
                                 }
                             </select>
 
@@ -112,13 +112,13 @@
                         {
                             StatusAllTypeFactorsEnum status = (StatusAllTypeFactorsEnum)ViewBag.statusAllTypeFactorsEnum;
                             <input name="statusAllTypeFactorsEnum" value="@status" hidden />
-                            <input name="AsDate" value="@ViewBag.AsDate" hidden />
+                            <input name="AsDate" value="@ViewBag.AsDate" hidden /><input name="srch" value="@ViewBag.Search" hidden />
                             <button type="submit"  class="btn btn-default"><i class="fa fa-print"></i> پرینت</button>
                         }
                     }
                     else
                     {
-                        <a href="~/Admin/Report/ReportsDaysPrint/?AsDate=@ViewBag.AsDate" target="_blank" class="btn btn-default"><i class="fa fa-print"></i> پرینت</a>
+                        <a href="@Url.Action("ReportsDaysPrint", new { AsDate = ViewBag.AsDate, srch = ViewBag.Search })" target="_blank" class="btn btn-default"><i class="fa fa-print"></i> پرینت</a>
 
                     }
 
@@ -142,7 +142,7 @@
                       {
                           StatusAllTypeFactorsEnum status = (StatusAllTypeFactorsEnum)ViewBag.statusAllTypeFactorsEnum;
                           <input name="statusAllTypeFactorsEnum" value="@status" hidden />
-                          <input name="AsDate" value="@ViewBag.AsDate" hidden />
+                          <input name="AsDate" value="@ViewBag.AsDate" hidden /><input name="srch" value="@ViewBag.Search" hidden />
                           <select class="form-control" name="change_statusAllTypeFactorsEnum">
                               <option value="0" class="form-control">  انتخاب کنید....</option>
                               @foreach (Satino.Models.StatusAllTypeFactorsEnum item in Enum.GetValues(typeof(Satino.Models.StatusAllTypeFactorsEnum)))
@@ -206,7 +206,7 @@
                     {
                         <div class="input-group input-group-sm" style="width: 150px;">
 
-                            <input type="text" name="srch" class="form-control pull-right" placeholder="جستجو">
+                            <input type="text" name="srch" value="@ViewBag.Search" class="form-control pull-right" placeholder="جستجو">
 
                             <div class="input-group-btn">
                                 <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
@@ -224,7 +224,7 @@
                     <div class="container">
                         @if (Model != null)
                         {
-                            @Html.PagedListPager(Model, page => Url.Action("ReportsDays", new { page, AsDate= (ViewBag.AsDate??"") }))
+                            @Html.PagedListPager(Model, page => Url.Action("ReportsDays", new { page, AsDate = ViewBag.AsDate, statusAllTypeFactorsEnum = ViewBag.statusAllTypeFactorsEnum, strSrch = ViewBag.Search }))
                         }
 
 

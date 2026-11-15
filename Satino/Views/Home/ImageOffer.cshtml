@@ -6,6 +6,6 @@
         {
             <source media="(max-width: 640px)" srcset="@Url.Content("~/Content/imgoffer/" + Model.SliderIMGMob)" />
         }
-        <img src="~/Content/imgoffer/@Model.SliderIMG" alt="@(Model.SliderTitle ?? "تخفیف ویژه")" loading="lazy" />
+        <img style="display:block;max-width:100%" src="~/Content/imgoffer/@Model.SliderIMG" alt="@(Model.SliderTitle ?? "تخفیف ویژه")" loading="lazy" />
     </picture>
 }

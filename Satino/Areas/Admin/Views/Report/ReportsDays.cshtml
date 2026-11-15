@@ -47,128 +47,7 @@
 </style>
 @if (Model != null)
 {
-    <section class="content-header">
-        <h1>
-            گزارشات فروش روزانه
-
-        </h1>
-        <hr />
-        <div class="container-fluid" style="margin:auto;">
-            <div class="row"style=" padding: 9px; box-shadow: 0 0 5px 0 black;">
-
-
-                @using (Html.BeginForm("ReportsDays", "Report"))
-                {            
-
-                    <div class="col-md-3">
-                        <div class="col-md-12">
-                            <label class="sr-only" for="AsDate">ازتاریخ</label>
-                            <div class="input-group">
-                                <div class="input-group-addon" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#AsDate" data-mdpersiandatetimepicker="" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" style="cursor: pointer;background-color: rgba(255, 255, 255, 0.15);
-                             border: none;" data-original-title="" title="" data-mdpersiandatetimepickershowing="false">
-                                    <span class="fa fa-calendar fa-2x" style="cursor:pointer"></span>
-                                </div>
-                                <input name="AsDate" type="text" style="border: 1px solid blue;margin-top: 5px;" class="form-control" readonly="readonly" value="@ViewBag.AsDate" id="AsDate" placeholder="از تاریخ..." data-mddatetimepicker="true" data-placement="right" data-mdpersiandatetimepicker="" data-trigger="focus" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" data-original-title="" title="" data-mdpersiandatetimepickershowing="true">
-
-                            </div>
-
-                        </div>
-
-
-
-                        <!-- /.input group -->
-
-
-                    </div>
-                    <div class="col-md-3" style="direction: ltr;display:flex;">
-
-                        @if (Model != null)
-                        {
-                            <select class="form-control" name="statusAllTypeFactorsEnum">
-                                <option value="0">جستجو براساس حالت کلی سفارش....</option>
-                                @foreach (Satino.Models.StatusAllTypeFactorsEnum item in Enum.GetValues(typeof(Satino.Models.StatusAllTypeFactorsEnum)))
-                                {
-                                    <option value="@item" selected="@(Equals(item, ViewBag.statusAllTypeFactorsEnum) ? "selected" : null)"> @item.ToDisplay() </option>
-                                }
-                            </select>
-
-                        }
-                    </div>
-                    <div class="col-md-2">
-                        <button id="btn_Print" type="submit" class="btn btn-danger btn-rounded w-md waves-effect waves-light m-b-5" style="margin-top: 5px;">
-                            <span class="fa fa-search "></span>
-                            جستجو
-                        </button>
-                    </div>
-            
-                }
-            <div class="col-md-4" style="direction: ltr;">
-
-                @if (Model != null)
-                {
-                    if (ViewBag.statusAllTypeFactorsEnum != null)
-                    {
-                        using (Html.BeginForm("ReportsDaysPrint", "Report"))
-                        {
-                            StatusAllTypeFactorsEnum status = (StatusAllTypeFactorsEnum)ViewBag.statusAllTypeFactorsEnum;
-                            <input name="statusAllTypeFactorsEnum" value="@status" hidden />
-                            <input name="AsDate" value="@ViewBag.AsDate" hidden /><input name="srch" value="@ViewBag.Search" hidden />
-                            <button type="submit"  class="btn btn-default"><i class="fa fa-print"></i> پرینت</button>
-                        }
-                    }
-                    else
-                    {
-                        <a href="@Url.Action("ReportsDaysPrint", new { AsDate = ViewBag.AsDate, srch = ViewBag.Search })" target="_blank" class="btn btn-default"><i class="fa fa-print"></i> پرینت</a>
-
-                    }
-
-
-                }
-            </div>
-            </div>
-            <br />
-            @if(ViewBag.statusAllTypeFactorsEnum!=null&& ViewBag.AsDate!=null)
-            {
-        
-              <div class="row" style=" padding: 9px; box-shadow: 0 0 5px 0 black;">
-                @using (Html.BeginForm("ReportsDays", "Report"))
-                {
-                  <div class="col-md-4" style="display:flex">
-                      <label class="form-control">
-                          تغییر وضعیت به حالت 
-                          <span class="fa  fa-mail-reply (alias)"></span>
-                      </label> 
-                      @if (Model != null)
-                      {
-                          StatusAllTypeFactorsEnum status = (StatusAllTypeFactorsEnum)ViewBag.statusAllTypeFactorsEnum;
-                          <input name="statusAllTypeFactorsEnum" value="@status" hidden />
-                          <input name="AsDate" value="@ViewBag.AsDate" hidden /><input name="srch" value="@ViewBag.Search" hidden />
-                          <select class="form-control" name="change_statusAllTypeFactorsEnum">
-                              <option value="0" class="form-control">  انتخاب کنید....</option>
-                              @foreach (Satino.Models.StatusAllTypeFactorsEnum item in Enum.GetValues(typeof(Satino.Models.StatusAllTypeFactorsEnum)))
-                              {
-                                  <option value="@item"> @item.ToDisplay() </option>
-                              }
-                          </select>
-                    
-                      }
-                  </div>
-                  <div class="col-md-2">
-                      <button id="btn_Print" type="submit" class="btn btn-success btn-trans waves-effect w-md waves-success m-b-5 form-control" style="margin-top: 5px;">
-                          <span class="fa fa-search "></span>
-                          اعمال تغییر
-                      </button>
-                  </div>
-                 }
-                </div>
-
-            }
-        </div>
-        <ol class="breadcrumb">
-            <li><a href="#"><i class="fa fa-dashboard"></i> مدیریت</a></li>
-            <li class="active"> <a href="/Admin/FactorMains/Index">      فاکتوراصلی</a> </li>
-        </ol>
-    </section>
+    <partial name="_SalesFilters" />
 
    if (@ViewBag.AsDate!=null && @ViewBag.AsDate!="")
     {  
@@ -201,26 +80,11 @@
             <div class="box-header with-border">
                 <h3 class="box-title"> فاکتوراصلی</h3>
 
-                <div class="box-tools">
-                    @using (Html.BeginForm("ReportsDays", "Report"))
-                    {
-                        <div class="input-group input-group-sm" style="width: 150px;">
-
-                            <input type="text" name="srch" value="@ViewBag.Search" class="form-control pull-right" placeholder="جستجو">
-
-                            <div class="input-group-btn">
-                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
-                            </div>
-
-                        </div>
-                    }
                 </div>
-
-            </div>
             <!-- /.box-header -->
             <div class="box-body no-padding">
 
-                <div class="table-responsive mailbox-messages" style="padding-bottom: 136px !important;">
+                <div class="table-responsive mailbox-messages" style="padding-block-end: 12px;">
                     <div class="container">
                         @if (Model != null)
                         {

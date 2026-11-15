@@ -121,3 +121,10 @@ html[data-theme="dark"] :is(.admin-workspace,.admin-login) {
 .help-library { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
 .help-library article { overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
 .help-library h2 { font-size:17px; padding:12px 16px; margin:0; }.help-library video { display:block; width:100%; aspect-ratio:16/9; background:#162b22; }
+.admin-workspace .box-header .box-title { max-width:100%; min-width:0; overflow-wrap:anywhere; white-space:normal; }
+.filter-panel,.password-panel { padding:clamp(14px,2vw,24px); }
+.report-filter { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
+.report-filter label { flex:1 1 150px; display:grid; gap:6px; margin:0; min-width:0; }
+.report-filter button { min-height:42px; }.bulk-status { padding-top:14px; margin-top:14px; border-top:1px solid var(--line); }
+.admin-workspace .password-panel { max-width:30rem; }
+.password-panel form { display:grid; gap:6px; }.password-panel label:not(:first-of-type),.password-panel button { margin-top:12px; }

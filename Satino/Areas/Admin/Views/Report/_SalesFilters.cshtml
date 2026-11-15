@@ -1,0 +1,43 @@
+@using Display
+@using Satino.Models
+@{
+    bool monthly = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "ReportMonth", StringComparison.OrdinalIgnoreCase);
+    string action = monthly ? "ReportMonth" : "ReportsDays";
+    var statuses = Enum.GetValues<StatusAllTypeFactorsEnum>();
+}
+<header class="dashboard-heading">
+    <h1>@(monthly ? "گزارش فروش ماهانه" : "گزارش فروش روزانه")</h1>
+    <a class="admin-action" target="_blank" rel="noopener" href="@Url.Action(action + "Print", "Report", new { area = "Admin", AsDate = ViewBag.AsDate, ToDate = ViewBag.ToDate, statusAllTypeFactorsEnum = ViewBag.statusAllTypeFactorsEnum, srch = ViewBag.Search })">
+        <i class="fa fa-print"></i> چاپ گزارش
+    </a>
+</header>
+<section class="box filter-panel" aria-label="فیلترهای گزارش">
+    <form method="get" action="@Url.Action(action,"Report",new { area = "Admin" })" class="report-filter">
+        <label>@(monthly ? "از تاریخ" : "تاریخ سفارش")
+            <input class="form-control" id="AsDate" name="AsDate" value="@ViewBag.AsDate" placeholder="سال/ماه/روز" dir="ltr" autocomplete="off" />
+        </label>
+        @if (monthly) {
+            <label>تا تاریخ<input class="form-control" id="ToDate" name="ToDate" value="@ViewBag.ToDate" placeholder="سال/ماه/روز" dir="ltr" autocomplete="off" /></label>
+        }
+        <label>وضعیت سفارش<select class="form-control" name="statusAllTypeFactorsEnum">
+            <option value="0">همهٔ وضعیت‌ها</option>
+            @foreach (var status in statuses) {
+                <option value="@status" selected="@(Equals(status, ViewBag.statusAllTypeFactorsEnum))">@status.ToDisplay()</option>
+            }
+        </select></label>
+        <label>جستجوی فاکتور<input type="search" name="@(monthly ? "srch" : "strSrch")" value="@ViewBag.Search" class="form-control" /></label>
+        <button type="submit" class="btn btn-primary">اعمال فیلتر</button>
+    </form>
+    @if (!monthly && ViewBag.statusAllTypeFactorsEnum != null && !string.IsNullOrWhiteSpace(ViewBag.AsDate as string)) {
+        <form method="post" action="@Url.Action(action, "Report", new { area = "Admin" })" class="report-filter bulk-status">
+            <input type="hidden" name="AsDate" value="@ViewBag.AsDate" />
+            <input type="hidden" name="srch" value="@ViewBag.Search" />
+            <input type="hidden" name="statusAllTypeFactorsEnum" value="@ViewBag.statusAllTypeFactorsEnum" />
+            <label>وضعیت جدید سفارش‌های این گزارش<select class="form-control" required name="change_statusAllTypeFactorsEnum">
+                <option value="">انتخاب وضعیت</option>
+                @foreach (var status in statuses) { <option value="@status">@status.ToDisplay()</option> }
+            </select></label>
+            <button class="btn btn-default" type="submit">تغییر وضعیت سفارش‌ها</button>
+        </form>
+    }
+</section>

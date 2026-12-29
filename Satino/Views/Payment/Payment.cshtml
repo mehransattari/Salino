@@ -2,7 +2,7 @@
 @using Satino.ViewModels;
 @using Satino.DataLayer;
 @{
-    ViewBag.Title = "Payment";
+    ViewBag.Title = "تایید نهایی سفارش و پرداخت | ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
     SatinoContext db = new SatinoContext();
     List<ShopCartItem> ShopCartItem = Session["shopcart"] as List<ShopCartItem>;
@@ -36,7 +36,7 @@
 </style>
 
 
-<div class="container shopcart" style="margin-top: 263px;" id="payment">
+<div class="container shopcart" style="margin-top: 24px;" id="payment">
     <nav aria-label="breadcrumb" style="direction:rtl;font-family: IRANSans;text-align-last:center ; text-align-last: center;
             box-shadow: 0 0 11px 0 #131212; background: #f89721e6;  box-shadow: 0 0 19px 0 #ed2124 inset;  ">
         <ol class="breadcrumb" style="background: none;    display: block;">
@@ -53,6 +53,13 @@
 
             <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">تایید نهایی سفارشات </li>
         </ol>
+    </nav>
+    <nav class="satino-stepper" aria-label="مراحل خرید">
+        <a class="satino-step is-done" href="@(Session["shopcartMajor"] == null ? "/Product/ShopCart" : "/Product/Majorshopping")">✓ ۱. سبد خرید</a>
+        <span class="satino-step-line is-done" aria-hidden="true"></span>
+        <span class="satino-step is-active">۲. آدرس و ارسال</span>
+        <span class="satino-step-line" aria-hidden="true"></span>
+        <span class="satino-step">۳. پرداخت امن</span>
     </nav>
 
     <div class="col-xs-12 col-sm-12 col-md-12 text-left">
@@ -419,7 +426,8 @@
                                 {
                                     <form action="/Payment/Index/"method="get">
                                         <input hidden value="@TempData["sumAllPrices"].ToString()"name="SumAllPrices"/>
-                                        <input type="submit"class="btn btn-info btn-block btnrefresh" style="font-size: medium;font-family: IRANSans;" value="پرداخت"/>
+                                        <input type="submit" class="btn btn-info btn-block btnrefresh" style="font-size: medium;font-family: IRANSans;" value="پرداخت"/>
+                                        <p class="store-pay-trust"><i class="fa fa-lock" aria-hidden="true"></i>پرداخت امن از طریق درگاه معتبر بانکی؛ پس از تأیید، سفارش شما وارد مرحله آماده‌سازی می‌شود.</p>
                                     </form>
                                     @*<a target="_blank" href="/Payment/Index/?SumAllPrices=@TempData["sumAllPrices"].ToString()" id="btnrefresh" class="btn btn-info btn-block btnrefresh" style="font-size: medium;font-family: IRANSans;"> پرداخت  <i class="fa fa-angle-double-left"></i></a>*@
 
@@ -773,7 +781,7 @@
                                     <img src="/Content/imgpro/@item.Imgpath" />
                                 </span>
                                 <p style="text-align:right;font-size: 11px;">@db.groupProducts.Find(item.GroupId).GroupTitle -  @db.Products.Find(item.ProductID).CodeKala</p>
-                                <p style="text-align:right;font-size: 11px;"> @db.Products.Find(item.ProductID)..Color.color  -  @db.FarbicTypes.Find(item.FarbictypeId).tiltle</p>
+                                <p style="text-align:right;font-size: 11px;"> @db.Products.Find(item.ProductID).Color.color  -  @db.FarbicTypes.Find(item.FarbictypeId).tiltle</p>
 
 
 
@@ -961,7 +969,6 @@
 
 
     <script src="~/Scripts/vue.js"></script>
-    <script src="~/Content/js/jquery/jquery-2.2.4.min.js"></script>
 
 
     <script>

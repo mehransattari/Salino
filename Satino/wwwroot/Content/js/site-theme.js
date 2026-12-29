@@ -5,11 +5,11 @@
     let preference;
     try { preference = localStorage.getItem(key); } catch {}
     function render() {
-        const dark = preference === "dark" || (preference !== "light" && system.matches);
+        const dark = preference === "dark";
         root.dataset.theme = dark ? "dark" : "light";
         const metas = document.querySelectorAll('meta[name="theme-color"]');
         metas.forEach((m, i) => {
-            if (i === 0) { m.removeAttribute("media"); m.content = dark ? "#1a1714" : "#fbf7f1"; }
+            if (i === 0) { m.removeAttribute("media"); m.content = dark ? "#1b1418" : "#fff9fa"; }
             else m.remove();
         });
         document.querySelectorAll("[data-theme-toggle]").forEach(button => {
@@ -19,6 +19,16 @@
     }
     render();
     document.addEventListener("DOMContentLoaded", render);
+    window.addEventListener("pageshow", () => {
+        try { preference = localStorage.getItem(key); } catch {}
+        render();
+    });
+    window.addEventListener("storage", event => {
+        if (event.key === key) {
+            preference = event.newValue;
+            render();
+        }
+    });
     system.addEventListener("change", render);
     document.addEventListener("click", event => {
         if (!event.target.closest("[data-theme-toggle]")) return;

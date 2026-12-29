@@ -2,18 +2,28 @@
 @{
     using var db = new SatinoContext();
     var banner = db.ImageMains.FirstOrDefault();
-    var desktop = string.IsNullOrWhiteSpace(banner?.SliderIMG) ? Url.Content("~/Content/img/Layer9.png") : Url.Content("~/Content/imgmain/" + banner.SliderIMG);
+    var isDemo = string.IsNullOrWhiteSpace(banner?.SliderIMG) || banner.SliderIMG == "demo-slider.jpg";
+    var desktop = isDemo ? Url.Content("~/Content/img/hero-editorial.jpg") : Url.Content("~/Content/imgmain/" + banner.SliderIMG);
+    var heroTitle = string.IsNullOrWhiteSpace(banner?.SliderTitle) || banner.SliderTitle.Contains("سالینو")
+        ? "لطافتِ روزمره، با امضای ساتینو"
+        : banner.SliderTitle;
 }
-<section class="store-hero">
-    <div class="store-hero-copy">
-        <h1>@(string.IsNullOrWhiteSpace(banner?.SliderTitle) ? "شال و روسری ساتینو" : banner.SliderTitle)</h1>
-        <a href="#latest-products">مشاهده محصولات <i class="fa fa-arrow-left" aria-hidden="true"></i></a>
-    </div>
-    <picture>
-        @if (!string.IsNullOrWhiteSpace(banner?.SliderIMGMob))
+<section class="store-hero store-hero--editorial" aria-label="بنر اصلی فروشگاه ساتینو">
+    <picture class="store-hero-media">
+        @if (!isDemo && !string.IsNullOrWhiteSpace(banner?.SliderIMGMob))
         {
             <source media="(max-width: 640px)" srcset="@Url.Content("~/Content/imgmain/" + banner.SliderIMGMob)" />
         }
-        <img src="@desktop" alt="بنر فروشگاه ساتینو" fetchpriority="high" />
+        <img src="@desktop" alt="@heroTitle" fetchpriority="high" />
     </picture>
+    <div class="store-hero-overlay" aria-hidden="true"></div>
+    <div class="store-hero-copy">
+        <span class="store-hero-eyebrow">بوتیک لایف‌استایل و اکسسوری ساتینو</span>
+        <h1>@heroTitle</h1>
+        <p class="store-hero-sub">از مینی‌اسکارف‌های ابریشمی و روبالشتی ساتن تا کوسن‌های دکوری و پک‌های هدیه؛ انتخابی شاد و ماندگار برای استایل و خانه شما.</p>
+        <div class="store-hero-actions">
+            <a class="store-hero-btn store-hero-btn--primary" href="#latest-products">دیدن کالکشن <i class="fa fa-arrow-left" aria-hidden="true"></i></a>
+            <a class="store-hero-btn store-hero-btn--ghost" href="/Product/ListProducts">همه محصولات</a>
+        </div>
+    </div>
 </section>

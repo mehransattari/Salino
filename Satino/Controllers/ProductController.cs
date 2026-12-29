@@ -36,11 +36,11 @@ namespace Satino.Controllers
 
         #region ListProduct With Scroll Page
         public ActionResult ListProducts(int? id, int page = 1, string code = null, string query = null,
-            int? colorId = null, int? occasion = null, string search_CodeKala = null)
+            int? colorId = null, int? occasion = null, string search_CodeKala = null, string sort = null, bool available = false)
         {
             code = (code ?? search_CodeKala)?.Trim();
             query = query?.Trim();
-            var products = db.Products.Where(p => p.IsShow);
+            var products = db.Products.AsNoTracking().Include(p => p.GroupProduct).Where(p => p.IsShow);
             if (id.HasValue && id != 0)
                 products = products.Where(p => p.GroupId == id);
             if (!string.IsNullOrEmpty(code))
@@ -61,14 +61,34 @@ namespace Satino.Controllers
                 products = products.Where(p => p.ColorId == colorId);
             if (occasion > 0)
                 products = products.Where(p => db.MonasebatProducts.Any(m => m.ProductId == p.Id && m.MonasebatId == occasion));
+            if (available)
+                products = products.Where(p => db.FarbicTypeProducts.Any(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0));
             var total = products.Count();
             page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / 18d)));
-            var items = products.OrderByDescending(p => p.CreateDateEnglish).ThenByDescending(p => p.Id)
-                .Skip((page - 1) * 18).Take(18).ToList();
+            IOrderedQueryable<Satino.Models.Product> ordered = sort switch
+            {
+                "price_asc" => products.OrderBy(p => db.FarbicTypeProducts
+                    .Where(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
+                    .Select(v => (long?)v.FarbicTypes.PriceMain).Min() ?? long.MaxValue)
+                    .ThenByDescending(p => p.Id),
+                "price_desc" => products.OrderByDescending(p => db.FarbicTypeProducts
+                    .Where(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
+                    .Select(v => (long?)v.FarbicTypes.PriceMain).Min() ?? -1L)
+                    .ThenByDescending(p => p.Id),
+                _ => products.OrderByDescending(p => p.CreateDateEnglish).ThenByDescending(p => p.Id)
+            };
+            var items = ordered.Skip((page - 1) * 18).Take(18).ToList();
             var ids = items.Select(p => p.Id).ToList();
-            ViewBag.Prices = db.FarbicTypeProducts.Where(v => ids.Contains(v.ProductId) && v.FarbicTypes.IsShow)
+            ViewBag.Prices = db.FarbicTypeProducts.AsNoTracking().Where(v => ids.Contains(v.ProductId) && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
                 .GroupBy(v => v.ProductId).Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
                 .ToDictionary(v => v.Id, v => v.Price);
+            ViewBag.ProductColors = ids.Count == 0
+                ? new Dictionary<int, List<string>>()
+                : db.ColorsProducts.AsNoTracking().Where(c => ids.Contains(c.ProductId))
+                    .Select(c => new { c.ProductId, Name = c.color.color }).ToList()
+                    .GroupBy(c => c.ProductId)
+                    .ToDictionary(g => g.Key, g => g.Select(x => x.Name).Distinct().Take(4).ToList());
+            ViewBag.Groups = db.groupProducts.AsNoTracking().OrderBy(g => g.Id).ToList();
             ViewBag.Colors = new SelectList(db.Colors.OrderBy(c => c.color), "Id", "color", colorId);
             ViewBag.Occasions = new SelectList(db.Monasebats.OrderBy(m => m.MonasebatTitle), "Id", "MonasebatTitle", occasion);
             ViewBag.GroupTitle = db.groupProducts.Where(g => g.Id == id).Select(g => g.GroupTitle).FirstOrDefault();
@@ -77,6 +97,8 @@ namespace Satino.Controllers
             ViewBag.Query = query;
             ViewBag.Color = colorId;
             ViewBag.Occasion = occasion;
+            ViewBag.Sort = sort;
+            ViewBag.Available = available;
             ViewBag.Total = total;
             ViewBag.Page = page;
             return View(items);

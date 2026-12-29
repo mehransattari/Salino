@@ -1,8 +1,8 @@
 .store-footer {
     margin-top: 3rem;
-    background: #faf5ee;
-    border-top: 3px solid #cc8951;
-    color: #352820;
+    background: #fdf0f3;
+    border-top: 3px solid #d45d79;
+    color: #2f2027;
     text-align: right;
     padding: 44px 5% calc(102px + env(safe-area-inset-bottom));
 }
@@ -16,10 +16,11 @@
 }
 .store-footer h2 {
     color: #422e24;
-    margin: 0 0 10px;
+    margin: 0 0 12px;
     font: inherit;
     font-size: 17px;
     font-weight: 700;
+    line-height: 1.5;
 }
 .store-brand > a img { width: 150px; max-height: 84px; object-fit: contain; }
 .store-social, .store-seals { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -77,6 +78,8 @@
     padding-top: 18px;
     border-top: 1px solid var(--line, #e4d6c8);
     font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.7;
     text-align: center;
 }
 .store-seals > a, .store-seals > img { border-radius: 14px; }
@@ -88,4 +91,30 @@
     .store-footer-inner { grid-template-columns: 1fr 1fr; }
     .store-brand { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
     .store-social { margin: 0; }
+}
+/* Hide bottom dock on desktop where full header navigation is visible */
+@media (min-width: 992px) {
+    .store-dock {
+        display: none;
+    }
+    .store-footer {
+        padding-bottom: 44px;
+    }
+}
+/* Mobile & tablet refined touch dock */
+@media (max-width: 991.98px) {
+    .store-dock {
+        padding: 6px;
+        gap: 4px;
+        border-radius: 22px;
+    }
+    .store-dock a {
+        min-height: 48px;
+        padding: 4px 6px;
+        font-weight: 500;
+        transition: background-color .18s ease, color .18s ease, transform .12s ease;
+    }
+    .store-dock a:active {
+        transform: scale(.97);
+    }
 }

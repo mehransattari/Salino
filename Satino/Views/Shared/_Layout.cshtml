@@ -1,27 +1,41 @@
 
 <!DOCTYPE html>
 
-<html lang="fa">
+<html lang="fa" dir="rtl">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="@ViewData["Des"]">
+@{
+    var canonicalUrl = ViewData["Canonical"] as string
+        ?? $"https://{Context.Request.Host}{Context.Request.Path}";
+    var metaDesc = ViewData["Des"] as string
+        ?? "فروشگاه اینترنتی ساتینو؛ بوتیک لایف‌استایل، اکسسوری زنانه، مینی‌اسکارف، منسوجات دکوری و پک‌های هدیه با ارسال سریع.";
+    var robots = ViewData["Robots"] as string ?? "index, follow";
+    var ogType = ViewData["OgType"] as string ?? "website";
+    var ogTitle = ViewData["OgTitle"] as string ?? (ViewBag.Title as string ?? "فروشگاه ساتینو");
+    var ogImage = ViewData["OgImage"] as string
+        ?? $"https://{Context.Request.Host}{Url.Content("~/Content/img/satni.svg")}";
+}
+    <meta name="description" content="@metaDesc">
+    <meta name="robots" content="@robots">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
-    <meta property="og:type" content="فروشگاه">
-    <meta property="og:title" content="فروشگاه ساتینو">
-    <meta property="og:description" content="فروشگاه روسری ساتینو">
-    <meta property="og:image" content="@Url.Content("~/Content/img/satni.svg")">
-    <meta property="og:url" content="http://salinotbz.ir">
-    <meta property="og:site_name" content="http://salinotbz.ir">
+    <meta property="og:locale" content="fa_IR">
+    <meta property="og:type" content="@ogType">
+    <meta property="og:title" content="@ogTitle">
+    <meta property="og:description" content="@metaDesc">
+    <meta property="og:image" content="@ogImage">
+    <meta property="og:url" content="@canonicalUrl">
+    <meta property="og:site_name" content="فروشگاه ساتینو">
 
     <meta name="google-site-verification" content="MSytPrfDffI3TeYdvc7Du0H3SNLkmIKcTbvK_RfBMSY" />
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#fbf7f1" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#fff9fa" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1b1418" media="(prefers-color-scheme: dark)">
     <title>@ViewBag.Title</title>
-    <link rel="canonical" href="http://salinotbz.ir" />
+    <link rel="canonical" href="@canonicalUrl" />
+    @await RenderSectionAsync("Seo", required: false)
 
     <link rel="icon" href="@Url.Content("~/Content/img/satni.svg")">
     <link href="~/Content/bootstrap-rtl.min.css" rel="stylesheet" />
@@ -48,11 +62,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <script src="~/Content/js/site-theme.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/Content/css/site-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Content/css/storefront.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/boutique.css" asp-append-version="true" />
     @await RenderSectionAsync("styles", required: false)
 </head>
 
 <body class="store-layout" style="font-family: IRANSans">
-<meta name="google-site-verification" content="MSytPrfDffI3TeYdvc7Du0H3SNLkmIKcTbvK_RfBMSY" />
 
     <!-----------Style-------------------------->
     @await Html.PartialAsync("_Style")

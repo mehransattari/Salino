@@ -1,48 +1,150 @@
 @model List<Satino.Models.Product>
 @{
-    ViewBag.Title = ViewBag.GroupTitle ?? "محصولات";
+    var groupTitle = ViewBag.GroupTitle as string ?? "محصولات";
+    int? currentGroupId = ViewBag.GroupId as int?;
+    ViewBag.Title = $"{groupTitle} | فروشگاه ساتینو";
     int pageNumber = ViewBag.Page;
     int total = ViewBag.Total;
     int pages = (int)Math.Ceiling(total / 18d);
+    string currentSort = ViewBag.Sort as string;
+    bool onlyAvailable = ViewBag.Available == true;
     var prices = (Dictionary<int, long>)ViewBag.Prices;
-    string pageUrl(int page) => Url.Action("ListProducts", new { id = ViewBag.GroupId, code = ViewBag.Code, query = ViewBag.Query, colorId = ViewBag.Color, occasion = ViewBag.Occasion, page });
+    var productColors = ViewBag.ProductColors as Dictionary<int, List<string>> ?? new Dictionary<int, List<string>>();
+    var groups = ViewBag.Groups as List<Satino.Models.GroupProduct> ?? new List<Satino.Models.GroupProduct>();
+
+    ViewData["Des"] = $"مشاهده و خرید آنلاین {total} مدل در دسته‌بندی {groupTitle} از فروشگاه ساتینو.";
+    var hasFilter = !string.IsNullOrEmpty(ViewBag.Code as string)
+        || !string.IsNullOrEmpty(ViewBag.Query as string)
+        || ViewBag.Color != null || ViewBag.Occasion != null
+        || !string.IsNullOrEmpty(currentSort) || onlyAvailable;
+    if (hasFilter) { ViewData["Robots"] = "noindex, follow"; }
+    ViewData["Canonical"] = Url.Action("ListProducts", "Product",
+        new { id = ViewBag.GroupId, page = pageNumber > 1 ? pageNumber : (int?)null },
+        protocol: "https");
+    string pageUrl(int page) => Url.Action("ListProducts", new { id = ViewBag.GroupId, code = ViewBag.Code, query = ViewBag.Query, colorId = ViewBag.Color, occasion = ViewBag.Occasion, sort = currentSort, available = onlyAvailable ? (bool?)true : null, page });
+    var startPage = Math.Max(1, pageNumber - 2);
+    var endPage = Math.Min(pages, pageNumber + 2);
+
+    string SwatchHex(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "#d45d79";
+        var n = name.Trim();
+        if (n.Contains("قرمز") || n.Contains("سرخ")) return "#d9384a";
+        if (n.Contains("زرشکی")) return "#8b1e3f";
+        if (n.Contains("بنفش") || n.Contains("ارغوانی")) return "#7c4aa8";
+        if (n.Contains("یاسی")) return "#b388eb";
+        if (n.Contains("صورتی") || n.Contains("رز")) return "#e87ea1";
+        if (n.Contains("گل‌بهی") || n.Contains("گلبهی") || n.Contains("مرجانی")) return "#f28482";
+        if (n.Contains("مشکی") || n.Contains("سیاه")) return "#222222";
+        if (n.Contains("سفید") || n.Contains("عاجی")) return "#ffffff";
+        if (n.Contains("کرم") || n.Contains("بژ")) return "#e8dcc8";
+        if (n.Contains("قهوه") || n.Contains("نسکافه")) return "#7f5539";
+        if (n.Contains("طوسی") || n.Contains("خاکستری")) return "#8d99ae";
+        if (n.Contains("آبی") || n.Contains("فیروزه")) return n.Contains("فیروزه") ? "#1b9aaa" : "#3a86ff";
+        if (n.Contains("سرمه")) return "#1d3557";
+        if (n.Contains("سبز") || n.Contains("یشمی")) return n.Contains("یشمی") ? "#2d6a4f" : "#40916c";
+        if (n.Contains("زرد") || n.Contains("خردلی")) return "#e9c46a";
+        if (n.Contains("نارنجی")) return "#f4a261";
+        if (n.Contains("طلایی")) return "#d4af37";
+        return "#d45d79";
+    }
 }
 <section class="store-home catalog" dir="rtl">
-    <nav aria-label="مسیر صفحه"><a href="/">صفحه اصلی</a> / محصولات</nav>
-    <h1>@ViewBag.Title</h1>
+    <nav aria-label="مسیر صفحه"><a href="/">صفحه اصلی</a> / @groupTitle</nav>
+    <h1>@groupTitle</h1>
+
+    @if (groups.Count > 0)
+    {
+        <div class="catalog-chips" aria-label="دسته‌بندی‌ها">
+            <a class="catalog-chip @(!currentGroupId.HasValue || currentGroupId == 0 ? "is-active" : "")" href="@Url.Action("ListProducts", new { id = (int?)null })">همه</a>
+            @foreach (var g in groups)
+            {
+                <a class="catalog-chip @(currentGroupId == g.Id ? "is-active" : "")" href="@Url.Action("ListProducts", new { id = g.Id })">@g.GroupTitle</a>
+            }
+        </div>
+    }
+
     <form class="catalog-filters" method="get" action="@Url.Action("ListProducts", new { id = ViewBag.GroupId })">
-        @if (!string.IsNullOrEmpty(ViewBag.Query as string)) {
+        @if (!string.IsNullOrEmpty(ViewBag.Query as string))
+        {
             <label>عبارت جستجو<input name="query" value="@ViewBag.Query" type="search" /></label>
         }
         <label>کد کالا<input name="code" value="@ViewBag.Code" type="search" dir="auto" /></label>
         <label for="colorId">رنگ
-                    @Html.DropDownList("colorId", (SelectList)ViewBag.Colors, "همهٔ رنگ‌ها")</label>
+            @Html.DropDownList("colorId", (SelectList)ViewBag.Colors, "همهٔ رنگ‌ها")</label>
         <label for="occasion">مناسبت
-                    @Html.DropDownList("occasion", (SelectList)ViewBag.Occasions, "همهٔ مناسبت‌ها")</label>
+            @Html.DropDownList("occasion", (SelectList)ViewBag.Occasions, "همهٔ مناسبت‌ها")</label>
+        <label for="sort">مرتب‌سازی
+            <select id="sort" name="sort">
+                <option value="" selected="@(string.IsNullOrEmpty(currentSort))">جدیدترین</option>
+                <option value="price_asc" selected="@(currentSort == "price_asc")">ارزان‌ترین</option>
+                <option value="price_desc" selected="@(currentSort == "price_desc")">گران‌ترین</option>
+            </select>
+        </label>
+        <label class="catalog-check">
+            <input type="checkbox" name="available" value="true" checked="@onlyAvailable" />
+            فقط کالاهای موجود
+        </label>
         <button type="submit">اعمال فیلتر</button>
-        @if (ViewBag.Code != null || ViewBag.Query != null || ViewBag.Color != null || ViewBag.Occasion != null) {
+        @if (hasFilter)
+        {
             <a href="@Url.Action("ListProducts", new { id = ViewBag.GroupId })">پاک کردن فیلترها</a>
         }
     </form>
-    @if (total == 0) {
-        <p class="store-message">محصولی یافت نشد.</p>
-    } else {
+
+    @if (total == 0)
+    {
+        <p class="store-message">محصولی با این فیلترها یافت نشد.</p>
+    }
+    else
+    {
         <p>@total محصول</p>
         <div class="store-product-grid">
-            @foreach (var product in Model) {
-                <a href="@Url.Action("DetailProduct", new { id = product.Id })">
-                    <img src="~/Content/imgpro/@(string.IsNullOrEmpty(product.ImgMain) ? product.ImgMainMob : product.ImgMain)" loading="lazy" alt="" />
-                    <span><strong>@product.Name</strong><bdi>@product.CodeKala</bdi></span>
-                    <small>@(prices.TryGetValue(product.Id, out var price) ? $"از {price:N0} تومان" : "ناموجود")</small>
+            @foreach (var product in Model)
+            {
+                var cardTitle = string.IsNullOrWhiteSpace(product.Name) ? product.GroupProduct?.GroupTitle : product.Name;
+                var swatches = productColors.TryGetValue(product.Id, out var cList) ? cList : null;
+                <a class="store-product-card" href="@Url.Action("DetailProduct", new { id = product.Id })">
+                    <div class="store-product-media">
+                        <img src="~/Content/imgpro/@(string.IsNullOrEmpty(product.ImgMain) ? product.ImgMainMob : product.ImgMain)" loading="lazy" alt="@cardTitle - کد @product.CodeKala" />
+                    </div>
+                    <div class="store-product-body">
+                        <strong class="store-product-title">@cardTitle</strong>
+                        <bdi class="store-product-code">@product.CodeKala</bdi>
+                        @if (swatches != null && swatches.Count > 0)
+                        {
+                            <div class="card-swatches" aria-label="رنگ‌بندی: @string.Join("، ", swatches)">
+                                @foreach (var sw in swatches)
+                                {
+                                    <span class="card-swatch-dot" style="background:@SwatchHex(sw)" title="@sw"></span>
+                                }
+                            </div>
+                        }
+                        <div class="store-product-meta">
+                            @if (prices.TryGetValue(product.Id, out var price) && price > 0)
+                            {
+                                <span class="store-product-price">از @price.ToString("N0")<span class="store-product-currency">تومان</span></span>
+                            }
+                            else
+                            {
+                                <span class="store-product-badge store-product-badge--out">ناموجود</span>
+                            }
+                        </div>
+                    </div>
                 </a>
             }
         </div>
     }
-    @if (pages > 1) {
+
+    @if (pages > 1)
+    {
         <nav class="catalog-pages" aria-label="صفحات محصولات">
-            @if (pageNumber > 1) { <a href="@pageUrl(pageNumber - 1)">صفحهٔ قبلی</a> }
-            <span>صفحهٔ @pageNumber از @pages</span>
-            @if (pageNumber < pages) { <a href="@pageUrl(pageNumber + 1)">صفحهٔ بعدی</a> }
+            @if (pageNumber > 1) { <a href="@pageUrl(pageNumber - 1)">قبلی</a> }
+            @for (int p = startPage; p <= endPage; p++)
+            {
+                <a class="@(p == pageNumber ? "active" : "page-num")" href="@pageUrl(p)" aria-current="@(p == pageNumber ? "page" : null)">@p</a>
+            }
+            @if (pageNumber < pages) { <a href="@pageUrl(pageNumber + 1)">بعدی</a> }
         </nav>
     }
 </section>

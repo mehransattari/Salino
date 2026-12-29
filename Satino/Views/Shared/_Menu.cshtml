@@ -343,17 +343,14 @@
 
 
                 </ul>
-                @*<p>
-                        <span>Products: <strong>8</strong></span> <span>Total: <strong>&euro;78,40</strong></span>
-                    </p>
-                    <a class="checkout" href="javascript:void(0);">ادامه خرید</a>*@
+                <a class="checkout" href="/Product/ShopCart">مشاهده سبد خرید</a>
             </details>
         </section>
 
     </div>
     @*__Lgog_________*@
     <div class="logo">
-        <a href="/" aria-label="صفحه اصلی Satni">@await Html.PartialAsync("_BrandLogo", setting.Select(item => item.imageSrcMain).FirstOrDefault() ?? "")</a>
+        <a href="/" aria-label="صفحه اصلی ساتینو">@await Html.PartialAsync("_BrandLogo", setting.Select(item => item.imageSrcMain).FirstOrDefault() ?? "")</a>
 
 
     </div>

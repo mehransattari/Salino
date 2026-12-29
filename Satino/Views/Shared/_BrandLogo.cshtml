@@ -5,4 +5,14 @@
         Model == "Group-setting-987197-Layer6.png" ||
         Model == "Layer4.png" || Model == "Layer6.png";
 }
-<img class="imglogo satni-logo" alt="Satni" src="@(bundled ? Url.Content("~/Content/img/satni.svg") : Url.Content("~/Content/imgsetting/" + Model))" />
+@if (bundled)
+{
+    <span class="satino-wordmark" aria-label="ساتینو">
+        <strong>ساتینو</strong>
+        <small>SATINO</small>
+    </span>
+}
+else
+{
+    <img class="imglogo satni-logo" alt="ساتینو" src="@Url.Content("~/Content/imgsetting/" + Model)" />
+}

@@ -4,16 +4,31 @@
 {
     using var db = new SatinoContext();
     var groups = db.groupProducts.Select(g => new { g.Id, g.GroupTitle }).ToDictionary(g => g.Id, g => g.GroupTitle);
-    var tiles = new[] { ("top-right", Model.GroupIdTopRight, Model.Img1), ("top-left", Model.GroupIdTopLeft, Model.Img3),
-                        ("bottom-right", Model.GroupIdBottomRight, Model.Img2), ("bottom-left", Model.GroupIdBottomLeft, Model.Img4) };
+    string ResolveTileImage(string img, string fallbackFile) => img switch
+    {
+        "demo-advr-rusari.jpg" => Url.Content("~/Content/img/cat-scarf.jpg"),
+        "demo-advr-shal.jpg" => Url.Content("~/Content/img/cat-shawl.jpg"),
+        "demo-advr-kousan.jpg" => Url.Content("~/Content/img/cat-cushion.jpg"),
+        "demo-advr-delivery.jpg" => Url.Content("~/Content/img/cat-miniscarf.jpg"),
+        _ => Url.Content("~/Content/imgadvr/" + img)
+    };
+    var tiles = new[]
+    {
+        ("top-right", Model.GroupIdTopRight, Model.Img1, "cat-scarf.jpg"),
+        ("top-left", Model.GroupIdTopLeft, Model.Img3, "cat-shawl.jpg"),
+        ("bottom-right", Model.GroupIdBottomRight, Model.Img2, "cat-cushion.jpg"),
+        ("bottom-left", Model.GroupIdBottomLeft, Model.Img4, "cat-miniscarf.jpg")
+    };
     <section aria-label="دسته‌بندی محصولات" class="store-categories">
-        @foreach (var (position, id, image) in tiles)
+        @foreach (var (position, id, image, fallback) in tiles)
         {
             if (!string.IsNullOrWhiteSpace(image))
             {
+                var label = groups.GetValueOrDefault(id) ?? "مشاهده محصولات";
                 <a class="tile-@position" href="/Product/ListProducts/@id">
-                    <img style="display:block;max-width:100%" src="~/Content/imgadvr/@image" loading="lazy" alt="" />
-                    <span>@(groups.GetValueOrDefault(id) ?? "مشاهده محصولات") <i class="fa fa-angle-left" aria-hidden="true"></i></span>
+                    <img src="@ResolveTileImage(image, fallback)" loading="lazy" alt="@label - فروشگاه ساتینو" />
+                    <div class="store-tile-scrim" aria-hidden="true"></div>
+                    <span>@label <i class="fa fa-angle-left" aria-hidden="true"></i></span>
                 </a>
             }
         }

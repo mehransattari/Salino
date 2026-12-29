@@ -2,7 +2,7 @@
 @using Satino.DataLayer;
 @using Satino.ViewModels;
 @{
-    ViewBag.Title = "DetailProduct";
+    ViewBag.Title = $"{Model.GroupProduct?.GroupTitle} کد {Model.CodeKala} | ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
 
     SatinoContext db = new SatinoContext();
@@ -10,6 +10,13 @@
     var offerdetail = db.OfferPrices.OrderByDescending(x => x.Createdate).FirstOrDefault();
     var FarbicProducts = db.FarbicTypeProducts.Where(x => x.ProductId == Model.Id).ToList();
     var FarbicTypes = db.FarbicTypes;
+    var rawSeoDesc = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(Model.Description ?? "", "<.*?>", " ", System.Text.RegularExpressions.RegexOptions.Singleline)).Trim();
+    var cleanSeoDesc = rawSeoDesc.Length > 155 ? rawSeoDesc.Substring(0, 155) + "..." : rawSeoDesc;
+    ViewData["Des"] = string.IsNullOrWhiteSpace(cleanSeoDesc)
+        ? $"خرید آنلاین {Model.GroupProduct?.GroupTitle} کد {Model.CodeKala} از فروشگاه اینترنتی شال و روسری ساتینو."
+        : cleanSeoDesc;
+    ViewData["OgType"] = "product";
+    ViewData["OgImage"] = $"https://{Context.Request.Host}/Content/imgpro/{(string.IsNullOrEmpty(Model.ImgMain) ? Model.Imgdetail : Model.ImgMain)}";
     int countAll = 0;
 
     if (Session["AllShopCart"] != null)
@@ -24,7 +31,6 @@
 <link href="~/Content/lib/light-carousel.css" rel="stylesheet" />
 
 <link href="~/Content/alertifyjs/alertify.min.css" rel="stylesheet" />
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 <style>
     [v-cloak] {
         display: none;
@@ -67,7 +73,6 @@
 
 <link href="~/Content/animate.css" rel="stylesheet" />
 <script src="~/Content/sweetalert/sweetalert.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js"></script>
 
@@ -191,7 +196,7 @@
 
                                 <div class="rating">
                               
-                                    <p class="codepro  codedetail">کدمحصول : @Model.CodeKala -  @Model.GroupProduct.GroupTitle</p>
+                                    <h1 class="codepro  codedetail" style="font-size:inherit;">کدمحصول : @Model.CodeKala -  @Model.GroupProduct.GroupTitle</h1>
                                     <transition appear enter-active-class="animated swing" leave-active-class="animated swing" mode="out-in">
                                         <p v-if="showprice" class="pricepro   pricedetail">قیمت : {{selectedChanged | numeral('0,0')}} تومان @*.ToString("#,0 تومان")*@ </p>
                                         <p v-show="showprice1" class="pricepro   pricedetail">قیمت : {{selectedChanged | numeral('0,0')}} تومان @*.ToString("#,0 تومان")*@ </p>
@@ -221,7 +226,7 @@
                                                                    style="height: 20px;" v-model="selected" v-on:click="changeSum()"
                                                                    v-on:change="changeselectedCurrent()">
                                                                  <input hidden type="text" value="selected" v-model="selected" class="Farbictypeprice" />
-                                                                 <label for="huey">@item.tiltle : @item.PriceMain.ToString("#,0تومان")</label>
+                                                                 <label for="@item.Id">@item.tiltle : @item.PriceMain.ToString("#,0تومان")</label>
                                                                                                                    
 
                                                             </div>
@@ -299,7 +304,7 @@
                                 @*<input type="submit" value="ادامه خرید" class="btn   btnregister" />*@
 
                                 <a href="/Product/ShopCart" class="btn   btnregister">
-                                    <p style="margin-top: 6px;">ادامه خرید</p>
+                                    <p style="margin-top: 6px;">مشاهده سبد خرید و پرداخت</p>
                                 </a>
 
                                 @if (Session["shopcart"] == null)
@@ -329,6 +334,10 @@
                                     }
                                 }
                                 <a v-on:click="AddCompare(@Model.Id)" class="btn   btnregister"><p style="margin-top: 6px;">ثبت در علاقه مندی ها</p></a>
+                                <div class="store-pd-trust" aria-label="تضمین‌های خرید ساتینو">
+                                    <span><i class="fa fa-lock" aria-hidden="true"></i><strong>پرداخت امن بانکی</strong> · بررسی کیفیت پیش از ارسال · ارسال در بسته‌بندی شکیل</span>
+                                    <span><i class="fa fa-info-circle" aria-hidden="true"></i>ممکن است به دلیل تفاوت نمایشگرها، رنگ واقعی محصول اندکی با تصویر متفاوت باشد. برای حفظ لطافت و دوام پارچه، شست‌وشوی ملایم و دستی با آب سرد توصیه می‌شود.</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -357,7 +366,7 @@
                                 <div class="comment-wrapper">
                                     <div class="panel panel-info">
                                         <div class="panel-heading">
-                                            <h3 style="font-family: IRANSans">توضیحات</h3>
+                                            <h2 style="font-family: IRANSans; font-size: 1.25rem;">توضیحات محصول</h2>
                                         </div>
                                         <div class="panel-body">
                                             <p style="font-family: IRANSans">@Html.Raw(Model.Description)</p>
@@ -392,9 +401,36 @@
 
 
 
+@section Seo {
+    @{
+        var minPriceToman = db.FarbicTypeProducts
+            .Where(x => x.ProductId == Model.Id)
+            .Join(db.FarbicTypes.Where(f => f.IsShow == true),
+                  fp => fp.FarbicTypeId, f => f.Id, (fp, f) => (long?)f.PriceMain)
+            .Min() ?? 0;
+        var productSchema = new Dictionary<string, object>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Product",
+            ["name"] = $"{Model.GroupProduct?.GroupTitle} کد {Model.CodeKala}",
+            ["sku"] = Model.CodeKala,
+            ["image"] = ViewData["OgImage"]?.ToString() ?? "",
+            ["description"] = ViewData["Des"]?.ToString() ?? "",
+            ["brand"] = new Dictionary<string, object> { ["@type"] = "Brand", ["name"] = "ساتینو" },
+            ["offers"] = new Dictionary<string, object>
+            {
+                ["@type"] = "Offer",
+                ["url"] = $"https://{Context.Request.Host}{Url.Action("DetailProduct", "Product", new { id = Model.Id })}",
+                ["priceCurrency"] = "IRR",
+                ["price"] = minPriceToman * 10,
+                ["availability"] = minPriceToman > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
+            }
+        };
+    }
+    <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(productSchema))</script>
+}
     @section scripts{
 
-        <script src="~/Scripts/jquery-1.10.2.min.js"></script>
         <script src="~/Scripts/alertify.min.js"></script>
         <script src="~/Scripts/vue.js"></script>
         <script>
@@ -406,17 +442,17 @@
                 GroupId: '@Model.GroupId',
                 counter: 1,
                 minvalue: 0,
-                selected: number = @(db.FarbicTypes.OrderBy(x=>x.PriceMain).FirstOrDefault().PriceMain),              
-                selectedStart: number = 0,
-                selectedChanged: number = 0,
-                sum: number = 0,
+                selected: @(db.FarbicTypes.OrderBy(x=>x.PriceMain).Select(x => (long?)x.PriceMain).FirstOrDefault() ?? 0),
+                selectedStart: 0,
+                selectedChanged: 0,
+                sum: 0,
                 showprice: true,
                 showprice1: false,
                 showpricesum: true,
                 showpricesum1: false,
                 countOfferPrice: 1,
-                selectedCurrent: number = 0,
-                selectedColor: number=0
+                selectedCurrent: 0,
+                selectedColor: 0
 
 
             },
@@ -451,7 +487,6 @@
                             if(this.counter < Number('@offerdetail.AsNumber')) {
                                     this.selectedChanged = (Number(this.selectedStart));
                             }
-                            debugger
                             this.sum += this.selectedChanged;
                         }
 
@@ -575,12 +610,6 @@
                 }
             },
 
-            computed: {
-                selectedCurrent: function () {
-                    return Number(this.selectedCurrent) = this.selected;
-
-                }
-            },
             created() {
                 this.selectedStart = this.selected;
                 this.selectedCurrent = this.selected;
@@ -593,11 +622,15 @@
         </script>
         <script>
         $(function () {
-            var message = '@TempData["SuccessEdit"]';
+            var message = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["SuccessEdit"]?.ToString() ?? ""));
             if (message != '') {
                 alertify.alert(message);
             }
         });
+        </script>
+        <script src="~/Content/lib/jquery.light-carousel.js"></script>
+        <script>
+            $('.sample1').lightCarousel();
         </script>
 
     }
@@ -622,27 +655,7 @@
 
         </script>
     }
-    @*//Slider*@
-    <script src="http://code.jquery.com/jquery-1.11.2.min.js"></script>
-    <script src="~/Content/lib/jquery.light-carousel.js"></script>
-    <script>
-        $('.sample1').lightCarousel();
 
-    </script>
-    <script type="text/javascript">
-
-        var _gaq = _gaq || [];
-        _gaq.push(['_setAccount', 'UA-36251023-1']);
-        _gaq.push(['_setDomainName', 'jqueryscript.net']);
-        _gaq.push(['_trackPageview']);
-
-        (function () {
-            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
-            ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
-            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
-        })();
-
-    </script>
 
 
 

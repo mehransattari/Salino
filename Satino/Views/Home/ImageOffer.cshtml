@@ -1,11 +1,25 @@
 @model Satino.Models.ImageOffer
 @if (Model != null)
 {
-    <picture class="store-offer">
-        @if (!string.IsNullOrWhiteSpace(Model.SliderIMGMob))
+    var isDemo = string.IsNullOrWhiteSpace(Model.SliderIMG) || Model.SliderIMG == "demo-offer.jpg";
+    var desktop = isDemo ? Url.Content("~/Content/img/offer-banner.jpg") : Url.Content("~/Content/imgoffer/" + Model.SliderIMG);
+    <a class="store-offer" href="/Product/ListProducts?sort=price_asc" aria-label="@(isDemo ? "باکس‌های هدیه و ست‌های منتخب ساتینو" : (Model.SliderTitle ?? "تخفیف ویژه"))">
+        <picture>
+            @if (!isDemo && !string.IsNullOrWhiteSpace(Model.SliderIMGMob))
+            {
+                <source media="(max-width: 640px)" srcset="@Url.Content("~/Content/imgoffer/" + Model.SliderIMGMob)" />
+            }
+            <img src="@desktop" alt="@(isDemo ? "باکس‌های هدیه و ست‌های منتخب ساتینو" : (Model.SliderTitle ?? "تخفیف ویژه"))" loading="lazy" />
+        </picture>
+        @if (isDemo)
         {
-            <source media="(max-width: 640px)" srcset="@Url.Content("~/Content/imgoffer/" + Model.SliderIMGMob)" />
+            <div class="store-offer-overlay" aria-hidden="true"></div>
+            <div class="store-offer-copy">
+                <span class="store-offer-eyebrow">پیشنهاد ویژه فصل</span>
+                <h3>باکس‌های هدیه و ست‌های منتخب</h3>
+                <p>ترکیب‌های لطیف از اکسسوری، شال و منسوجات دکوری؛ آماده برای هدیه‌دادن با بسته‌بندی شکیل و دلنشین.</p>
+                <span class="store-offer-cta">مشاهده پیشنهادها <i class="fa fa-arrow-left" aria-hidden="true"></i></span>
+            </div>
         }
-        <img style="display:block;max-width:100%" src="~/Content/imgoffer/@Model.SliderIMG" alt="@(Model.SliderTitle ?? "تخفیف ویژه")" loading="lazy" />
-    </picture>
+    </a>
 }

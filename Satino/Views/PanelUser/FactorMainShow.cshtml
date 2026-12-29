@@ -34,7 +34,7 @@
             @await Html.PartialAsync("_HeaderPanelUser")
          
             <div class="col-sm-9 scrollspy-example" data-spy="scroll" data-target="#spy" style="">
-                <div style="border:1px solid;height: 399px;padding:25px;" class="personInfo">
+                <div style="border:1px solid;padding:25px;" class="personInfo">
                     <div class="row">
                         <div class="col-md-12">
                             <p class="alert alert-danger text-center">
@@ -44,11 +44,61 @@
                     </div>
                     <section class="content-header">
                         <h1 style="margin-bottom:15px;text-align:center;font-family: IRANSans;">
-                            مشخصات کاربر
-
+                            سفارش‌های من
                         </h1>
-
                     </section>
+                    @{
+                        var orderList = Model?.ToList() ?? new List<Satino.Models.FactorMain>();
+                        var totalOrders = orderList.Count;
+                        var activeOrders = orderList.Count(o => o.StatusAll == StatusAllTypeFactorsEnum.Pending || o.StatusAll == StatusAllTypeFactorsEnum.Preparing || o.StatusAll == StatusAllTypeFactorsEnum.Sending);
+                        var doneOrders = orderList.Count(o => o.StatusAll == StatusAllTypeFactorsEnum.CompleteSubmission);
+                    }
+                    <div class="panel-stats" aria-label="خلاصه سفارش‌ها">
+                        <div class="panel-stat-card is-highlight">
+                            <strong>@activeOrders</strong>
+                            <span>سفارش جاری</span>
+                        </div>
+                        <div class="panel-stat-card">
+                            <strong>@doneOrders</strong>
+                            <span>تحویل‌شده</span>
+                        </div>
+                        <div class="panel-stat-card">
+                            <strong>@totalOrders</strong>
+                            <span>کل سفارش‌های صفحه</span>
+                        </div>
+                    </div>
+                    @if (orderList.Count > 0)
+                    {
+                        <div class="order-timeline-list" aria-label="پیگیری مرحله‌ای سفارش‌ها">
+                            @foreach (var ord in orderList.Take(3))
+                            {
+                                var stage = ord.StatusAll switch
+                                {
+                                    StatusAllTypeFactorsEnum.Pending => 1,
+                                    StatusAllTypeFactorsEnum.Preparing => 2,
+                                    StatusAllTypeFactorsEnum.Sending => 3,
+                                    StatusAllTypeFactorsEnum.CompleteSubmission => 4,
+                                    _ => 1
+                                };
+                                var isPaid = ord.Paymentstatus == "100";
+                                <article class="order-timeline-card">
+                                    <div class="order-timeline-head">
+                                        <div>
+                                            <strong>سفارش #@ord.FactorNumber</strong>
+                                            <small>@ord.DateCreate · مبلغ نهایی: @ord.SumAllPrice.ToString("N0") تومان</small>
+                                        </div>
+                                        <span class="order-status-pill @(isPaid ? "is-paid" : "")">@ord.StatusAll.ToDisplay() · @(isPaid ? "پرداخت شده" : "پرداخت نشده")</span>
+                                    </div>
+                                    <div class="order-progress" aria-label="مرحله @stage از 4">
+                                        <div class="order-progress-step @(stage >= 1 ? "is-reached" : "")"><i></i><span>ثبت سفارش</span></div>
+                                        <div class="order-progress-step @(stage >= 2 ? "is-reached" : "")"><i></i><span>آماده‌سازی</span></div>
+                                        <div class="order-progress-step @(stage >= 3 ? "is-reached" : "")"><i></i><span>ارسال شد</span></div>
+                                        <div class="order-progress-step @(stage >= 4 ? "is-reached" : "")"><i></i><span>تحویل</span></div>
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    }
                     <div class="container table-responsive" style="height:100%">
 
                         <table class="table table-hover  ">
@@ -58,8 +108,8 @@
                                     <th>شماره فاکتور</th>
                                     <th>شماره سفارش</th>
                                     <th>شماره پرداخت</th>
-                                    <th style="text-align: center;">وضعیت پرداخت</th>
                                     <th style="text-align: center;">وضعیت سفارش</th>
+                                    <th style="text-align: center;">وضعیت پرداخت</th>
                                     <th>مبلغ نهایی</th>
 
                                     <th>تاریخ خرید</th>

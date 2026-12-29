@@ -1,6 +1,6 @@
 @model Satino.Models.User
 @{
-    ViewBag.Title = "login";
+    ViewBag.Title = "ورود به حساب کاربری | ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 <style>
@@ -62,7 +62,7 @@
                 </div>
 
                 <div class="row">
-                    <div class="form-group col-md-12 col-lg-12col-sm-12 col-xs-12">
+                    <div class="form-group col-md-12 col-lg-12 col-sm-12 col-xs-12">
                         <script src='https://www.google.com/recaptcha/api.js'></script>
                         @Html.Label("کدامنیتی", htmlAttributes: new { @class = "control-label col-md-3", @style = "display: flex;" })
                  
@@ -101,7 +101,6 @@
                     </div>
                 </div>
 
-                <a href="~/Admin/Login">ورود مدیر فروشگاه</a>
                 <a href="~/User/Register" class="loginLittleUnderRegister" style="text-align: right; ">
                     <p style="color: red; border: 1px solid black; width: 58px;
              text-align: center;border-radius: 5px;">ثبت نام</p>

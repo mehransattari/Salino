@@ -49,7 +49,7 @@
             <ol class="breadcrumb" style="background: none;    display: block;">
                 <li class="breadcrumb-item"><a href="/">صفحه اصلی</a></li>
                 <li class="breadcrumb-item"><a href="/PanelUser/Index">پنل کاربری</a></li>
-                <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">  @ViewBag.ShomareFactor ویرایش سفارش</li>
+                <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">ویرایش اطلاعات کاربری</li>
 
             </ol>
         </nav>
@@ -67,8 +67,9 @@
                 </div>
                 <div class="container">
                     <form class="form-horizontal" action="/PanelUser/EditPersonalInformation" method="post">
-                        <input hidden value="@ViewBag.typePage" name="@ViewBag.typePage"/>
-                        <h4 style="text-align:center;font-family: IRANSans;">ویرایش کاربر </h4>
+                        @Html.AntiForgeryToken()
+                        <input hidden value="@ViewBag.typePage" name="typePage"/>
+                        <h4 style="text-align:center;font-family: IRANSans;">ویرایش اطلاعات کاربری</h4>
 
                         @Html.ValidationSummary(true, "", new { @class = "text-danger" })
                         @Html.HiddenFor(model => model.Id)
@@ -80,7 +81,7 @@
                         @Html.HiddenFor(model => model.Mobile)
                         @Html.HiddenFor(model => model.UserPassword_Disposable)
                         <div class="form-group">
-                            <label class="control-label col-sm-2" for="email">نام کامل</label>
+                            <label class="control-label col-sm-2" for="UserName">نام کامل</label>
                             <div class="col-sm-10">
                                 @Html.EditorFor(model => model.UserName, new { htmlAttributes = new { @class = "form-control", required = "required" } })
                                 @Html.ValidationMessageFor(model => model.UserName, "", new { @class = "text-danger" })
@@ -88,21 +89,21 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="control-label col-sm-2" for="pwd">کدپستی</label>
+                            <label class="control-label col-sm-2" for="PostalCode">کدپستی</label>
                             <div class="col-sm-10">
                                 @Html.EditorFor(model => model.PostalCode, new { htmlAttributes = new { @class = "form-control", required = "required", } })
                                 @Html.ValidationMessageFor(model => model.PostalCode, "", new { @class = "text-danger" })
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="control-label col-sm-2" for="email">آدرس</label>
+                            <label class="control-label col-sm-2" for="StreetAddress">آدرس</label>
                             <div class="col-sm-10">
                                 @Html.EditorFor(model => model.StreetAddress, new { htmlAttributes = new { @class = "form-control", required = "required" } })
                                 @Html.ValidationMessageFor(model => model.StreetAddress, "", new { @class = "text-danger" })
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="control-label col-sm-2" for="pwd">استان</label>
+                            <label class="control-label col-sm-2" for="ostan">استان</label>
                             <div class="col-sm-10">
                                 <p class="float-right">
                                     استان جاری: @db.Ostans.Where(x => x.Id == Model.OstanId).FirstOrDefault().ostanname
@@ -144,7 +145,7 @@
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="control-label col-sm-2" for="pwd">شهر</label>
+                            <label class="control-label col-sm-2" for="city">شهر</label>
                             <div class="col-sm-10">
                                 <p class="float-right">
                                     شهرجاری: @Model.cityname

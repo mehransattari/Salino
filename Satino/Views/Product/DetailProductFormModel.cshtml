@@ -2,12 +2,15 @@
 @using Satino.DataLayer
 @using Satino.ViewModels
 @{
-    ViewBag.Title = Model.Name + " | ساتینو";
+    ViewBag.Title = $"{Model.Name} | فروشگاه ساتینو";
     using var db = new SatinoContext();
     var fabrics = db.FarbicTypeProducts.Where(v => v.ProductId == Model.Id && v.FarbicTypes.IsShow)
         .OrderBy(v => v.Id).Select(v => new { v.FarbicTypeId, v.FarbicTypes.tiltle, v.FarbicTypes.PriceMain }).ToList();
     var colors = db.ColorsProducts.Where(c => c.ProductId == Model.Id).OrderBy(c => c.Id)
         .Select(c => new { c.ColorId, Name = c.color.color }).ToList();
+    var occasions = db.MonasebatProducts.Where(m => m.ProductId == Model.Id)
+        .Join(db.Monasebats, mp => mp.MonasebatId, m => m.Id, (mp, m) => m.MonasebatTitle)
+        .Distinct().ToList();
     var gallery = db.Galleries.Where(g => g.ProductId == Model.Id && g.ImgPath != null && g.ImgPath != "")
         .OrderBy(g => g.Id).Select(g => g.ImgPath).ToList();
     var photos = new List<(string Full, string Mobile)>();
@@ -24,27 +27,88 @@
     }
     var compared = (Session["Copmare"] as List<AddCompare>)?.Any(c => c.ProductID == Model.Id) == true;
     var wholesale = (User.IsInRole("User2") || User.IsInRole("User3")) && db.MajorShops.Any();
+
+    var rawSeoDesc = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(Model.Description ?? "", "<.*?>", " ", System.Text.RegularExpressions.RegexOptions.Singleline)).Trim();
+    var cleanSeoDesc = rawSeoDesc.Length > 155 ? rawSeoDesc.Substring(0, 155) + "..." : rawSeoDesc;
+    ViewData["Des"] = string.IsNullOrWhiteSpace(cleanSeoDesc)
+        ? $"خرید آنلاین {Model.Name} (کد {Model.CodeKala}) از بوتیک اینترنتی ساتینو."
+        : cleanSeoDesc;
+    ViewData["OgType"] = "product";
+    if (photos.Count > 0)
+    {
+        ViewData["OgImage"] = $"https://{Context.Request.Host}{photos[0].Full}";
+    }
+
+    string ColorSwatch(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "#d45d79";
+        var n = name.Trim();
+        if (n.Contains("قرمز") || n.Contains("سرخ")) return "#d9384a";
+        if (n.Contains("زرشکی")) return "#8b1e3f";
+        if (n.Contains("بنفش") || n.Contains("ارغوانی")) return "#7c4aa8";
+        if (n.Contains("یاسی")) return "#b388eb";
+        if (n.Contains("صورتی") || n.Contains("رز")) return "#e87ea1";
+        if (n.Contains("گل‌بهی") || n.Contains("گلبهی") || n.Contains("مرجانی")) return "#f28482";
+        if (n.Contains("مشکی") || n.Contains("سیاه")) return "#222222";
+        if (n.Contains("سفید") || n.Contains("عاجی")) return "#ffffff";
+        if (n.Contains("کرم") || n.Contains("بژ")) return "#e8dcc8";
+        if (n.Contains("قهوه") || n.Contains("نسکافه")) return "#7f5539";
+        if (n.Contains("طوسی") || n.Contains("خاکستری")) return "#8d99ae";
+        if (n.Contains("آبی") || n.Contains("فیروزه")) return n.Contains("فیروزه") ? "#1b9aaa" : "#3a86ff";
+        if (n.Contains("سرمه")) return "#1d3557";
+        if (n.Contains("سبز") || n.Contains("یشمی")) return n.Contains("یشمی") ? "#2d6a4f" : "#40916c";
+        if (n.Contains("زرد") || n.Contains("خردلی")) return "#e9c46a";
+        if (n.Contains("نارنجی")) return "#f4a261";
+        if (n.Contains("طلایی")) return "#d4af37";
+        return "#d45d79";
+    }
 }
 @section styles {
     <link rel="stylesheet" href="~/Content/css/product-detail.css" asp-append-version="true" />
 }
+@section Seo {
+    @{
+        var minPrice = fabrics.Count > 0 ? fabrics.Min(f => f.PriceMain) : 0L;
+        var productSchema = new Dictionary<string, object>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Product",
+            ["name"] = Model.Name,
+            ["sku"] = Model.CodeKala,
+            ["image"] = ViewData["OgImage"]?.ToString() ?? "",
+            ["description"] = ViewData["Des"]?.ToString() ?? "",
+            ["brand"] = new Dictionary<string, object> { ["@type"] = "Brand", ["name"] = "ساتینو" },
+            ["offers"] = new Dictionary<string, object>
+            {
+                ["@type"] = "Offer",
+                ["url"] = $"https://{Context.Request.Host}{Url.Action("DetailProduct", "Product", new { id = Model.Id })}",
+                ["priceCurrency"] = "IRR",
+                ["price"] = minPrice * 10,
+                ["availability"] = minPrice > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
+            }
+        };
+    }
+    <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(productSchema))</script>
+}
+
 <main class="product-page" dir="rtl">
     <nav class="product-trail" aria-label="مسیر صفحه">
-        <a href="/">فروشگاه</a><span aria-hidden="true">/</span>
+        <a href="/">صفحه اصلی</a><span aria-hidden="true">/</span>
         <a href="/Product/ListProducts/@Model.GroupId">@Model.GroupProduct?.GroupTitle</a><span aria-hidden="true">/</span>
-        <bdi aria-current="page">@Model.CodeKala</bdi>
+        <bdi aria-current="page">@Model.Name</bdi>
     </nav>
 
-    <div class="product-overview">
-        <section class="product-gallery" aria-label="گالری محصول">
+    <!-- Balanced Split Card (Desktop 2-col equal balance, Mobile swipe gallery + bottom bar) -->
+    <div class="pdp-balanced-card">
+        <section class="pdp-gallery-col" aria-label="گالری محصول">
             @if (photos.Count > 0)
             {
-                <a class="product-photo" href="@photos[0].Full" aria-label="نمایش تصویر در اندازه اصلی">
+                <a class="product-photo" href="@photos[0].Full" aria-label="نمایش تصویر اصلی در اندازه کامل">
                     <picture>
                         <source media="(max-width: 640px)" srcset="@photos[0].Mobile" />
-                        <img src="@photos[0].Full" alt="@Model.Name" fetchpriority="high" />
+                        <img src="@photos[0].Full" alt="@Model.Name - کد @Model.CodeKala" fetchpriority="high" />
                     </picture>
-                    <span class="product-zoom" aria-hidden="true"><i class="fa fa-expand"></i></span>
+                    <span class="product-zoom" aria-hidden="true" title="بزرگ‌نمایی"><i class="fa fa-expand"></i></span>
                 </a>
                 @if (photos.Count > 1)
                 {
@@ -53,7 +117,7 @@
                         {
                             <button type="button" aria-label="تصویر @(i + 1) از @photos.Count" aria-pressed="@(i == 0 ? "true" : "false")"
                                     data-full="@photos[i].Full" data-mobile="@photos[i].Mobile">
-                                <img src="@photos[i].Mobile" alt="" loading="lazy" />
+                                <img src="@photos[i].Mobile" alt="@Model.Name - تصویر @(i + 1)" loading="lazy" />
                             </button>
                         }
                     </div>
@@ -69,82 +133,194 @@
             }
         </section>
 
-        <section class="product-order" aria-labelledby="product-name">
-            <header>
-                <p class="product-category">@Model.GroupProduct?.GroupTitle</p>
-                <h1 id="product-name">@Model.Name</h1>
-                <p class="product-code">کد کالا <bdi>@Model.CodeKala</bdi></p>
-            </header>
+        <section class="pdp-buy-col" id="pdp-buy-box" aria-labelledby="product-name">
+            <div class="pdp-meta-row">
+                <span class="product-category-pill">@Model.GroupProduct?.GroupTitle · کد <bdi>@Model.CodeKala</bdi></span>
+                @if (fabrics.Count > 0)
+                {
+                    <span class="product-stock-pill"><i class="fa fa-check-circle" aria-hidden="true"></i> موجود و آماده ارسال</span>
+                }
+                else
+                {
+                    <span class="product-stock-pill product-stock-pill--out">ناموجود</span>
+                }
+            </div>
+
+            <h1 id="product-name">@Model.Name</h1>
+
             @if (fabrics.Count > 0)
             {
-                <form method="post" action="/Product/AddShopCart">
+                <form method="post" action="/Product/AddShopCart" class="product-form" id="pdp-order-form">
                     <input type="hidden" name="id" value="@Model.Id" />
                     <input type="hidden" name="proid" value="@Model.Id" />
-                    <div class="product-price-line"><span>قیمت واحد</span><strong><bdi data-unit-price>@fabrics[0].PriceMain.ToString("N0")</bdi> <small>تومان</small></strong></div>
+
+                    <div class="pdp-price-box">
+                        <div>
+                            <span class="pdp-price-label">قیمت واحد</span>
+                            <div class="pdp-price-row">
+                                <strong data-unit-price>@fabrics[0].PriceMain.ToString("N0")</strong>
+                                <small>تومان</small>
+                            </div>
+                        </div>
+                        <span class="pdp-total-badge" data-total-wrap hidden>
+                            جمع کل: <b data-total-price>@fabrics[0].PriceMain.ToString("N0")</b> تومان
+                        </span>
+                    </div>
+
                     <fieldset>
-                        <legend>نوع پارچه</legend>
+                        <legend>انتخاب جنس پارچه</legend>
                         <div class="product-choices">
                             @foreach (var fabric in fabrics)
                             {
-                                <label><input type="radio" name="FarbictypeId" value="@fabric.FarbicTypeId" data-price="@fabric.PriceMain.ToString("N0")" checked="@(fabric == fabrics[0])" /><span>@fabric.tiltle</span></label>
+                                <label>
+                                    <input type="radio" name="FarbictypeId" value="@fabric.FarbicTypeId"
+                                           data-price="@fabric.PriceMain.ToString("N0")"
+                                           data-price-raw="@fabric.PriceMain"
+                                           checked="@(fabric == fabrics[0])" />
+                                    <span class="fabric-pill">
+                                        <b>@fabric.tiltle</b>
+                                        <em>@fabric.PriceMain.ToString("N0") ت</em>
+                                    </span>
+                                </label>
                             }
                         </div>
                     </fieldset>
+
                     @if (colors.Count > 0)
                     {
                         <fieldset>
-                            <legend>رنگ</legend>
+                            <legend>انتخاب رنگ</legend>
                             <div class="product-choices">
                                 @foreach (var color in colors)
                                 {
-                                    <label><input type="radio" name="selectedColor" value="@color.ColorId" checked="@(color == colors[0])" /><span>@color.Name</span></label>
+                                    var hex = ColorSwatch(color.Name);
+                                    <label>
+                                        <input type="radio" name="selectedColor" value="@color.ColorId" checked="@(color == colors[0])" />
+                                        <span class="color-pill">
+                                            <i class="color-dot" style="--swatch:@hex" aria-hidden="true"></i>
+                                            @color.Name
+                                        </span>
+                                    </label>
                                 }
                             </div>
                         </fieldset>
                     }
-                    <div class="product-quantity"><label for="product-count">تعداد</label><input id="product-count" name="countproduct" type="number" min="1" value="1" required /></div>
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <button class="product-buy"><i class="fa fa-shopping-bag" aria-hidden="true"></i> افزودن به سبد خرید</button>
-                    }
-                    else
-                    {
-                        <a class="product-buy" href="/User/login">ورود برای خرید <i class="fa fa-angle-left" aria-hidden="true"></i></a>
-                    }
+
+                    <div class="pdp-action-row">
+                        <div class="product-stepper">
+                            <button type="button" data-step="1" aria-label="افزایش تعداد"><i class="fa fa-plus" aria-hidden="true"></i></button>
+                            <input id="product-count" name="countproduct" type="number" min="1" value="1" required inputmode="numeric" aria-label="تعداد" />
+                            <button type="button" data-step="-1" aria-label="کاهش تعداد"><i class="fa fa-minus" aria-hidden="true"></i></button>
+                        </div>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <button type="submit" class="product-buy">
+                                <i class="fa fa-shopping-bag" aria-hidden="true"></i>
+                                افزودن به سبد خرید
+                            </button>
+                        }
+                        else
+                        {
+                            <a class="product-buy" href="/User/login">
+                                <i class="fa fa-user" aria-hidden="true"></i>
+                                ورود برای خرید
+                            </a>
+                        }
+                    </div>
                 </form>
             }
             else
             {
-                <p>این محصول در حال حاضر قابل سفارش نیست.</p>
+                <div class="product-unavailable">این محصول در حال حاضر موجود نیست.</div>
             }
+
             <div class="product-links">
-                <a href="/Product/ShopCart">مشاهده سبد خرید</a>
+                <a class="product-link-pill" href="/Product/ShopCart"><i class="fa fa-shopping-bag" aria-hidden="true"></i> سبد خرید</a>
                 @if (!compared)
                 {
-                    <button type="button" data-compare="/Product/AddToCompare/@Model.Id">افزودن به مقایسه</button>
+                    <button class="product-link-pill" type="button" data-compare="/Product/AddToCompare/@Model.Id"><i class="fa fa-balance-scale" aria-hidden="true"></i> مقایسه</button>
                 }
-                <a href="/Product/ShowCompare" data-comparison-link hidden="@(!compared)">مشاهده مقایسه</a>
+                <a class="product-link-pill" href="/Product/ShowCompare" data-comparison-link hidden="@(!compared)"><i class="fa fa-balance-scale" aria-hidden="true"></i> مشاهده مقایسه</a>
                 @if (wholesale)
                 {
-                    <a href="/Product/Majorshopping">خرید عمده</a>
+                    <a class="product-link-pill" href="/Product/Majorshopping"><i class="fa fa-cubes" aria-hidden="true"></i> عمده</a>
                 }
             </div>
-            <span data-compare-status role="status"></span>
+            <span class="product-compare-status" data-compare-status role="status"></span>
+
+            <div class="product-trust-mini" aria-label="مزیت‌های خرید از ساتینو">
+                <span><i class="fa fa-gift" aria-hidden="true"></i> بسته‌بندی شکیل هدیه</span>
+                <span><i class="fa fa-truck" aria-hidden="true"></i> ارسال سریع سراسری</span>
+                <span><i class="fa fa-shield" aria-hidden="true"></i> ضمانت کیفیت پارچه</span>
+                <span><i class="fa fa-lock" aria-hidden="true"></i> پرداخت امن بانکی</span>
+            </div>
         </section>
     </div>
-    <section class="product-story">
-        <h2>توضیحات محصول</h2>
-        @if (!string.IsNullOrWhiteSpace(Model.Description))
-        {
-            <div>@Html.Raw(Model.Description)</div>
-        }
-        else
-        {
-            <p>توضیحی برای این محصول ثبت نشده است.</p>
-        }
+
+    <!-- Pill Tab Bar for Description / Specs / Shipping -->
+    <section class="pdp-tabs-section" aria-label="جزئیات تکمیلی محصول">
+        <div class="pdp-pill-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected="true" data-pdp-tab="desc">درباره محصول</button>
+            <button type="button" role="tab" aria-selected="false" data-pdp-tab="specs">مشخصات و ویژگی‌ها</button>
+            <button type="button" role="tab" aria-selected="false" data-pdp-tab="ship">بسته‌بندی هدیه و ارسال</button>
+        </div>
+        <div class="pdp-tab-panel is-active" id="pdp-panel-desc" role="tabpanel">
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="product-desc-text">@Html.Raw(Model.Description)</div>
+            }
+            else
+            {
+                <p class="product-desc-empty">توضیحات تکمیلی این محصول به‌زودی اضافه می‌شود.</p>
+            }
+            <p class="pdp-care-note"><i class="fa fa-info-circle" aria-hidden="true"></i> به‌دلیل تفاوت نور نمایشگرها، رنگ واقعی محصول ممکن است اندکی متفاوت دیده شود. شست‌وشوی ملایم با آب سرد توصیه می‌شود.</p>
+        </div>
+        <div class="pdp-tab-panel" id="pdp-panel-specs" role="tabpanel" hidden>
+            <dl class="product-specs">
+                <div><dt>دسته‌بندی</dt><dd>@Model.GroupProduct?.GroupTitle</dd></div>
+                <div><dt>کد کالا</dt><dd><bdi>@Model.CodeKala</bdi></dd></div>
+                @if (fabrics.Count > 0)
+                {
+                    <div><dt>انواع پارچه</dt><dd>@string.Join(" · ", fabrics.Select(f => f.tiltle))</dd></div>
+                }
+                @if (colors.Count > 0)
+                {
+                    <div><dt>رنگ‌بندی</dt><dd>@string.Join(" · ", colors.Select(c => c.Name))</dd></div>
+                }
+                @if (occasions.Count > 0)
+                {
+                    <div><dt>مناسب برای</dt><dd>@string.Join(" · ", occasions)</dd></div>
+                }
+                <div><dt>وضعیت موجودی</dt><dd>@(fabrics.Count > 0 ? "موجود و آماده ارسال" : "ناموجود")</dd></div>
+            </dl>
+        </div>
+        <div class="pdp-tab-panel" id="pdp-panel-ship" role="tabpanel" hidden>
+            <div class="pdp-ship-grid">
+                <div><i class="fa fa-gift" aria-hidden="true"></i><strong>بسته‌بندی هدیه‌پسند</strong><span>مرتب، تمیز و مناسب هدیه‌دادن در مناسبت‌ها</span></div>
+                <div><i class="fa fa-truck" aria-hidden="true"></i><strong>ارسال مطمئن سراسری</strong><span>ارسال سریع به سراسر کشور</span></div>
+                <div><i class="fa fa-shield" aria-hidden="true"></i><strong>بررسی کیفیت</strong><span>کنترل پارچه و دوخت پیش از ارسال</span></div>
+                <div><i class="fa fa-lock" aria-hidden="true"></i><strong>پرداخت امن</strong><span>تسویه از طریق درگاه رسمی بانکی</span></div>
+            </div>
+        </div>
     </section>
-    @await Component.InvokeAsync("Comment", new { id = Model.Id })
+
+    <div class="product-reviews-wrap">
+        @await Component.InvokeAsync("Comment", new { id = Model.Id })
+    </div>
+
+    <!-- Sticky Mobile Bottom Purchase Bar -->
+    @if (fabrics.Count > 0)
+    {
+        <div class="pdp-mobile-bar" aria-label="خرید سریع محصول">
+            <div>
+                <small>قیمت</small>
+                <strong><bdi data-mobile-price>@fabrics[0].PriceMain.ToString("N0")</bdi> تومان</strong>
+            </div>
+            <a class="pdp-mobile-cta" href="#pdp-buy-box">انتخاب و خرید</a>
+        </div>
+    }
 </main>
+
 @section scripts {
     <script src="~/Content/js/product-detail.js" asp-append-version="true" defer></script>
 }

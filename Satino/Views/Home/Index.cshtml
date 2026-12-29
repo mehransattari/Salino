@@ -1,9 +1,31 @@
 @{
-    ViewBag.Title = "فروشگاه ساتینو";
-    ViewData["Des"] = "فروشگاه ساتینو | شال و روسری";
+    ViewBag.Title = "فروشگاه ساتینو | بوتیک اکسسوری، مینی‌اسکارف، منسوجات و هدیه زنانه";
+    ViewData["Des"] = "خرید آنلاین مینی‌اسکارف، شال، اکسسوری زنانه، کوسن دکوری و پک‌های هدیه شکیل با ارسال سریع از بوتیک اینترنتی ساتینو.";
 }
 <main class="store-home" dir="rtl">
     @await Html.PartialAsync("_ImageMains")
+    <section class="store-trust" aria-label="مزیت‌های خرید از ساتینو">
+        <div class="store-trust-item">
+            <span class="store-trust-icon" aria-hidden="true"><i class="fa fa-gift"></i></span>
+            <div class="store-trust-text"><strong>بسته‌بندی شکیل و هدیه‌پسند</strong><span>مرتب، تمیز و مناسب هدیه‌دادن</span></div>
+        </div>
+        <div class="store-trust-item">
+            <span class="store-trust-icon" aria-hidden="true"><i class="fa fa-shield"></i></span>
+            <div class="store-trust-text"><strong>ضمانت اصالت و لطافت</strong><span>بررسی دقیق کیفیت پیش از ارسال</span></div>
+        </div>
+        <div class="store-trust-item">
+            <span class="store-trust-icon" aria-hidden="true"><i class="fa fa-truck"></i></span>
+            <div class="store-trust-text"><strong>ارسال سریع سراسری</strong><span>تحویل مطمئن در سراسر کشور</span></div>
+        </div>
+        <div class="store-trust-item">
+            <span class="store-trust-icon" aria-hidden="true"><i class="fa fa-credit-card"></i></span>
+            <div class="store-trust-text"><strong>پرداخت امن آنلاین</strong><span>تسویه مطمئن از درگاه بانکی</span></div>
+        </div>
+    </section>
     @await Html.PartialAsync("_ImageAdverOffer")
     @await Html.PartialAsync("_LastProducts")
+    <section class="store-story" aria-label="درباره فروشگاه ساتینو">
+        <h2>چرا ساتینو؟</h2>
+        <p>ساتینو برای لحظه‌های لطیف، شاد و به‌یادماندنی ساخته شده است؛ از اکسسوری‌ها و مینی‌اسکارف‌های رنگی گرفته تا کوسن‌ها، منسوجات ساتن و باکس‌های هدیه که به استایل روزمره و فضای خانه شما روح تازه می‌دهند.</p>
+    </section>
 </main>

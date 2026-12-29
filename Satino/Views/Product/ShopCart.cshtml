@@ -2,7 +2,7 @@
 @using Satino.ViewModels;
 @using Satino.DataLayer;
 @{
-    ViewBag.Title = "ShopCart";
+    ViewBag.Title = "سبد خرید | ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
     SatinoContext db = new SatinoContext();
     var offerdetail = db.OfferPrices.OrderByDescending(x => x.Createdate).FirstOrDefault();
@@ -20,7 +20,6 @@
 
 <script src="~/Content/sweetalert/sweetalert.js"></script>
 
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 <link href="~/Content/shopcartstyle.css" rel="stylesheet" />
 
 
@@ -47,7 +46,7 @@
         }
     }
 </style>
-<div class="container shopcart" style="margin-top: 263px;" id="ShopCart">
+<div class="container shopcart" style="margin-top: 24px;" id="ShopCart">
 
     <nav aria-label="breadcrumb" style="direction:rtl;font-family: IRANSans;text-align-last:center ; text-align-last: center;
             box-shadow: 0 0 11px 0 #131212; background: #f89721e6;  box-shadow: 0 0 19px 0 #ed2124 inset;  ">
@@ -58,6 +57,17 @@
         </ol>
     </nav>
     <h1 style="text-align:center;font-family: IRANSans;">سبدخرید</h1>
+    <nav class="satino-stepper" aria-label="مراحل خرید">
+        <span class="satino-step is-active">۱. سبد خرید</span>
+        <span class="satino-step-line" aria-hidden="true"></span>
+        <span class="satino-step">۲. آدرس و ارسال</span>
+        <span class="satino-step-line" aria-hidden="true"></span>
+        <span class="satino-step">۳. پرداخت امن</span>
+    </nav>
+    <div class="satino-gift-strip">
+        <strong><i class="fa fa-gift" aria-hidden="true"></i> بسته‌بندی شکیل و بررسی کیفیت پیش از ارسال</strong>
+        <span>پرداخت امن از طریق درگاه معتبر بانکی</span>
+    </div>
  @if (db.OfferPrices.Count() >1)
     {
         <div class="row "dir="rtl">
@@ -200,7 +210,7 @@
                         <!--نوع ارسال----------------------------------------->
                         <td style="box-shadow: 0 0 7px 0 #212529;">
 
-                            <p style="box-shadow: black 0px 0px 14px 0px; background: #ccff0096; border: 1px solid #212529; text-align: center;direction: ltr;">.نوع ارسال را انتخاب نمائید </p>
+                            <p style="box-shadow: black 0px 0px 14px 0px; background: #ccff0096; border: 1px solid #212529; text-align: center;direction: rtl;">نوع ارسال را انتخاب نمایید.</p>
                             @if (senprice != null)
                             {
                                 if (AllShopCart.FirstOrDefault().CountAllShopCart >= senprice.AsNumber && senprice.AsNumber != 0)
@@ -292,7 +302,7 @@
 
                         <!--ثبت نهایی----------------------------------------->
                         <td style="box-shadow: 0 0 7px 0 #212529;">
-                            <form action="/Payment/Payment">
+                            <form action="/Payment/Payment" method="post">
                                 <input hidden v-model="SumAllPrices" value="SumAllPrices" name="sumAllPrices">
                                 <input hidden value="@countProduct" name="countProduct">
                                 <input hidden v-model="gifcartinput" value="gifcartinput" name="gifcart">
@@ -315,7 +325,7 @@
                                 }
                                 else
                                 {
-                                    <a href="/User/RegisterDisposable" id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>ابتداوارد شوید </a>
+                                    <a href="/User/RegisterDisposable" id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>ابتدا وارد شوید </a>
                                 }
 
                             </form>
@@ -419,7 +429,7 @@
 
                 <!--نوع ارسال----------------------------------------->
                 <div class="cart-bottom" style="direction:rtl">
-                    <p style="text-align: right;direction: ltr;"> .  نوع ارسال را انتخاب نمائید *</p>
+                    <p style="text-align: right;direction: rtl;">نوع ارسال را انتخاب نمایید *</p>
                     @if (senprice != null)
                     {
                         if (AllShopCart.FirstOrDefault().CountAllShopCart >= senprice.AsNumber && senprice.AsNumber != 0)
@@ -466,7 +476,7 @@
                         <span class="current" style="">انتخاب کنید...</span>
                         <ul class="list">
                             <li data-value="" class="option selected focus">انتخاب کنید...</li>
-                            <li data-value="1" class="option">پسن پیشتاز 900000</li>
+                            <li data-value="1" class="option">پست پیشتاز 900000</li>
                             <li data-value="2" class="option">پست سفارشی(20,000تومان)</li>
                         </ul>
                     </div>
@@ -530,7 +540,7 @@
                     }
                     else
                     {
-                        <a href="/User/RegisterDisposable" id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>ابتداوارد شوید </a>
+                        <a href="/User/RegisterDisposable" id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>ابتدا وارد شوید </a>
                     }
 
                 </form>
@@ -626,7 +636,6 @@
                         }
                     }).done(function (result) {
                         if (result != 0) {
-                            debugger
                             vm.priceSendtype = Number(result - '@SumAllPrices');
                             if (vm.pricegifcard != 0 && vm.priceSendtype != 0) {
                                 vm.SumAllPrices = Number(Number('@SumAllPrices') + Number(vm.priceSendtype));
@@ -657,7 +666,7 @@
             watch: {
                 SumAllPrices: function (newValue) {
                     //سه رقم جدا سازی قیمت با ویو
-                    const result = newValue.replace(/\D/g, "")
+                    const result = String(newValue).replace(/\D/g, "")
                         .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
                     Vue.nextTick(
                         () => this.sumAllPrices = result);
@@ -676,7 +685,7 @@
                 isDisabled: function () {
 
 
-                    if (Number('@AllShopCart.FirstOrDefault().CountAllShopCart') >= Number('@senprice.AsNumber') && Number('@senprice.AsNumber')!=0) {
+                    if (Number('@(AllShopCart?.FirstOrDefault()?.CountAllShopCart ?? 0)') >= Number('@(senprice?.AsNumber ?? 0)') && Number('@(senprice?.AsNumber ?? 0)') != 0) {
                         this.msgisDisabled = "";
                         return false;
 

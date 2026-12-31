@@ -71,6 +71,7 @@
 <html lang="fa" dir="rtl">
 
 <head>
+    <script src="~/Content/js/site-theme.js"></script>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>پرینت سفارش | فروشگاه ساتینو</title>
@@ -102,7 +103,7 @@
     <link rel="stylesheet" href="~/Content/css/admin-print.css" asp-append-version="true" />
 </head>
 
-<body onload="window.print();">
+<body class="admin-invoice" onload="window.print();">
     <div class="wrapper container" style=" font-family: IRANSans;">
 
         <!-- Main content -->
@@ -143,7 +144,7 @@
                                 به
                                 <address>
                                     <strong>خریدار</strong><br>
-                                    نام خریدار :  @db.users.Where(x => x.Id == item.UserId).FirstOrDefault().UserName <br>
+                                    نام خریدار :  @(item.Username ?? db.users.Find(item.UserId)?.UserName) <br>
                                     موبایل :  @item.UserMobile <br>
                                     خیابان :  @item.AddressUser <br>
                                

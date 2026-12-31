@@ -1,0 +1,10 @@
+:is(.admin-workspace,.admin-login,.admin-invoice) {
+    --page: #f4f5f0; --surface: #fff; --surface-2: #eef2e9; --line: #d8dfd5; --ink: #1c302a; --muted: #50655b;
+    --accent: #21604d; --accent-soft: #e0eee6; --focus-ring: #27785c; --rail: #173b30;
+    --danger: #963426; --success: #216345; --on-action: #fff; --field-line: #768a7b;
+}
+html[data-theme="dark"] :is(.admin-workspace,.admin-login,.admin-invoice) {
+    --page: #13201b; --surface: #1e2e27; --surface-2: #293b32; --line: #41544a; --ink: #eff4ec; --muted: #bfd0c3;
+    --accent: #a4dac1; --accent-soft: #324d40; --focus-ring: #a9ddbd; --rail: #102b23;
+    --danger: #ffb8ae; --success: #9ed9b5; --field-line: #859e8e;
+}

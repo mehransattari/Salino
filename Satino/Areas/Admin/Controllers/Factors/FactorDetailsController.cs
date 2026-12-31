@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -18,26 +18,12 @@ namespace Satino.Areas.Admin.Controllers
         // GET: Admin/FactorDetails
         public ActionResult Index(int? Id)
         {
-            try
-            {
-                if (Id!=0)
-                {
-                    var factorDetails = db.FactorDetails.Where(x=>x.FactorMainId==Id).Include(f => f.FactorMain);
-                    ViewBag.ShomareFactor = db.FactorMains.Find(Id).SaleReferenceId;
-                    return View(factorDetails.ToList());
-                }
-                else
-                {
-                    return View("Index", "FactorMains");
-                }
-            }
-            catch (Exception)
-            {
-
-                return Redirect("~/Home/Error");
-            }
-         
-  
+            if (!Id.HasValue) return RedirectToAction("Index", "FactorMains");
+            var order = db.FactorMains.Find(Id);
+            if (order == null) return HttpNotFound();
+            ViewBag.ShomareFactor = order.FactorNumber;
+            return View(db.FactorDetails.Where(row => row.FactorMainId == Id)
+                .Include(row => row.FactorMain).OrderBy(row => row.Id).ToList());
         }
 
         // GET: Admin/FactorDetails/Details/5
@@ -56,9 +42,9 @@ namespace Satino.Areas.Admin.Controllers
         }
 
         // GET: Admin/FactorDetails/Create
-        public ActionResult Create()
+        public ActionResult Create(int? factorMainId)
         {
-            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "Paymentstatus");
+            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "FactorNumber", factorMainId);
             return View();
         }
 
@@ -76,7 +62,7 @@ namespace Satino.Areas.Admin.Controllers
                 return RedirectToAction("Index",new { Id= factorDetail .FactorMainId});
             }
 
-            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "Paymentstatus", factorDetail.FactorMainId);
+            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "FactorNumber", factorDetail.FactorMainId);
             return View(factorDetail);
         }
 
@@ -92,7 +78,7 @@ namespace Satino.Areas.Admin.Controllers
             {
                 return HttpNotFound();
             }
-            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "Paymentstatus", factorDetail.FactorMainId);
+            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "FactorNumber", factorDetail.FactorMainId);
             return View(factorDetail);
         }
 
@@ -109,7 +95,7 @@ namespace Satino.Areas.Admin.Controllers
                 db.SaveChanges();
                 return RedirectToAction("Index", new { Id = factorDetail.FactorMainId });
             }
-            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "Paymentstatus", factorDetail.FactorMainId);
+            ViewBag.FactorMainId = new SelectList(db.FactorMains, "Id", "FactorNumber", factorDetail.FactorMainId);
             return View(factorDetail);
         }
 

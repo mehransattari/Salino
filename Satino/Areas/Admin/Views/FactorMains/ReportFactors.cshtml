@@ -1,4 +1,4 @@
-﻿@model  IEnumerable<Satino.Models.FactorDetail>
+@model  IEnumerable<Satino.Models.FactorDetail>
 @using Satino.DataLayer;
 @using Satino.Models;
 @{
@@ -166,11 +166,11 @@
                                     <td>
                                         @if (item.FactorMain.Paymentstatus == "100")
                                         {
-                                            <p style="border: 1px solid; background: green;color: white; text-align: center; width: 105px;    border-radius: 6px; box-shadow: 0 0 5px 0 #333;">پرداخت شده</p>
+                                            <p class="payment-state paid">پرداخت شده</p>
                                         }
                                         else
                                         {
-                                            <p style="border: 1px solid; background: red;color: white; text-align: center; width: 105px;border-radius: 6px; box-shadow: 0 0 5px 0 #333;">پرداخت نشده</p>
+                                            <p class="payment-state unpaid">پرداخت نشده</p>
                                         }
                                     </td>
                                     <td>

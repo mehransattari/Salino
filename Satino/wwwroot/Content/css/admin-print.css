@@ -1,9 +1,15 @@
+@import url("admin-palette.css");
 @media screen {
-    body { background:#eef1ec; }
-    .wrapper.container { background:transparent; max-width:1100px; }
-    .wrapper .invoice { border:1px solid #cdd8ce; border-top:4px solid #275f4a; border-radius:12px; background:white; color:#24382e; padding:clamp(12px,3vw,32px); }
-    .wrapper .invoice .page-header { color:#244d3c; margin-top:0; padding-bottom:12px; }
-    .invoice .table th { background:#eef3ed; color:#284938; }
+    body.admin-invoice { background:var(--page); color:var(--ink); }
+    .admin-invoice .wrapper,.admin-invoice .box,.admin-invoice .invoice { background:var(--surface); color:var(--ink); }
+    .admin-invoice .invoice { border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:12px; padding:clamp(12px,3vw,32px); }
+    .admin-invoice .page-header,.admin-invoice .page-header small { color:var(--ink); }
+    .admin-invoice .table th,.admin-invoice .table-striped tbody tr:nth-child(odd) { background:var(--surface-2); color:var(--ink); }
+    .admin-invoice .text-danger { color:var(--danger); }
+    .admin-invoice .payment-state { color:var(--success); } .admin-invoice .unpaid { color:var(--danger); }
 }
 @media screen and (max-width:700px) { .invoice .invoice-col { float:none; width:100%; margin-bottom:10px; } }
-@media print { .invoice .page-header { border-bottom:2px solid #344d40; }.invoice thead { display:table-header-group; } }
+@media print {
+    html,body.admin-invoice,.admin-invoice .wrapper,.admin-invoice .box,.admin-invoice .invoice { background:white!important; color:black!important; color-scheme:light; }
+    .invoice .page-header { border-bottom:2px solid #344d40; }.invoice thead { display:table-header-group; }
+}

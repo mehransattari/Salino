@@ -14,106 +14,15 @@ namespace Satino.Areas.Admin.Controllers
     public class UsersController : SatinoController
     {
         private SatinoContext db = new SatinoContext();
-        public ActionResult Index(string search, int? page = 1,int? typeuser=0)
+        public ActionResult Index(string search, int page = 1, int typeuser = 0)
         {
-         
-            int roleId=0;
-            if(typeuser!=0)
-            {
-                switch (typeuser)
-                {
-                    case 1:
-                        roleId = 3;
-                        break;
-                    case 2:
-                        roleId = 4;
-                        break;
-                    case 3:
-                        roleId = 5;
-                        break;
-                    default:
-                        break;
-                }
-                Session["roleId"] = roleId;
-            }
-         
-            if (!string.IsNullOrEmpty(search))
-            {
-                if (Session["roleId"] != null && typeuser == 0)
-                {
-                    roleId = Convert.ToInt32(Session["roleId"]);
-                }
-              
-                ViewBag.ShowroleId = roleId;
-                Session["pagecurrent"] = page;
-                if (page == 1) ViewBag.counter = 1;
-                else ViewBag.counter = ((page - 1) * 16) + 1;
-                if (roleId!=0)
-                {
-                    var resultWithRole = db.users.Where(x =>
-                                                        (x.UserName.Contains(search) ||
-                                                            x.Roles.RoleName.Contains(search) ||
-                                                            x.Roles.RoleTitle.Contains(search) ||
-                                                            x.Mobile.Contains(search) ||
-                                                            x.cityname.Contains(search) ||
-                                                            x.ostanname.Contains(search) ||
-                                                            x.PostalCode.Contains(search))
-                                                         ).Include(u => u.Roles).ToList();
-                    return View(resultWithRole.ToPagedList((int)page, 16));
-                }
-                else
-                {
-                    var result = db.users.Where(x => (x.UserName.Contains(search) ||
-                                                       x.Roles.RoleName.Contains(search) ||
-                                                       x.Roles.RoleTitle.Contains(search) ||
-                                                       x.Mobile.Contains(search) ||
-                                                       x.cityname.Contains(search) ||
-                                                       x.ostanname.Contains(search) ||
-                                                       x.PostalCode.Contains(search))
-                                                    ).Include(u => u.Roles).ToList();
-                    return View(result.ToPagedList((int)page, 16));
-                }
-              
-
-            }
-            else
-            {
-
-                if (Session["roleId"] != null && typeuser == 0)
-                {
-                    roleId = Convert.ToInt32(Session["roleId"]);
-                }
-                ViewBag.ShowroleId = roleId;
-                var page1 = page == 0 ? 1 : page;
-                Session["pagecurrent"] = page1;
-                if (page == 1) ViewBag.counter = 1;
-                else ViewBag.counter = ((page1 - 1) * 16) + 1;
-                if (roleId != 0)
-                {
-                    //var resultWithRole = db.users.Where(x => x.RoleId == roleId )
-                    //                                   .Include(u => u.Roles).ToList();
-
-                    //StoreProcedure   GetUserAsRoleId               
-                    // Stored procedures dbo.GetUserAsRoleId / GetUsersWithRoles are not part of the schema; LINQ equivalents:
-                    var resultWithRole = db.users.Where(x => x.RoleId == roleId).Include(u => u.Roles).ToList();
-                                  
-                    return View(resultWithRole.ToPagedList((int)page, 16));
-                }
-                else
-                {
-                    // var rs = db.users.SqlQuery("dbo.GetUsersWithRoles").ToList();
-                    //   var rs1 = db.users.SqlQuery("dbo.GetUsersWithRoles @fname",new SqlParameter("fname","mehran")).ToList();
-
-                    //StoreProcedure   GetUsersWithRoles                  
-                    var users = db.users.Include(u => u.Roles).ToList();
-                    //var users = db.users.Include(u => u.Roles).ToList();
-
-                    return View(users.ToPagedList((int)page1, 16));
-                }
-        
-            }
-
-     
+            var rows = db.users.Include(x => x.Roles).Include(x => x.Ostans).AsQueryable();
+            if (typeuser is >= 1 and <= 3) rows = rows.Where(x => x.RoleId == typeuser + 2);
+            if (!string.IsNullOrWhiteSpace(search))
+                rows = rows.Where(x => x.UserName.Contains(search) || x.Mobile.Contains(search) || x.Roles.RoleName.Contains(search) || x.Roles.RoleTitle.Contains(search) || x.cityname.Contains(search) || x.ostanname.Contains(search) || x.PostalCode.Contains(search));
+            var number = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(rows.Count() / 16d)));
+            ViewBag.counter = (number - 1) * 16 + 1;
+            return View(rows.OrderByDescending(x => x.Id).ToPagedList(number, 16));
         }
 
         // GET: Admin/Users/Details/5
@@ -206,40 +115,33 @@ namespace Satino.Areas.Admin.Controllers
         // more details see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit( User user,string ostannameCurrent,string citynameCurrent)
+        public ActionResult Edit(User user)
         {
-            if (user.cityname == "0")
+            var userresult = db.users.Find(user.Id);
+            if (userresult == null) return HttpNotFound();
+
+            if (user.ostanname != "0" && int.TryParse(user.ostanname, out int provinceId))
             {
-                user.cityname = db.users.Find(user.Id).cityname;
+                var province = db.Ostans.Find(provinceId);
+                if (province == null)
+                {
+                    ModelState.AddModelError("ostanname", "استان انتخاب‌شده یافت نشد.");
+                    ViewBag.RoleId = new SelectList(db.roles, "Id", "RoleTitle", user.RoleId);
+                    user.OstanId = userresult.OstanId;
+                    return View(user);
+                }
+                userresult.OstanId = province.Id;
+                userresult.ostanname = province.ostanname;
             }
-            if (user.ostanname == "0")
-            {
-                user.ostanname = db.users.Find(user.Id).ostanname;
-
-            }
-
-            Random random = new Random();
-            int mycode = random.Next(10000, 900000);
-
-            user.CodeActivate = mycode.ToString();
-            user.OstanId = int.Parse(user.ostanname);
-            var userresult = db.users.Where(x => x.Id == user.Id).FirstOrDefault();
-
-            userresult.cityname = user.cityname;
-            userresult.ostanname = user.ostanname;
-            userresult.OstanId = user.OstanId;
-            userresult.CodeActivate = user.CodeActivate;
-            userresult.UserPassword = user.UserPassword;
-            userresult.Createdate = user.Createdate;
+            if (!string.IsNullOrWhiteSpace(user.cityname) && user.cityname != "0")
+                userresult.cityname = user.cityname;
             userresult.StreetAddress = user.StreetAddress;
-            userresult.FactorMain = user.FactorMain;
             userresult.IsActive = user.IsActive;
             userresult.RoleId = user.RoleId;
             userresult.Mobile = user.Mobile;
             userresult.PostalCode = user.PostalCode;
             userresult.UserName = user.UserName;
 
-            db.Entry(userresult).State = EntityState.Modified;
             db.SaveChanges();
             return RedirectToAction("Index");
         }

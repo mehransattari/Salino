@@ -1,4 +1,4 @@
-﻿using Satino.DataLayer;
+using Satino.DataLayer;
 using Satino.Models;
 using System;
 using System.Collections.Generic;
@@ -15,12 +15,15 @@ namespace Satino.Areas.Admin.Controllers
         private SatinoContext db = new SatinoContext();
 
 
-        public ActionResult Index(int? page = 1)
+        public ActionResult Index(string search, int page = 1)
         {
-            var comments = db.Comments.Where(x => x.ParentId == null).Include(c => c.product).ToList();
-            return View(comments.ToPagedList((int)page, 24));
+            var rows = db.Comments.Include(x => x.product).Where(x => x.ParentId == null).AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+                rows = rows.Where(x => x.Name.Contains(search) || x.TextComment.Contains(search) || x.product.Name.Contains(search));
+            var number = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(rows.Count() / 24d)));
+            ViewBag.counter = (number - 1) * 24 + 1;
+            return View(rows.OrderByDescending(x => x.Id).ToPagedList(number, 24));
         }
-
 
         public ActionResult Details(int? id)
         {

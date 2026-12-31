@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -16,34 +16,15 @@ namespace Satino.Areas.Admin.Controllers
         private SatinoContext db = new SatinoContext();
 
         // GET: Admin/Entegadats
-        public ActionResult Index(string search, int? page = 1)
+        public ActionResult Index(string search, int page = 1)
         {
-            if (!string.IsNullOrEmpty(search))
-            {
-                Session["pagecurrent"] = page;
-                if (page == 1) ViewBag.counter = 1;
-                else ViewBag.counter = ((page - 1) * 14) + 1;
-
-                var entegadats = db.Entegadats.Where(x => x.Name.Contains(search) ||
-                x.Email.Contains(search)).Include(p => p.Parent).OrderByDescending(x => x.Id).ToList();
-                return View(entegadats.ToPagedList((int)page, 14));
-
-
-            }
-
-            else
-            {
-                var page1 = page == 0 ? 1 : page;
-                Session["pagecurrent"] = page1;
-                if (page == 1) ViewBag.counter = 1;
-                else ViewBag.counter = ((page1 - 1) * 14) + 1;
-                var entegadat1 = db.Entegadats.Include(p => p.Parent).OrderByDescending(x => x.Id).ToList();
-
-                return View(entegadat1.ToPagedList((int)page1, 14));
-            }
-           
+            var rows = db.Entegadats.Include(x => x.Parent).AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+                rows = rows.Where(x => x.Name.Contains(search) || x.Email.Contains(search) || x.TextComment.Contains(search));
+            var number = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(rows.Count() / 14d)));
+            ViewBag.counter = (number - 1) * 14 + 1;
+            return View(rows.OrderByDescending(x => x.Id).ToPagedList(number, 14));
         }
-
 
         // GET: Admin/Entegadats/Details/5
         public ActionResult Details(int? id)

@@ -5,8 +5,7 @@
     ViewBag.Title = "Index";
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
     int counter = 1;
-    SatinoContext db = new SatinoContext();
-    int proId = Convert.ToInt32(Session["id"]);
+    var product = (Satino.Models.Product)ViewBag.Product;
 }
 
 
@@ -15,8 +14,8 @@
 
 <section class="content-header">
     <h1>
-   گالری مربوط به کالای  @db.Products.Find(proId).CodeKala
-        <a class="btn btn-app" href="/Admin/Galleries/Create">
+   گالری مربوط به کالای  @product.CodeKala
+        <a class="btn btn-app" href="@Url.Action("Create", new { productId = product.Id, returnUrl = CurrentListUrl })">
             <i class="fa fa-hand-pointer-o"></i> تصویر جدید
         </a>
     
@@ -24,7 +23,7 @@
     <ol class="breadcrumb">
         <li><a href="/Admin/Default/Index"><i class="fa fa-dashboard"></i> مدیریت</a></li>
         <li><a href="/Admin/Products/Index"><i class="fa fa-dashboard"></i> محصولات</a></li>
-        <li class="active"><a href="/Admin/Galleries/Index">  گالری مربوط به کالای  @db.Products.Find(proId).CodeKala</a></li>
+        <li class="active"><a href="@CurrentListUrl">  گالری مربوط به کالای  @product.CodeKala</a></li>
     </ol>
 </section>
 
@@ -35,7 +34,7 @@
             <div class="box box box-info">
 
                 <div class="box-header">
-                    <h3 class="box-title">  گالری مربوط به کالای  @db.Products.Find(proId).CodeKala</h3>
+                    <h3 class="box-title">  گالری مربوط به کالای  @product.CodeKala</h3>
 
                
                 </div>
@@ -51,6 +50,7 @@
                                     @Html.DisplayNameFor(model => model.ImgPath)
                                 </th>
                                 <th></th>
+                                <th>عملیات</th>
 
                             </tr>
                             @foreach (var item in Model)
@@ -72,10 +72,10 @@
                                         <details class="row-actions">
                                             <summary>عملیات</summary>
                                             <ul>
-                                                <li>@Html.ActionLink("ویرایش", "Edit", new { id = item.Id }, new { @class = "btn btn-block btn-danger btn-flat", @style = "color:white" })</li>
-                                                @*<li>@Html.ActionLink("جزئیات", "Details", new { id = item.Id }, new { @class = "btn btn-block btn-info btn-flat", @style = "color:white" })</li>*@
+                                                <li>@Html.ActionLink("ویرایش", "Edit", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-danger btn-flat", @style = "color:white" })</li>
+                                                @*<li>@Html.ActionLink("جزئیات", "Details", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-info btn-flat", @style = "color:white" })</li>*@
                                                 <li>
-                                                    @Html.ActionLink("حذف", "Delete", new { id = item.Id }, new { @class = "btn btn-block btn-warning btn-flat", @style = "color:white" })
+                                                    @Html.ActionLink("حذف", "Delete", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-warning btn-flat", @style = "color:white" })
 
                                                 </li>
                                            

@@ -28,14 +28,7 @@
     <div class="row">
         <div class="col-xs-12">
             <div class="box box box-info">
-                <div class="box-header">
-                    <h3 class="box-title">گروه بندی محصولات</h3>
-                   
-                    <div class="box-tools">
-                    
-                    </div>
 
-                </div>
                 <!-- /.box-header -->
                 <div class="box-body table-responsive no-padding">
                     <table class="table table-hover">
@@ -45,6 +38,7 @@
                                 <th>عنوان</th>                        
                                 <th>وضعیت نمایش</th>
                                 <th>تصویر</th>
+                                <th>عملیات</th>
                             </tr>
                             @foreach (var item in Model)
                             {
@@ -71,8 +65,8 @@
                                         <details class="row-actions">
                                             <summary>عملیات</summary>
                                             <ul>
-                                                <li>@Html.ActionLink("ویرایش", "Edit", new { id = item.Id }, new { @class = "btn btn-block btn-danger btn-flat", @style = "color:white" })</li>
-                                                <li>@Html.ActionLink("جزئیات", "Details", new { id = item.Id }, new { @class = "btn btn-block btn-info btn-flat", @style = "color:white" })</li>
+                                                <li>@Html.ActionLink("ویرایش", "Edit", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-danger btn-flat", @style = "color:white" })</li>
+                                                <li>@Html.ActionLink("جزئیات", "Details", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-info btn-flat", @style = "color:white" })</li>
                                              
 
                                             </ul>

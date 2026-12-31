@@ -27,6 +27,7 @@
         </select></label>
         <label>جستجوی فاکتور<input type="search" name="@(monthly ? "srch" : "strSrch")" value="@ViewBag.Search" class="form-control" /></label>
         <button type="submit" class="btn btn-primary">اعمال فیلتر</button>
+        <a class="btn btn-default" href="@Url.Action(action)">پاک کردن فیلترها</a>
     </form>
     @if (!monthly && ViewBag.statusAllTypeFactorsEnum != null && !string.IsNullOrWhiteSpace(ViewBag.AsDate as string)) {
         <form method="post" action="@Url.Action(action, "Report", new { area = "Admin" })" class="report-filter bulk-status">
@@ -39,5 +40,28 @@
             </select></label>
             <button class="btn btn-default" type="submit">تغییر وضعیت سفارش‌ها</button>
         </form>
+        <dialog id="confirm-status" aria-labelledby="confirm-status-title">
+            <h2 id="confirm-status-title">تأیید تغییر وضعیت سفارش‌ها</h2>
+            <p>وضعیت سفارش‌های فیلترشده به «<strong></strong>» تغییر کند؟</p>
+            <form method="dialog">
+                <button class="btn btn-default" value="cancel" autofocus>انصراف</button>
+                <button class="btn btn-primary" value="apply">تأیید تغییر</button>
+            </form>
+        </dialog>
+        <script>
+            (() => {
+                const dialog = document.getElementById("confirm-status");
+                const form = dialog.previousElementSibling;
+                form.addEventListener("submit", event => {
+                    event.preventDefault();
+                    dialog.querySelector("strong").textContent = form.elements.change_statusAllTypeFactorsEnum.selectedOptions[0].text;
+                    dialog.returnValue = "";
+                    dialog.showModal();
+                });
+                dialog.addEventListener("close", () => {
+                    if (dialog.returnValue === "apply") form.submit();
+                });
+            })();
+        </script>
     }
 </section>

@@ -1,0 +1,67 @@
+@using Display
+@using Satino.Models
+@{
+    var module = ViewContext.RouteData.Values["controller"]?.ToString();
+    var query = Context.Request.Query;
+    var term = module == "FactorMains" ? "strSrch" : "search";
+}
+<form method="get" action="@Url.Action("Index")" class="admin-list-filters">
+    <label>جستجو<input class="form-control" type="search" name="@term" value="@query[term]" /></label>
+    @if (module == "Products")
+    {
+        <label>گروه<select class="form-control" name="groupId" asp-items="ViewBag.Groups"><option value="">همه</option></select></label>
+    }
+    @if (module == "Products")
+    {
+        <label>نمایش<select class="form-control" name="visible">
+            <option value="" selected="@(query["visible"] == "")">همه</option>
+            <option value="true" selected="@(query["visible"] == "true")">نمایان</option>
+            <option value="false" selected="@(query["visible"] == "false")">پنهان</option>
+        </select></label>
+    }
+    @if (module == "Tickets")
+    {
+        <label>پاسخ<select class="form-control" name="answered">
+            <option value="" selected="@(query["answered"] == "")">همه</option>
+            <option value="true" selected="@(query["answered"] == "true")">پاسخ داده شده</option>
+            <option value="false" selected="@(query["answered"] == "false")">در انتظار پاسخ</option>
+        </select></label>
+    }
+    @if (module == "Users")
+    {
+        <label>نوع کاربر<select class="form-control" name="typeuser">
+            <option value="" selected="@(query["typeuser"] == "")">همه</option>
+            <option value="1" selected="@(query["typeuser"] == "1")">عادی</option>
+            <option value="2" selected="@(query["typeuser"] == "2")">عمده</option>
+            <option value="3" selected="@(query["typeuser"] == "3")">نمایندگی</option>
+        </select></label>
+    }
+    @if (module == "FactorMains")
+    {
+        <label>نوع کاربر<select class="form-control" name="sentCustom">
+            <option value="" selected="@(query["sentCustom"] == "")">همه</option>
+            <option value="3" selected="@(query["sentCustom"] == "3")">عادی</option>
+            <option value="4" selected="@(query["sentCustom"] == "4")">عمده</option>
+            <option value="5" selected="@(query["sentCustom"] == "5")">نمایندگی</option>
+        </select></label>
+    }
+    @if (module == "FactorMains")
+    {
+        <label>پرداخت<select class="form-control" name="ShowOkpayment">
+            <option value="1" selected="@(ViewBag.ShowOkpayment == 1)">تأیید شده</option>
+            <option value="2" selected="@(ViewBag.ShowOkpayment == 2)">تأیید نشده</option>
+            <option value="0" selected="@(ViewBag.ShowOkpayment == 0)">همه</option>
+        </select></label>
+    }
+    @if (module == "FactorMains")
+    {
+        <label>وضعیت سفارش<select class="form-control" name="status"><option value="">همه</option>
+            @foreach (var state in Enum.GetValues<StatusAllTypeFactorsEnum>())
+            {
+                <option value="@state" selected="@(ViewBag.Status == state)">@state.ToDisplay()</option>
+            }
+        </select></label>
+    }
+    <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+    <a class="btn btn-default" href="@Url.Action("Index")">پاک کردن فیلترها</a>
+</form>

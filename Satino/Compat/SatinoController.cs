@@ -15,6 +15,18 @@ namespace Satino.Compat
 
         public ServerUtility Server => _server ??= new ServerUtility(HttpContext);
 
+        public override void OnActionExecuted(Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext context)
+        {
+            base.OnActionExecuted(context);
+            if (RouteData.Values["area"]?.ToString() != "Admin" ||
+                context.Result is not RedirectToActionResult { ActionName: "Index" }) return;
+
+            var source = Request.Query["returnUrl"].ToString();
+            if (Url.IsLocalUrl(source) && System.Text.RegularExpressions.Regex.IsMatch(source.Split('?')[0],
+                @"^/Admin/[a-z0-9]+/Index(?:/\d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                context.Result = LocalRedirect(source);
+        }
+
         protected NotFoundResult HttpNotFound() => NotFound();
 
         protected NotFoundObjectResult HttpNotFound(string statusDescription) => NotFound(statusDescription);

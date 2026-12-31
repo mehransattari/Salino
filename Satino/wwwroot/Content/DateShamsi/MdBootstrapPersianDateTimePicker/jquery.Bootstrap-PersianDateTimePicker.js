@@ -1,4 +1,4 @@
-﻿/*
+/*
  * bootstrap persian date time picker jQuery Plugin
  * version : 2.3.1.0
  * https://github.com/Mds92/MD.BootstrapPersianDateTimePicker
@@ -917,6 +917,14 @@
       if (disableBeforeToday && currentLoopDateNumber < todayDateNumber)
         $td.attr('data-name', 'disabled-day');
 
+      if ($td.is('[data-name="day"], [data-name="today"]')) {
+        $td.attr({ role: 'button', tabindex: '0' }).on('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            $(this).trigger('click');
+          }
+        });
+      }
       $tr.append($td);
       isTrAppended = false;
 

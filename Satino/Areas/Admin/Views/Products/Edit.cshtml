@@ -1,4 +1,4 @@
-﻿@model Satino.Models.Product
+@model Satino.Models.Product
 @using Satino.DataLayer;
 @{
     ViewBag.Title = "Edit";
@@ -70,7 +70,7 @@
                     @foreach (var item in ViewBag.listColorschecked as List<Satino.Models.Color>)
                     {
 
-                        <label style="box-shadow: 0 0 5px 0; padding: 3px; border-radius: 9px;background: red;">
+                        <label class="product-color-choice">
                             <input type="checkbox" class="flat-red" id="@item.Id" value="@item.Id" v-model="colorsSelectedNew" checked />
                             <i class="fa fa-check"></i>  @item.color
                         </label>

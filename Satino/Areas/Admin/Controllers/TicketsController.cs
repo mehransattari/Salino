@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -15,33 +15,15 @@ namespace Satino.Areas.Admin.Controllers
         private SatinoContext db = new SatinoContext();
 
         // GET: Admin/Tickets
-        public ActionResult Index(string search, int? page = 1)
+        public ActionResult Index(string search, int page = 1, bool? answered = null)
         {
-          
-       
-
-            if (!string.IsNullOrEmpty(search))
-            {
-                Session["pagecurrent"] = page;
-                if (page == 1) ViewBag.counter = 1;
-                else ViewBag.counter = ((page - 1) * 14) + 1;
-                var ticket = db.Ticket.Where(x => x.ParentId == null&&(x.User.Mobile.Contains(search)|| x.User.UserName.Contains(search))).Include(t => t.User).OrderByDescending(x => x.Id).ToList();
-             
-                return View(ticket.ToPagedList((int)page, 14));
-                //return View(products);
-
-            }
-
-            else
-            {
-                var page1 = page == 0 ? 1 : page;
-                Session["pagecurrent"] = page1;
-                if (page == 1) ViewBag.counter = 1;
-                else ViewBag.counter = ((page1 - 1) * 14) + 1;
-                var ticket = db.Ticket.Where(x => x.ParentId == null ).Include(t => t.User).OrderByDescending(x => x.Id).ToList();
-
-                return View(ticket.ToPagedList((int)page, 14));
-            }
+            var rows = db.Ticket.Include(x => x.User).Where(x => x.ParentId == null).AsQueryable();
+            if (answered.HasValue) rows = rows.Where(x => x.OkAnswer == answered);
+            if (!string.IsNullOrWhiteSpace(search))
+                rows = rows.Where(x => x.User.UserName.Contains(search) || x.User.Mobile.Contains(search) || x.TitleTicket.Contains(search) || x.TextTicket.Contains(search));
+            var number = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(rows.Count() / 14d)));
+            ViewBag.counter = (number - 1) * 14 + 1;
+            return View(rows.OrderByDescending(x => x.Id).ToPagedList(number, 14));
         }
 
         // GET: Admin/Tickets/Details/5

@@ -34,14 +34,7 @@
     <div class="row">
         <div class="col-xs-12">
             <div class="box box box-info">
-                <div class="box-header">
-                    <h3 class="box-title">     انتقادات</h3>
-
-                    <div class="box-tools">
-
-                    </div>
-
-                </div>
+                <div class="box-header"><partial name="_ListFilters" /></div>
                 <!-- /.box-header -->
                 <div class="box-body table-responsive no-padding">
                     <table class="table table-hover">
@@ -65,6 +58,7 @@
                                 <th>
                                     @Html.DisplayName("پاسخ داده شده")
                                 </th>
+                                <th>عملیات</th>
                             </tr>
                             @foreach (var item in Model)
                             {
@@ -90,9 +84,9 @@
                                         <details class="row-actions">
                                             <summary>عملیات</summary>
                                             <ul>
-                                                @Html.ActionLink("حذف", "Delete", new { id = item.Id }, new { @class = "btn-xs btn-warning" })|
-                                                @Html.ActionLink("پاسخ", "answer", new { id = item.Id }, new { @class = "btn-xs btn-success" })|
-                                                @Html.ActionLink("جزئیات", "Details", new { id = item.Id }, new { @class = "btn-xs btn-info" })
+                                                @Html.ActionLink("حذف", "Delete", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn-xs btn-warning" })|
+                                                @Html.ActionLink("پاسخ", "answer", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn-xs btn-success" })|
+                                                @Html.ActionLink("جزئیات", "Details", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn-xs btn-info" })
 
                                             </ul>
                                         </details>
@@ -109,7 +103,7 @@
                 <!-- /.box-body -->
 
                 <div class="container">
-                    @Html.PagedListPager(Model, page => Url.Action("index", new { page }))
+                    @Html.PagedListPager(Model, page => Url.Action("Index", ListPage(page)))
                 </div>
             </div>
             <!-- /.box -->

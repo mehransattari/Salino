@@ -63,6 +63,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <link rel="stylesheet" href="~/Content/css/site-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Content/css/storefront.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Content/css/boutique.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/satino-ui.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/satino-pages.css" asp-append-version="true" />
     @await RenderSectionAsync("styles", required: false)
 </head>
 
@@ -76,6 +78,44 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     </div>
 
     @await Html.PartialAsync("_Footer")
+
+    <!-- Global Branded Satino Loader -->
+    <div id="satino-loader" class="satino-loader" aria-hidden="true" role="status" aria-live="polite">
+        <div class="satino-loader-card">
+            <div class="satino-loader-ring">
+                <span class="satino-loader-mark">
+                    <strong>ساتینو</strong>
+                    <small>SATINO</small>
+                </span>
+            </div>
+            <p class="satino-loader-text" data-loader-text>لطفاً چند لحظه صبر کنید...</p>
+        </div>
+    </div>
+
+    <!-- Sleek Mini-Cart Preview Toast -->
+    <aside id="satino-minicart" class="satino-minicart" dir="rtl" aria-hidden="true" aria-label="پیش‌نمایش سبد خرید">
+        <div class="satino-mc-head">
+            <span class="satino-mc-ok"><i class="fa fa-check-circle" aria-hidden="true"></i> به سبد خرید اضافه شد</span>
+            <button type="button" class="satino-mc-close" data-mc-close aria-label="بستن"><i class="fa fa-times" aria-hidden="true"></i></button>
+        </div>
+        <div class="satino-mc-item">
+            <img data-mc-img alt="" hidden />
+            <div class="satino-mc-info">
+                <strong data-mc-title></strong>
+                <span data-mc-meta></span>
+            </div>
+        </div>
+        <div class="satino-mc-summary">
+            <span>سبد خرید (<b data-mc-count>1</b> کالا)</span>
+            <span>جمع کل: <b data-mc-subtotal>0</b> تومان</span>
+        </div>
+        <div class="satino-mc-actions">
+            <a href="/Product/ShopCart" class="satino-mc-btn satino-mc-btn--primary">
+                <i class="fa fa-shopping-bag" aria-hidden="true"></i> مشاهده سبد خرید
+            </a>
+            <button type="button" class="satino-mc-btn" data-mc-close>ادامه خرید</button>
+        </div>
+    </aside>
     @{
         var signedIn = User.Identity?.IsAuthenticated == true;
         var controller = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -96,6 +136,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     </nav>
 
     @await Html.PartialAsync("_Scripts")
+    <script src="~/Content/js/satino-ui.js" asp-append-version="true" defer></script>
     @RenderSection("scripts", false)
 </body>
 </html>

@@ -8,7 +8,7 @@
         .Select(f => new { f.Id, f.FactorNumber, f.RRN, f.SumAllPrice, f.DateCreate, f.UserMobile,
             Role = db.roles.Where(r => r.Id == f.RoleId).Select(r => r.RoleTitle).FirstOrDefault() }).ToList();
     var products = db.Products.OrderByDescending(p => p.CreateDateEnglish).ThenByDescending(p => p.Id).Take(4)
-        .Select(p => new { p.Id,p.Name,p.CodeKala,p.ImgMain,p.Seen,p.CreateDate,p.GroupProduct.GroupTitle }).ToList();
+        .Select(p => new { p.Id,p.Name,p.CodeKala,p.ImgMain,p.Seen,p.CreateDate, GroupTitle = p.GroupProduct != null ? p.GroupProduct.GroupTitle : "" }).ToList();
 }
 <header class="dashboard-heading"><h1>داشبورد فروشگاه</h1><a class="admin-action" href="/Admin/Report/ReportsDays">گزارش فروش <i class="fa fa-angle-left"></i></a></header>
 <div class="metric-grid">

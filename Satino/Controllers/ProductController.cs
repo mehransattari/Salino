@@ -492,6 +492,62 @@ namespace Satino.Controllers
             return RedirectToAction(nameof(ShopCart));
         }
 
+        [HttpPost]
+        public IActionResult UpdateCartItemAjax([FromBody] CartUpdateRequest req)
+        {
+            var cart = Session["shopcart"] as List<ShopCartItem>;
+            if (cart == null || cart.Count == 0)
+                return Ok(new { empty = true, countAll = 0, subtotal = 0, shipping = 0, grandTotal = 0, freeShipping = false, lines = Array.Empty<object>() });
+
+            if (req != null && req.FarbicTypeProductId > 0)
+            {
+                var line = cart.FirstOrDefault(i => i.FarbicTypeProductId == req.FarbicTypeProductId && (req.ColorId == null || i.colorId == req.ColorId));
+                if (line != null)
+                {
+                    if (req.Count <= 0)
+                        cart.Remove(line);
+                    else if (req.Count <= 999 && cart.Sum(i => (long)(i == line ? req.Count : i.Count) * i.Farbictypeprice) <= int.MaxValue)
+                        line.Count = req.Count;
+                }
+            }
+
+            // Always recalculate every unit price & total strictly from SQL Server
+            UpdateShopCart();
+            cart = Session["shopcart"] as List<ShopCartItem> ?? new List<ShopCartItem>();
+            if (cart.Count == 0)
+                return Ok(new { empty = true, countAll = 0, subtotal = 0, shipping = 0, grandTotal = 0, freeShipping = false, lines = Array.Empty<object>() });
+
+            int countAll = cart.Sum(i => i.Count);
+            int subtotal = cart.Sum(i => i.sumproduct);
+            var sendRule = db.SendPrices.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefault();
+            bool freeShipping = sendRule != null && sendRule.AsNumber > 0 && countAll >= sendRule.AsNumber;
+
+            int shipping = 0;
+            if (!freeShipping && req?.SendTypeId > 0)
+            {
+                var costStr = db.TypeSendPosts.AsNoTracking().Where(t => t.Id == req.SendTypeId).Select(t => t.PriceHaml).FirstOrDefault();
+                int.TryParse(costStr, out shipping);
+            }
+
+            return Ok(new
+            {
+                empty = false,
+                countAll,
+                subtotal,
+                shipping,
+                freeShipping,
+                grandTotal = subtotal + shipping,
+                lines = cart.Select(l => new
+                {
+                    farbicTypeProductId = l.FarbicTypeProductId,
+                    colorId = l.colorId,
+                    count = l.Count,
+                    unitPrice = l.Farbictypeprice,
+                    lineTotal = l.sumproduct
+                }).ToList()
+            });
+        }
+
         public void UpdateShopCart()
         {
             var cart = Session["shopcart"] as List<ShopCartItem>;
@@ -554,12 +610,30 @@ namespace Satino.Controllers
         {
             var selection = Session["Copmare"] as List<AddCompare> ?? new List<AddCompare>();
             var ids = selection.Select(item => item.ProductID).ToList();
-            var products = db.Products.Where(p => p.IsShow && ids.Contains(p.Id)).ToDictionary(p => p.Id);
+            var products = db.Products.AsNoTracking().Include(p => p.GroupProduct)
+                .Where(p => p.IsShow && ids.Contains(p.Id)).ToDictionary(p => p.Id);
             var comparison = ids.Where(products.ContainsKey)
                 .Select(id => new Compare { Product = products[id] }).ToList();
             return comparison.Count == 0
                 ? View("StoreEmpty", "هنوز محصولی برای مقایسه انتخاب نکرده‌اید")
                 : View(comparison);
+        }
+        [HttpPost]
+        public ActionResult RemoveFromCompare(int id)
+        {
+            var selection = Session["Copmare"] as List<AddCompare>;
+            if (selection != null)
+            {
+                selection.RemoveAll(item => item.ProductID == id);
+                Session["Copmare"] = selection;
+            }
+            return RedirectToAction("ShowCompare");
+        }
+        [HttpPost]
+        public ActionResult ClearCompare()
+        {
+            Session.Remove("Copmare");
+            return RedirectToAction("ListProducts");
         }
         #endregion
 
@@ -673,5 +747,11 @@ namespace Satino.Controllers
 
     }
 
-
+    public class CartUpdateRequest
+    {
+        public int FarbicTypeProductId { get; set; }
+        public int? ColorId { get; set; }
+        public int Count { get; set; }
+        public int? SendTypeId { get; set; }
+    }
 }

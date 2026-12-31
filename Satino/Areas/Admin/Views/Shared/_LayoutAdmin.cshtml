@@ -8,7 +8,7 @@
         ("کاتالوگ", new[] { ("محصولات","Products","Index","tags"), ("گروه‌های محصول","GroupProducts","Index","th-large"), ("پارچه‌ها","FarbicTypes","Index","th"), ("رنگ‌ها","Colors","Index","tint"), ("مناسبت‌ها","Monasebats","Index","diamond") }),
         ("مشتریان", new[] { ("کاربران","Users","Index","users"), ("تیکت‌ها","Tickets","Index","ticket"), ("نظرها","Comments","Index","comments-o"), ("پیشنهادها و انتقادها","Entegadats","Index","envelope-o") }),
         ("تخفیف و ارسال", new[] { ("کدهای تخفیف","giftcards","Index","gift"), ("کدهای زمان‌دار","gifcardDates","Index","clock-o"), ("تخفیف خرید","OfferPrices","Index","tag"), ("اولین خرید","OfferFirstShops","Index","gift"), ("مشتریان وفادار","OfferNumberShops","Index","star-o"), ("ارسال رایگان","SendPrices","Index","truck"), ("روش‌های ارسال","TypeSendPosts","Index","archive") }),
-        ("فروشگاه", new[] { ("تصاویر اصلی","ImageMains","Index","picture-o"), ("تصاویر تبلیغاتی","ImageAdvers","Index","image"), ("تصاویر تخفیف","ImageOffers","Index","ticket"), ("شبکه‌های اجتماعی","Socials","Index","share-alt"), ("مجوزها","Mojavezs","Index","certificate"), ("تنظیمات","Settings","Index","sliders"), ("راهنمای مدیریت","Default","Help","question-circle") })
+        ("فروشگاه", new[] { ("تصاویر اصلی","ImageMains","Index","picture-o"), ("تصاویر تبلیغاتی","ImageAdvers","Index","image"), ("تصاویر تخفیف","ImageOffers","Index","ticket"), ("شبکه‌های اجتماعی","Socials","Index","share-alt"), ("مجوزها","Mojavezs","Index","certificate"), ("پرو مجازی AI","TryOnSettings","Index","magic"), ("تنظیمات","Settings","Index","sliders"), ("راهنمای مدیریت","Default","Help","question-circle") })
     };
     var section = controller switch { "Galleries" or "FarbicTypeProducts" => "Products", "FactorDetails" => "FactorMains", "MonasebatProducts" => "Monasebats", _ => controller };
     bool active(string c,string a) => c == section && (c is "Report" or "Default" ? a == action : true);
@@ -79,11 +79,41 @@
     </div>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+            const workspace = document.querySelector("#admin-main");
+            const originList = new URLSearchParams(location.search).get("returnUrl");
+            if (workspace && originList && /^\/Admin\/[a-z0-9]+\/Index(?:\/\d+)?(?:\?|$)/i.test(originList)) {
+                const source = new URL(originList, location.origin);
+                const currentModule = location.pathname.split("/")[2];
+                const isRecordPage = !/^index$/i.test("@ViewContext.RouteData.Values["action"]");
+                const listPath = new RegExp("^/Admin/" + currentModule + "(?:/Index)?/?$", "i");
+                for (const link of workspace.querySelectorAll("a[href]")) {
+                    const target = new URL(link.href, location.origin);
+                    if (target.origin !== location.origin) continue;
+                    if (target.pathname.toLowerCase() === source.pathname.toLowerCase() || (isRecordPage && listPath.test(target.pathname))) link.href = source.href;
+                    else if (!target.searchParams.has("returnUrl") && /^\/Admin\/[^/]+\/(Edit|Details|Delete)\//i.test(target.pathname)) {
+                        target.searchParams.set("returnUrl", originList);
+                        link.href = target.href;
+                    }
+                }
+                for (const form of workspace.querySelectorAll('form[method="post" i]')) {
+                    const target = new URL(form.action, location.origin);
+                    if (target.origin === location.origin) {
+                        target.searchParams.set("returnUrl", originList);
+                        form.action = target.href;
+                    }
+                }
+            }
             for (const table of document.querySelectorAll(".box-body table.table-hover")) {
                 const header = table.rows[0];
                 if (!header || !Array.from(header.cells).every(cell => cell.tagName === "TH" && cell.colSpan === 1)) continue;
                 const dataRows = Array.from(table.rows).slice(1);
-                if (!dataRows.length || dataRows.some(row => Array.from(row.cells).some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1))) continue;
+                if (!dataRows.length) {
+                    const cell = table.insertRow().insertCell();
+                    cell.colSpan = header.cells.length;
+                    cell.textContent = "موردی یافت نشد.";
+                    continue;
+                }
+                if (table.classList.contains("financial-list") || dataRows.some(row => Array.from(row.cells).some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1))) continue;
                 for (const row of dataRows) {
                     for (const cell of row.cells) {
                         const name = header.cells[cell.cellIndex]?.textContent.trim();

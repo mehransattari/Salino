@@ -53,6 +53,7 @@ namespace Satino.DataLayer
 
         #region Others
         public DbSet<Setting> Settings { get; set; }
+        public DbSet<TryOnSetting> TryOnSettings { get; set; }
         public DbSet<Social> Socials { get; set; }
         public DbSet<Comments> Comments { get; set; }
         public DbSet<Ostan> Ostans { get; set; }
@@ -96,6 +97,7 @@ namespace Satino.DataLayer
             modelBuilder.Entity<FactorMain>().ToTable("FactorMains");
             modelBuilder.Entity<FactorDetail>().ToTable("FactorDetails");
             modelBuilder.Entity<Setting>().ToTable("Settings");
+            modelBuilder.Entity<TryOnSetting>().ToTable("TryOnSettings");
             modelBuilder.Entity<Social>().ToTable("Socials");
             modelBuilder.Entity<Comments>().ToTable("Comments");
             modelBuilder.Entity<Ostan>().ToTable("Ostans");

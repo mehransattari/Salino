@@ -1,0 +1,101 @@
+@model (string ProductName, string ProductImageUrl, List<(string Name, string Hex)> Colors)
+<dialog id="satino-tryon-modal" class="tryon-modal" dir="rtl"
+        data-product-image="@Model.ProductImageUrl"
+        data-product-name="@Model.ProductName"
+        aria-labelledby="tryon-modal-title">
+    <div class="tryon-head">
+        <h2 id="tryon-modal-title"><i class="fa fa-magic" aria-hidden="true"></i> پرو مجازی روی عکس شما — @Model.ProductName</h2>
+        <button type="button" class="tryon-close" data-tryon-close aria-label="بستن">
+            <i class="fa fa-times" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="tryon-body">
+        <div class="tryon-preview-col">
+            <div class="tryon-empty" data-tryon-empty>
+                <i class="fa fa-camera" aria-hidden="true"></i>
+                <strong>عکس خودتان را انتخاب کنید</strong>
+                <span>تصویر فقط داخل مرورگر خودتان پردازش می‌شود و هیچ‌جا ارسال یا ذخیره نمی‌شود.</span>
+            </div>
+
+            <div class="tryon-video-wrap" data-tryon-video-wrap hidden>
+                <video data-tryon-video autoplay playsinline muted></video>
+                <button type="button" class="tryon-btn tryon-btn--primary" data-tryon-capture>
+                    <i class="fa fa-camera" aria-hidden="true"></i> گرفتن عکس
+                </button>
+            </div>
+
+            <div class="tryon-stage" data-tryon-stage hidden>
+                <canvas data-tryon-canvas width="640" height="720" aria-label="پیش‌نمایش پرو مجازی"></canvas>
+            </div>
+
+            <p class="tryon-status" data-tryon-status role="status"></p>
+        </div>
+
+        <div class="tryon-controls-col">
+            <div class="tryon-privacy">
+                <i class="fa fa-shield" aria-hidden="true"></i>
+                <span><strong>حریم خصوصی ۱۰۰٪:</strong> تمام پردازش روی دستگاه خودتان انجام می‌شود و هیچ عکسی روی سرور ذخیره نمی‌شود.</span>
+            </div>
+
+            <div class="tryon-actions-top">
+                <label class="tryon-btn tryon-btn--primary">
+                    <i class="fa fa-upload" aria-hidden="true"></i> آپلود عکس
+                    <input type="file" accept="image/*" hidden data-tryon-upload />
+                </label>
+                <button type="button" class="tryon-btn" data-tryon-camera>
+                    <i class="fa fa-video-camera" aria-hidden="true"></i> دوربین سلفی
+                </button>
+            </div>
+
+            <button type="button" class="tryon-btn tryon-btn--ai" data-tryon-ai disabled>
+                <i class="fa fa-sparkles fa-magic" aria-hidden="true"></i>
+                <span data-tryon-ai-label>تولید پرو واقعی با هوش مصنوعی</span>
+            </button>
+            <p class="tryon-ai-hint" data-tryon-ai-hint hidden></p>
+
+            @if (Model.Colors != null && Model.Colors.Count > 0)
+            {
+                <div>
+                    <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">پیش‌نمایش تغییر رنگ:</div>
+                    <div class="tryon-swatches">
+                        <button type="button" class="is-selected" data-tryon-color="original">رنگ اصلی</button>
+                        @foreach (var c in Model.Colors)
+                        {
+                            <button type="button" data-tryon-color="@c.Hex">
+                                <i style="background:@c.Hex" aria-hidden="true"></i>@c.Name
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="tryon-sliders">
+                <label>اندازه محصول
+                    <input type="range" min="0.4" max="1.8" step="0.02" value="1" data-tryon-scale />
+                </label>
+                <label>جابه‌جایی افقی
+                    <input type="range" min="-240" max="240" step="2" value="0" data-tryon-x />
+                </label>
+                <label>جابه‌جایی عمودی
+                    <input type="range" min="-260" max="260" step="2" value="0" data-tryon-y />
+                </label>
+                <label>چرخش (زاویه)
+                    <input type="range" min="-35" max="35" step="1" value="0" data-tryon-rot />
+                </label>
+                <label>شفافیت پارچه
+                    <input type="range" min="0.35" max="1" step="0.02" value="0.92" data-tryon-opacity />
+                </label>
+            </div>
+
+            <div class="tryon-footer-btns">
+                <button type="button" class="tryon-btn tryon-btn--primary" data-tryon-download disabled>
+                    <i class="fa fa-download" aria-hidden="true"></i> ذخیره پیش‌نمایش
+                </button>
+                <button type="button" class="tryon-btn" data-tryon-reset>بازنشانی</button>
+            </div>
+
+            <p class="tryon-note">نکته: نسخه رایگان داخلی با لایه‌گذاری محلی و تشخیص چهره کار می‌کند و ساختار آن برای اتصال آینده به مدل‌های هوش مصنوعی ابری آماده است.</p>
+        </div>
+    </div>
+</dialog>

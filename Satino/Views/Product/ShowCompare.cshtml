@@ -1,28 +1,201 @@
 @model List<Satino.ViewModels.Compare>
+@using Microsoft.EntityFrameworkCore
 @using Satino.DataLayer
 @{
-    ViewBag.Title = "مقایسه محصولات";
+    ViewBag.Title = "مقایسه محصولات | فروشگاه ساتینو";
     using var db = new SatinoContext();
     var ids = Model.Select(m => m.Product.Id).ToList();
-    var prices = db.FarbicTypeProducts.Where(f => ids.Contains(f.ProductId) && f.FarbicTypes.IsShow)
-        .GroupBy(f => f.ProductId).Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
-        .ToDictionary(g => g.Id, g => g.Price);
+
+    var prices = ids.Count == 0
+        ? new Dictionary<int, long>()
+        : db.FarbicTypeProducts.AsNoTracking()
+            .Where(f => ids.Contains(f.ProductId) && f.FarbicTypes.IsShow && f.FarbicTypes.PriceMain > 0)
+            .GroupBy(f => f.ProductId)
+            .Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
+            .ToDictionary(g => g.Id, g => g.Price);
+
+    var fabricsByProduct = ids.Count == 0
+        ? new Dictionary<int, List<string>>()
+        : db.FarbicTypeProducts.AsNoTracking()
+            .Where(f => ids.Contains(f.ProductId) && f.FarbicTypes.IsShow)
+            .Select(f => new { f.ProductId, Title = f.FarbicTypes.tiltle })
+            .ToList()
+            .GroupBy(x => x.ProductId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Title).Distinct().ToList());
+
+    var colorsByProduct = ids.Count == 0
+        ? new Dictionary<int, List<string>>()
+        : db.ColorsProducts.AsNoTracking()
+            .Where(c => ids.Contains(c.ProductId))
+            .Select(c => new { c.ProductId, Name = c.color.color })
+            .ToList()
+            .GroupBy(x => x.ProductId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Name).Distinct().ToList());
+
+    var occasionsByProduct = ids.Count == 0
+        ? new Dictionary<int, List<string>>()
+        : db.MonasebatProducts.AsNoTracking()
+            .Where(m => ids.Contains(m.ProductId))
+            .Join(db.Monasebats.AsNoTracking(), mp => mp.MonasebatId, m => m.Id, (mp, m) => new { mp.ProductId, m.MonasebatTitle })
+            .ToList()
+            .GroupBy(x => x.ProductId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.MonasebatTitle).Distinct().ToList());
+
+    string SwatchHex(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "#d45d79";
+        var n = name.Trim();
+        if (n.Contains("قرمز") || n.Contains("سرخ")) return "#d9384a";
+        if (n.Contains("زرشکی")) return "#8b1e3f";
+        if (n.Contains("بنفش") || n.Contains("ارغوانی")) return "#7c4aa8";
+        if (n.Contains("یاسی")) return "#b388eb";
+        if (n.Contains("صورتی") || n.Contains("رز")) return "#e87ea1";
+        if (n.Contains("گل‌بهی") || n.Contains("گلبهی") || n.Contains("مرجانی")) return "#f28482";
+        if (n.Contains("مشکی") || n.Contains("سیاه")) return "#222222";
+        if (n.Contains("سفید") || n.Contains("عاجی")) return "#ffffff";
+        if (n.Contains("کرم") || n.Contains("بژ")) return "#e8dcc8";
+        if (n.Contains("قهوه") || n.Contains("نسکافه")) return "#7f5539";
+        if (n.Contains("طوسی") || n.Contains("خاکستری")) return "#8d99ae";
+        if (n.Contains("آبی") || n.Contains("فیروزه")) return n.Contains("فیروزه") ? "#1b9aaa" : "#3a86ff";
+        if (n.Contains("سرمه")) return "#1d3557";
+        if (n.Contains("سبز") || n.Contains("یشمی")) return n.Contains("یشمی") ? "#2d6a4f" : "#40916c";
+        if (n.Contains("زرد") || n.Contains("خردلی")) return "#e9c46a";
+        if (n.Contains("نارنجی")) return "#f4a261";
+        if (n.Contains("طلایی")) return "#d4af37";
+        return "#d45d79";
+    }
 }
-<main class="store-home" dir="rtl">
-    <h1>مقایسه محصولات</h1>
-    <div class="store-product-grid">
+
+<main class="store-home cmp-page" dir="rtl">
+    <nav class="cmp-breadcrumb" aria-label="مسیر صفحه">
+        <a href="/">صفحه اصلی</a><span aria-hidden="true">/</span>
+        <span aria-current="page">مقایسه محصولات</span>
+    </nav>
+
+    <header class="cmp-header">
+        <div>
+            <h1>مقایسه محصولات</h1>
+            <p class="cmp-sub">
+                <span class="cmp-count-badge">@Model.Count محصول</span>
+                در لیست مقایسه شما قرار دارد؛ مشخصات، رنگ‌بندی و قیمت را کنار هم بررسی کنید.
+            </p>
+        </div>
+        <div class="cmp-header-actions">
+            <a class="cmp-btn cmp-btn--outline" href="/Product/ListProducts">
+                <i class="fa fa-plus" aria-hidden="true"></i> افزودن محصول
+            </a>
+            <form method="post" action="/Product/ClearCompare" class="cmp-inline-form">
+                <button type="submit" class="cmp-btn cmp-btn--ghost">
+                    <i class="fa fa-trash-o" aria-hidden="true"></i> پاک کردن همه
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="cmp-grid">
         @foreach (var entry in Model)
         {
             var product = entry.Product;
-            <article>
-                <a href="/Product/DetailProduct/@product.Id">
-                    <img src="~/Content/imgpro/@product.ImgMain" alt="@product.Name" />
-                    <span><strong>@product.Name</strong><bdi>@product.CodeKala</bdi></span>
+            var hasPrice = prices.TryGetValue(product.Id, out var price) && price > 0;
+            var fabrics = fabricsByProduct.GetValueOrDefault(product.Id);
+            var colors = colorsByProduct.GetValueOrDefault(product.Id);
+            var occasions = occasionsByProduct.GetValueOrDefault(product.Id);
+
+            <article class="cmp-card">
+                <form method="post" action="/Product/RemoveFromCompare/@product.Id" class="cmp-remove-form">
+                    <button type="submit" class="cmp-remove-btn" aria-label="حذف @product.Name از مقایسه" title="حذف از مقایسه">
+                        <i class="fa fa-times" aria-hidden="true"></i>
+                    </button>
+                </form>
+
+                <a class="cmp-media" href="/Product/DetailProduct/@product.Id">
+                    <img src="~/Content/imgpro/@(string.IsNullOrEmpty(product.ImgMain) ? product.ImgMainMob : product.ImgMain)" alt="@product.Name - کد @product.CodeKala" loading="lazy" />
                 </a>
-                <p>@(prices.TryGetValue(product.Id, out var price) ? $"از {price:N0} تومان" : "فعلاً موجود نیست")</p>
-                <details><summary>توضیحات</summary>@Html.Raw(product.Description)</details>
+
+                <div class="cmp-card-body">
+                    <div class="cmp-meta">
+                        <span class="cmp-cat-pill">@(product.GroupProduct?.GroupTitle ?? "محصول")</span>
+                        <bdi class="cmp-sku">@product.CodeKala</bdi>
+                    </div>
+
+                    <a class="cmp-title" href="/Product/DetailProduct/@product.Id">@product.Name</a>
+
+                    <div class="cmp-price-box">
+                        @if (hasPrice)
+                        {
+                            <span class="cmp-price-label">شروع قیمت از</span>
+                            <strong class="cmp-price">@price.ToString("N0") <small>تومان</small></strong>
+                        }
+                        else
+                        {
+                            <span class="cmp-out-badge">فعلاً ناموجود</span>
+                        }
+                    </div>
+
+                    <dl class="cmp-specs">
+                        <div>
+                            <dt>وضعیت</dt>
+                            <dd>
+                                @if (hasPrice)
+                                {
+                                    <span class="cmp-stock-ok"><i class="fa fa-check-circle" aria-hidden="true"></i> موجود</span>
+                                }
+                                else
+                                {
+                                    <span class="cmp-stock-no">ناموجود</span>
+                                }
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>جنس پارچه</dt>
+                            <dd>@(fabrics != null && fabrics.Count > 0 ? string.Join(" · ", fabrics) : "ثبت نشده")</dd>
+                        </div>
+                        <div>
+                            <dt>رنگ‌بندی</dt>
+                            <dd>
+                                @if (colors != null && colors.Count > 0)
+                                {
+                                    <div class="cmp-swatches">
+                                        @foreach (var c in colors)
+                                        {
+                                            <span class="cmp-swatch" title="@c"><i style="background:@SwatchHex(c)" aria-hidden="true"></i>@c</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span>ثبت نشده</span>
+                                }
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>مناسب برای</dt>
+                            <dd>@(occasions != null && occasions.Count > 0 ? string.Join(" · ", occasions) : "استفاده روزمره")</dd>
+                        </div>
+                    </dl>
+
+                    @if (!string.IsNullOrWhiteSpace(product.Description))
+                    {
+                        <details class="cmp-desc">
+                            <summary><span>توضیحات محصول</span><i class="fa fa-angle-down" aria-hidden="true"></i></summary>
+                            <div class="cmp-desc-body">@Html.Raw(product.Description)</div>
+                        </details>
+                    }
+
+                    <a class="cmp-btn cmp-btn--primary cmp-card-cta" href="/Product/DetailProduct/@product.Id">
+                        مشاهده و خرید <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                    </a>
+                </div>
             </article>
         }
+
+        @if (Model.Count < 4)
+        {
+            <a class="cmp-add-slot" href="/Product/ListProducts">
+                <span class="cmp-add-icon" aria-hidden="true"><i class="fa fa-plus"></i></span>
+                <strong>افزودن محصول جدید</strong>
+                <span>محصول دیگری را انتخاب کنید تا دقیق‌تر کنار هم مقایسه شوند.</span>
+            </a>
+        }
     </div>
-    <a href="/#latest-products">ادامهٔ انتخاب محصولات</a>
 </main>

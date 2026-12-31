@@ -14,6 +14,48 @@ var builder = WebApplication.CreateBuilder(args);
 SatinoContext.ConnectionString = builder.Configuration.GetConnectionString("SatinoContext");
 PaymentOptions.Current = builder.Configuration.GetSection("Payment").Get<PaymentOptions>() ?? new PaymentOptions();
 SmsService.Options = builder.Configuration.GetSection("SmsIr").Get<SmsIrOptions>() ?? new SmsIrOptions();
+builder.Services.AddHttpClient("TryOn", client => client.Timeout = TimeSpan.FromSeconds(90));
+
+// Ensure the database-backed Virtual Try-On settings table exists (safe idempotent DDL).
+try
+{
+    using var initDb = new SatinoContext();
+    var conn = initDb.Database.GetDbConnection();
+    conn.Open();
+    using var cmd = conn.CreateCommand();
+    cmd.CommandText = @"
+IF OBJECT_ID(N'dbo.TryOnSettings', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TryOnSettings (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        Enabled BIT NOT NULL DEFAULT 1,
+        IsActiveProvider BIT NOT NULL DEFAULT 0,
+        Provider NVARCHAR(40) NOT NULL DEFAULT N'Gemini',
+        ApiKey NVARCHAR(500) NOT NULL DEFAULT N'',
+        Model NVARCHAR(160) NOT NULL DEFAULT N'',
+        CustomEndpoint NVARCHAR(500) NOT NULL DEFAULT N'',
+        PromptTemplate NVARCHAR(1500) NOT NULL DEFAULT N'Create a realistic studio fashion photograph showing the exact person from the first image wearing the scarf/shawl/product from the second image ({productName}{colorPart}). Preserve the person''s face, expression, skin tone, and lighting naturally. Wrap the fabric realistically around the head and shoulders. Do not add text, logos, or watermarks.',
+        UpdatedAt DATETIME NOT NULL DEFAULT GETDATE()
+    );
+END
+ELSE IF COL_LENGTH(N'dbo.TryOnSettings', N'IsActiveProvider') IS NULL
+BEGIN
+    ALTER TABLE dbo.TryOnSettings ADD IsActiveProvider BIT NOT NULL DEFAULT 0;
+END";
+    cmd.ExecuteNonQuery();
+
+    using var cmd2 = conn.CreateCommand();
+    cmd2.CommandText = @"
+IF EXISTS (SELECT 1 FROM dbo.TryOnSettings) AND NOT EXISTS (SELECT 1 FROM dbo.TryOnSettings WHERE IsActiveProvider = 1)
+BEGIN
+    UPDATE TOP (1) dbo.TryOnSettings SET IsActiveProvider = 1;
+END";
+    cmd2.ExecuteNonQuery();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[TryOnSettings init warning] {ex.Message}");
+}
 
 // Local development only: "dotnet run -- --seed-demo" fills an empty database with demo data and exits.
 if (args.Contains("--seed-demo"))

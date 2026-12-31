@@ -1,62 +1,49 @@
-﻿@model IEnumerable<Satino.ViewModels.ShopCartItem>
-@using Satino.ViewModels;
-@using Satino.DataLayer;
+﻿@model List<Satino.ViewModels.ShopCartItem>
+@using Microsoft.EntityFrameworkCore
+@using Satino.DataLayer
+@using Satino.ViewModels
 @{
-    ViewBag.Title = "سبد خرید | ساتینو";
+    ViewBag.Title = "سبد خرید | فروشگاه ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    SatinoContext db = new SatinoContext();
-    var offerdetail = db.OfferPrices.OrderByDescending(x => x.Createdate).FirstOrDefault();
-    //var major = db.MajorShops.FirstOrDefault();
-    List<ShopCartItem> ShopCartItem = Session["shopcart"] as List<ShopCartItem>;
-    List<AllShopCart> AllShopCart = Session["AllShopCart"] as List<AllShopCart>;
-    int SumAllPrices = 0;
 
-    int countProduct = 0;
-    var senprice = db.SendPrices.OrderByDescending(x => x.Id).FirstOrDefault();
+    using var db = new SatinoContext();
+    var productIds = Model.Select(x => x.ProductID).Distinct().ToList();
+    var products = db.Products.AsNoTracking().Include(p => p.GroupProduct)
+        .Where(p => productIds.Contains(p.Id)).ToDictionary(p => p.Id);
+    var fabricIds = Model.Select(x => x.FarbictypeId).Distinct().ToList();
+    var fabrics = db.FarbicTypes.AsNoTracking()
+        .Where(f => fabricIds.Contains(f.Id)).ToDictionary(f => f.Id);
+    var colorIds = Model.Where(x => x.colorId > 0).Select(x => x.colorId).Distinct().ToList();
+    var colors = colorIds.Count == 0
+        ? new Dictionary<int, string>()
+        : db.Colors.AsNoTracking().Where(c => colorIds.Contains(c.Id)).ToDictionary(c => c.Id, c => c.color);
 
+    var sendMethods = db.TypeSendPosts.AsNoTracking().ToList();
+    var sendRule = db.SendPrices.AsNoTracking().OrderByDescending(x => x.Id).FirstOrDefault();
+    int freeThreshold = sendRule?.AsNumber ?? 0;
+
+    int countAll = Model.Sum(x => x.Count);
+    int subtotal = Model.Sum(x => x.sumproduct);
+    bool isFreeShipping = freeThreshold > 0 && countAll >= freeThreshold;
+    int progressPct = freeThreshold > 0 ? Math.Min(100, (int)Math.Round(countAll * 100.0 / freeThreshold)) : 0;
+    int remainingForFree = freeThreshold > 0 ? Math.Max(0, freeThreshold - countAll) : 0;
 }
 
+@section styles {
+    <link rel="stylesheet" href="~/Content/css/shop-cart.css" asp-append-version="true" />
+}
 
-
-<script src="~/Content/sweetalert/sweetalert.js"></script>
-
-<link href="~/Content/shopcartstyle.css" rel="stylesheet" />
-
-
-<style>
-    .table > tbody > tr > td, .table > tfoot > tr > td {
-        vertical-align: middle;
-    }
-
-    .nice-select {
-        display: none !important;
-    }
-
-    .typeSendpost {
-        display: block !important;
-        height: 40px !important;
-        width: 192px !important;
-    }
-
-    @@media screen and (max-width: 768px) {
-        .typeSendpost {
-            display: block !important;
-            height: 40px !important;
-            width: 229px !important;
-        }
-    }
-</style>
-<div class="container shopcart" style="margin-top: 24px;" id="ShopCart">
-
-    <nav aria-label="breadcrumb" style="direction:rtl;font-family: IRANSans;text-align-last:center ; text-align-last: center;
-            box-shadow: 0 0 11px 0 #131212; background: #f89721e6;  box-shadow: 0 0 19px 0 #ed2124 inset;  ">
-        <ol class="breadcrumb" style="background: none;    display: block;">
-            <li class="breadcrumb-item"><a href="/">صفحه اصلی</a></li>
-
-            <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">سبدخرید </li>
-        </ol>
+<main class="sc-page" dir="rtl" data-sc-page data-free-threshold="@freeThreshold">
+    <nav class="sc-breadcrumb" aria-label="مسیر صفحه">
+        <a href="/">صفحه اصلی</a><span aria-hidden="true">/</span>
+        <span aria-current="page">سبد خرید</span>
     </nav>
-    <h1 style="text-align:center;font-family: IRANSans;">سبدخرید</h1>
+
+    <header class="sc-header">
+        <h1>سبد خرید</h1>
+        <span class="sc-count-pill"><b data-sc-count>@countAll</b> کالا در سبد</span>
+    </header>
+
     <nav class="satino-stepper" aria-label="مراحل خرید">
         <span class="satino-step is-active">۱. سبد خرید</span>
         <span class="satino-step-line" aria-hidden="true"></span>
@@ -64,656 +51,156 @@
         <span class="satino-step-line" aria-hidden="true"></span>
         <span class="satino-step">۳. پرداخت امن</span>
     </nav>
-    <div class="satino-gift-strip">
-        <strong><i class="fa fa-gift" aria-hidden="true"></i> بسته‌بندی شکیل و بررسی کیفیت پیش از ارسال</strong>
-        <span>پرداخت امن از طریق درگاه معتبر بانکی</span>
-    </div>
- @if (db.OfferPrices.Count() >1)
+
+    @if (freeThreshold > 0)
     {
-        <div class="row "dir="rtl">
-            <div class="col-md-12">
-                <p class="alert alert-info text-center text-red">
-                    <i class="fa fa-gift"></i>
-                    <span>
-                        اگر تعداد جنس انتخاب شده از
-                    </span>
-                    <span>
-                        <b>
-                            @((db.OfferPrices.FirstOrDefault(x=>x.AsNumber!=0).AsNumber) -1) عدد
-                        </b>
-                    </span>
-                    <span>
-                        بیشتر باشد مقدار مبلغ
-                    </span>
-                    <span>
-                        <b>
-                            @(db.OfferPrices.FirstOrDefault(x => x.AsNumber != 0).Price.ToString("#,0تومان"))
-                        </b>
-                    </span>
-                    <span>
-                        از سبد خرید تان کم خواهدشد.
-                    </span>
-                    <i class="fa fa-gift"></i>
-                </p>
+        <div class="sc-promo-bar">
+            <div class="sc-promo-top">
+                <strong data-sc-promo-text>
+                    @(isFreeShipping ? "تبریک! ارسال سفارش شما رایگان شد." : $"فقط {remainingForFree} عدد دیگر تا ارسال رایگان سفارش!")
+                </strong>
+                <span data-sc-promo-pct>@progressPct%</span>
             </div>
-        
+            <div class="sc-progress"><i data-sc-promo-fill style="width:@progressPct%"></i></div>
         </div>
     }
 
-    <div class="DetailProduct" id="detailpro">
+    <div class="sc-grid">
+        <!-- Left/Main: Product Cards -->
+        <section class="sc-items" aria-label="کالاهای سبد خرید">
+            @foreach (var item in Model)
+            {
+                products.TryGetValue(item.ProductID, out var prod);
+                fabrics.TryGetValue(item.FarbictypeId, out var fab);
+                string colorName = item.colorId > 0 && colors.TryGetValue(item.colorId, out var cn) ? cn : null;
+                var title = prod?.Name ?? prod?.GroupProduct?.GroupTitle ?? "محصول";
+                var img = string.IsNullOrWhiteSpace(item.Imgpath) ? prod?.ImgMain : item.Imgpath;
 
+                <article class="sc-item-card"
+                         data-sc-item
+                         data-fp="@item.FarbicTypeProductId"
+                         data-color="@item.colorId"
+                         data-unit="@item.Farbictypeprice">
+                    <a class="sc-item-media" href="/Product/DetailProduct/@item.ProductID">
+                        <img src="~/Content/imgpro/@img" alt="@title" loading="lazy" />
+                    </a>
 
-        <div class="shopcartDesktop" style="margin-top: 5px;border: 1px solid;box-shadow: 0 0 16px 0 black;">
-            <table id="cart" class="table table-hover table-condensed tblshopcart table-responsive no-padding" style="direction: rtl;">
-                <thead>
-                    <tr style="box-shadow: 0 0 8px 0 #212529;">
-                        <th style="width:10%;font-size: initial;text-align:center;box-shadow: 0 0 7px 0 #212529;">تصویر</th>
-                        <th style="width:12%;font-size: initial;text-align:center;box-shadow: 0 0 7px 0 #212529;">کدمحصول</th>
-                        <th style="width:5%;font-size: initial;text-align:center;box-shadow: 0 0 7px 0 #212529;">قیمت</th>
-                        <th style="width:8%;font-size: initial;text-align:center;box-shadow: 0 0 7px 0 #212529;">تعداد</th>
-                        <th style="width:17%;font-size: initial;text-align:center;box-shadow: 0 0 7px 0 #212529;" class="text-center">جمع    </th>
-                        <th style="width:20%;font-size: initial;text-align:center;box-shadow: 0 0 7px 0 #212529;">عملیات</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-
-                        <tr style="box-shadow: rgba(255,255,255,.15) 0px 0px 73px 0px inset;height: 154px;">
-                            <!--تصویر----------------------------------------->
-                            <td>
-                                <img src="/Content/imgpro/@item.Imgpath" alt="..." class="img-responsive img-thumbnail" style="box-shadow: 0 0 16px 0 black;text-align: center;" id="ImagPath" />
-
-                            </td>
-
-                            <!--توضیحات محصول----------------------------------------->
-                            <td data-th="Product" style="text-align: center;" class="codekala">
-                                <div style="background: white; border: 1px solid; border-radius: 10px; padding: 5px; padding-bottom: 0px;box-shadow: 0 0 6px 0 black;margin-right: -6px;">
-                                    <p style="">
-                                        گروه : @db.groupProducts.Find(item.GroupId).GroupTitle
-
-                                    </p>
-                                    <hr />
-                                    <p style="">
-                                        کد :   @db.Products.Find(item.ProductID).CodeKala
-
-                                    </p>
-
-
-                                    <p style="">
-                                        جنس : @db.FarbicTypes.Find(item.FarbictypeId).tiltle
-
-                                    </p>
-                                </div>
-                            </td>
-
-                            <!--قیمت واحد-------------------------------------------------->
-                            <td data-th="Price" style="font-size: initial;text-align: center;">
-                                <input readonly style="text-align:center;text-align: center;
-                                      box-shadow: 0 0 12px 0 black;"
-                                       value="@db.FarbicTypes.Find(item.FarbictypeId).PriceMain.ToString("#,0تومان")" />
-                            </td>
-
-                            <!--تعداد-------------------------------------------------->
-                            <td data-th="Quantity" style="font-size: initial;text-align: center;">
-                                <form action="/Product/RefreshShopCart">
-                                    <input style="font-size: initial;text-align:center; box-shadow: 0 0 12px 0 #ccc; margin-top: 17px;"
-                                           type="number" class="form-control text-center" value="@item.Count" min="1" name="Count" id="count">
-
-                                    <input hidden value="@item.CodeKala" name="CodeKala" />
-                                    <input hidden value="@item.FarbictypeId" name="FarbictypeId" />
-                                    <input hidden value="@item.FarbicTypeProductId" name="FarbicTypeProductId" />
-                                    <input type="hidden" name="colorId" value="@item.colorId" />
-                                    <input hidden value="@item.GroupId" name="GroupId" />
-                                    <input hidden value="@item.Farbictypeprice" name="Farbictypeprice" />
-                                    <input hidden value="@item.ProductID" name="productId" />
-                                    <input hidden value="@item.sumproduct" name="sumproduct" />
-                                    <button type="submit" class="" style="width: 44px; background: none; border: none;cursor:pointer;    margin-top: 5px;">
-                                        <i class="fa fa-refresh" style="font-size:14px"></i>
-                                    </button>
-
-                                </form>
-                            </td>
-
-                            <!--جمع کل-------------------------------------------------->
-                            <td data-th="Subtotal" class="text-center" style="font-size: initial;text-align: center;">
-                                <input readonly style="text-align:center;text-align: center;
-                                     box-shadow: 0 0 12px 0 black;" value="@item.sumproduct.ToString(" #,0 تومان")" />
-
-                            </td>
-
-                            <!--عملیات-------------------------------------------------->
-                            <td class="" data-th="">
-                                <a href="/Product/DeleteFromShopCart/@(item.FarbicTypeProductId)?colorId=@item.colorId" class="btn btn-danger btnrefresh"
-                                   style="font-size: medium; font-family: IRANSans; border-radius: 11px;    border: 1px solid #212529; box-shadow: 0 0 11px 0 black;">
-                                    حذف
-                                    <i class="fa fa-remove"></i>
-                                </a>
-                            </td>
-
-                        </tr>
-
-                        SumAllPrices += item.sumproduct;
-                        countProduct += item.Count;
-                        Session["SumAllPrices"] = SumAllPrices;
-
-                    }
-                </tbody>
-
-
-                <tfoot>
-
-                    <tr style="box-shadow: 0 0 10px 0 #212529;">
-
-                        <td style="box-shadow: 0 0 7px 0 #212529;"></td>
-                        <!--نوع ارسال----------------------------------------->
-                        <td style="box-shadow: 0 0 7px 0 #212529;">
-
-                            <p style="box-shadow: black 0px 0px 14px 0px; background: #ccff0096; border: 1px solid #212529; text-align: center;direction: rtl;">نوع ارسال را انتخاب نمایید.</p>
-                            @if (senprice != null)
+                    <div class="sc-item-info">
+                        <span class="sc-item-cat">@(prod?.GroupProduct?.GroupTitle ?? "محصول") · کد <bdi>@prod?.CodeKala</bdi></span>
+                        <a class="sc-item-title" href="/Product/DetailProduct/@item.ProductID">@title</a>
+                        <div class="sc-item-pills">
+                            @if (fab != null)
                             {
-                                if (AllShopCart.FirstOrDefault().CountAllShopCart >= senprice.AsNumber && senprice.AsNumber != 0)
-                                {
-                                    <p style="width: 142px; border: 1px solid #212529;
-                                        text-align: center;  background: red;  color: aliceblue;
-                                        border-radius: 5px;  margin-right: 17px;">ارسال رایگان</p>
-
-
-                                }
-                                else
-                                {
-                                    <select v-model="sendtypeId" id="typeSendpost" name="typeSendpost" class="form-control typeSendpost"
-                                            v-on:change="ChangePriceSenTyprprice(this.value)">
-                                        <option disabled value="">انتخاب کنید....</option>
-                                        @foreach (var item in db.TypeSendPosts.Where(x => x.PriceHaml != "0").ToList())
-                                        {
-                                            <option value="@item.Id">@item.NameHaml</option>
-                                        }
-                                    </select>
-
-                                }
+                                <span class="sc-pill">@fab.tiltle</span>
                             }
-                            else
+                            @if (!string.IsNullOrWhiteSpace(colorName))
                             {
-                                    <select v-model="sendtypeId" id="typeSendpost" name="typeSendpost" class="form-control typeSendpost"
-                                            v-on:change="ChangePriceSenTyprprice(this.value)">
-
-                                        <option disabled value="">انتخاب کنید....</option>
-                                        @foreach (var item in db.TypeSendPosts.Where(x => x.PriceHaml != "0").ToList())
-                                        {
-                                            <option value="@item.Id">@item.NameHaml</option>
-                                        }
-                                    </select>
+                                <span class="sc-pill">@colorName</span>
                             }
+                        </div>
+                        <span class="sc-unit-label">قیمت واحد: <b data-sc-unit>@item.Farbictypeprice.ToString("N0")</b> تومان</span>
+                    </div>
 
-
-
-
-                            <!--disabled-->
-                            <div class="nice-select form-control" tabindex="0" style="">
-
-                            </div>
-                            <p style="width: 142px; border: 1px solid rgb(33, 37, 41);  text-align: center; background: rgba(255,255,255,.15); color: #ff3547;
-                                            border-radius: 5px; margin-right: 17px;
-                                            box-shadow: 0 0 4px 0 #212529 ;    margin-top: 39px;">{{priceSendtype}}تومان</p>
-
-                        </td>
-
-                        <!--کدتخفیف----------------------------------------->
-                        <td style="box-shadow: rgb(33, 37, 41) 0px 0px 7px 0px;">
-                            @if (db.giftcards.Count() != 0)
-                            {
-                                <p style="box-shadow: black 0px 0px 14px 0px; background: rgba(204, 255, 0, 0.59); border: 1px solid rgb(33, 37, 41); text-align: center;">اگر کد تخفیف داریدواردنمائید.</p>
-
-                                <input name="gifcartinput" v-model="gifcartinput" type="text" placeholder="کدتخفیف..." style="width: 66%;    color: gray; height: 38px; font-size: 12px;    padding: 7px;">
-
-                                <button v-on:click="ChangePriceGifCart()" type="button" style="width: 44px; background: none; border: none; cursor: pointer; margin-top: 5px;">
-                                    <i class="fa fa-refresh" style="font-size: 14px;"></i>
-                                </button>
-
-                                <p style="width: 142px; border: 1px solid rgb(33, 37, 41); text-align: center;
-                                      background: rgba(255, 255, 255, 0.15); color: rgb(255, 53, 71); border-radius: 5px; margin-right: 17px;
-                                     box-shadow: rgb(33, 37, 41) 0px 0px 4px 0px; margin-top: 28px;">{{pricegifcard}}تومان</p>
-                            }
-                        </td>
-
-                        <!--تعداد کل----------------------------------------->
-                        <td style="box-shadow: 0 0 7px 0 #212529;">
-                            <p style="margin-top: -67px;box-shadow: black 0px 0px 14px 0px; background: #ccff0096; border: 1px solid #212529; text-align: center;">تعدادکل</p>
-                            <p style="font-size: medium;font-family: IRANSans;text-align:center">
-                                @countProduct عدد
-
-                            </p>
-                        </td>
-
-                        <!--جمع کل----------------------------------------->
-                        <td class="" style="box-shadow: 0 0 7px 0 #212529;">
-
-                            <p style="box-shadow: black 0px 0px 14px 0px; background: #ccff0096; border: 1px solid #212529;   text-align: center;">جمع کل</p>
-                            <p style="text-align: center; font-size: 18px;">    {{sumAllPrices | numeral('0,0')}}   تومان   </p>
-
-
-
-                            <p style="width: 142px; border: 1px solid rgb(33, 37, 41);  text-align: center; background: rgba(255,255,255,.15); color: #ff3547;
-                                            border-radius: 5px; margin-right: 17px;
-                                            box-shadow: 0 0 4px 0 #212529 ;">تخفیف{{pricegifcard | numeral('0,0')}}تومان ارسال{{priceSendtype | numeral('0,0')}}تومان</p>
-                        </td>
-
-                        <!--ثبت نهایی----------------------------------------->
-                        <td style="box-shadow: 0 0 7px 0 #212529;">
-                            <form action="/Payment/Payment" method="post">
-                                <input hidden v-model="SumAllPrices" value="SumAllPrices" name="sumAllPrices">
-                                <input hidden value="@countProduct" name="countProduct">
-                                <input hidden v-model="gifcartinput" value="gifcartinput" name="gifcart">
-                                <input hidden v-model="sendtypeId" value="sendtypeId" name="sendtypeId">
-
-                                @if (User.Identity.IsAuthenticated && Session["shopcart"] != null)
-                                {
-                                    var mobile = User.Identity.Name.ToString();
-                                    var user = db.users.Where(x => x.Mobile == mobile).FirstOrDefault();
-                                    if (user.StreetAddress == null || user.UserName == null)
-                                    {
-                                        <a href="/PanelUser/EditPersonalInformation?OfShopCart=1"  id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>تکمیل اطلاعات کاربری </a>
-
-                                    }
-                                    else
-                                    {
-                                        <button v-bind:disabled="isDisabled" type="submit" id="btnrefresh" class="btn btn-info btn-block btnrefresh" style="font-size: medium;font-family: IRANSans;"> ثبت نهایی  <i class="fa fa-angle-double-left"></i></button>
-
-                                    }
-                                }
-                                else
-                                {
-                                    <a href="/User/RegisterDisposable" id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>ابتدا وارد شوید </a>
-                                }
-
-                            </form>
-                            <p class="text-center text-danger bg-info"> {{msgisDisabled}}</p>
-                        </td>
-
-                    </tr>
-
-
-                </tfoot>
-
-
-
-            </table>
-        </div>
-        <div class="shopcartMobile" style="margin-top: 5px;border: 1px solid;box-shadow: 0 0 16px 0 black;">
-
-            <div class="cart">
-
-
-                <ul>
-                    @foreach (var item in Model)
-                    {
-                    <li class="cart-item" style="background: #f8f9fa;color: black; height: 158px;">
-
-
-                        @*تصویر*@
-                        <span class="cart-item-pic" style="margin-right: -72px;">
-                            <img src="/Content/imgpro/@item.Imgpath">
-                        </span>
-
-                        @*عنوان وکد دکالا*@
-                        <p style="text-align:right;font-size: 11px;">
-                            @db.groupProducts.Find(item.GroupId).GroupTitle
-                            -
-                            @db.Products.Find(item.ProductID).CodeKala
-                        </p>
-
-                        @* وجنس*@
-                        <p>
-                            @db.FarbicTypes.Find(item.FarbictypeId).tiltle
-                        </p>
-
-
-
-                        <div class="cart-item-desc" style="margin-top: 3px;">
-
-                            @*تعداد*@
-                            <div style="color: black;  margin-left: -89px;">
-                                @*<input style="font-size: initial;text-align:center; box-shadow: 0 0 12px 0 #ccc; margin-top: 17px;width:50px;    width: 31px;
-                height: 25px;    margin-left: 157px;"
-                      type="number" class="form-control text-center" value="@item.Count" min="1" name="Count">*@
-                                <form action="/Product/RefreshShopCart">
-                                    <input style="font-size: initial;text-align:center; box-shadow: 0 0 12px 0 #ccc; margin-top: 17px;width:77px;
-                                                height: 25px;margin-left:220px;"
-                                           type="number" class="form-control text-center" value="@item.Count" min="1" name="Count">
-
-                                    <input hidden value="@item.CodeKala" name="CodeKala" />
-                                    <input hidden value="@item.FarbictypeId" name="FarbictypeId" />
-                                    <input hidden value="@item.FarbicTypeProductId" name="FarbicTypeProductId" />
-                                    <input type="hidden" name="colorId" value="@item.colorId" />
-                                    <input hidden value="@item.GroupId" name="GroupId" />
-                                    <input hidden value="@item.Farbictypeprice" name="Farbictypeprice" />
-                                    <input hidden value="@item.ProductID" name="productId" />
-                                    <input hidden value="@item.sumproduct" name="sumproduct" />
-                                    <button type="submit" class="" style="width: 44px; background: none; border: none;cursor:pointer;margin-top: 5px;color: black;margin-left: 232px;">
-                                        <i class="fa fa-refresh" style="font-size:14px"></i>
-                                    </button>
-
-                                </form>
-
-                            </div>
-                            @*قیمت*@
-                            <p style="margin-top: -71px;">
-                                @db.FarbicTypes.Find(item.FarbictypeId).PriceMain.ToString(" #,0 تومان")
-                            </p>
+                    <div class="sc-item-side">
+                        <div class="sc-stepper" aria-label="تعداد">
+                            <button type="button" data-sc-step="1" aria-label="افزایش تعداد"><i class="fa fa-plus" aria-hidden="true"></i></button>
+                            <span class="sc-qty-val" data-sc-qty>@item.Count</span>
+                            <button type="button" data-sc-step="-1" aria-label="کاهش تعداد"><i class="fa fa-minus" aria-hidden="true"></i></button>
                         </div>
 
+                        <div class="sc-line-total">
+                            <span data-sc-line-total>@item.sumproduct.ToString("N0")</span>
+                            <small>تومان</small>
+                        </div>
 
-                        @*جمع کالا*@
-                        <span class="cart-item-price" style="color: black;right: 136px; margin-top: -17px;  padding: 5px;
-                                box-shadow: 0 0 5px 0 black;">
-                            جمع  :    @item.sumproduct.ToString(" #,0 تومان")
-                        </span>
-                        <a href="/Product/DeleteFromShopCart/@(item.FarbicTypeProductId)?colorId=@item.colorId" class="btn btn-danger btnrefresh"
-                           style="        font-size: medium;
-        font-family: IRANSans;
-        border-radius: 11px;
-        border: 1px solid #212529;
-        box-shadow: 0 0 11px 0 black;
-        float: right;
-        margin-right: -76px;
-">
-                            حذف
-                            <i class="fa fa-remove"></i>
-                        </a>
-
-                    </li>
-                    }
-                </ul>
-
-                <!--نوع ارسال----------------------------------------->
-                <div class="cart-bottom" style="direction:rtl">
-                    <p style="text-align: right;direction: rtl;">نوع ارسال را انتخاب نمایید *</p>
-                    @if (senprice != null)
-                    {
-                        if (AllShopCart.FirstOrDefault().CountAllShopCart >= senprice.AsNumber && senprice.AsNumber != 0)
-                        {
-                            <p style="width: 142px; border: 1px solid #212529;
-                                        text-align: center;  background: red;  color: aliceblue;
-                                        border-radius: 5px;  margin-right: 17px;">ارسال رایگان</p>
-
-
-                        }
-                        else
-                        {
-                <select v-model="sendtypeId" id="typeSendpost" name="typeSendpost" class="form-control typeSendpost"
-                        v-on:change="ChangePriceSenTyprprice(this.value)">
-                    <option disabled value="">انتخاب کنید....</option>
-                    @foreach (var item in db.TypeSendPosts.Where(x => x.PriceHaml != "0").ToList())
-                    {
-                        <option value="@item.Id">@item.NameHaml</option>
-                    }
-                </select>
-                         
-
-                        }
-                    }
-                    else
-                    {
-                <select v-model="sendtypeId" id="typeSendpost" name="typeSendpost" class="form-control typeSendpost"
-                        v-on:change="ChangePriceSenTyprprice(this.value)">
-                    <option disabled value="">انتخاب کنید....</option>
-                    @foreach (var item in db.TypeSendPosts.Where(x => x.PriceHaml != "0").ToList())
-                    {
-                        <option value="@item.Id">@item.NameHaml</option>
-                    }
-                </select>
-
-                        
-                    }
-
-
-
-
-                    <!--disabled-->
-                    <div class="nice-select form-control" tabindex="0" style="">
-                        <span class="current" style="">انتخاب کنید...</span>
-                        <ul class="list">
-                            <li data-value="" class="option selected focus">انتخاب کنید...</li>
-                            <li data-value="1" class="option">پست پیشتاز 900000</li>
-                            <li data-value="2" class="option">پست سفارشی(20,000تومان)</li>
-                        </ul>
-                    </div>
-                    <p style="width:100%; text-align: center; background: rgba(255,255,255,.15); color: #ff3547;
-                                            border-radius: 5px;
-                                               margin-top: 5px;">    {{priceSendtype}}   تومان</p>
-
-                </div>
-
-                <!--کدتخفیف----------------------------------------->
-                <div class="cart-bottom" style="direction: rtl;">
-
-                    @if (db.giftcards.Count() != 0)
-                    {
-
-                        <p style="text-align: right;">* اگر کد تخفیف داریدواردنمائید .</p>
-                        <input v-model="gifcartinput" name="gifcartinput" style="width: 82%;    color: gray; height: 38px;direction: rtl;border:none;    padding: 7px;     font-size: 12px;" type="text" placeholder="کدتخفیف..." />
-
-
-                        <button v-on:click="ChangePriceGifCart()" type="button" class="" style="width: 44px; background: none; border: none;cursor:pointer;    margin-top: 5px;">
-                            <i class="fa fa-refresh" style="font-size:14px;color: black;"></i>
+                        <button type="button" class="sc-remove-btn" data-sc-remove aria-label="حذف @title">
+                            <i class="fa fa-trash-o" aria-hidden="true"></i> حذف
                         </button>
-
-                        <p style="width: 100%; text-align: center; background: rgba(255, 255, 255, 0.15);
-                                  color: rgb(255, 53, 71); border-radius: 5px;
-                                    margin-top: 5px;">{{pricegifcard}} تومان</p>
-
-                    }
-
-                </div>
-
-
-                <!--ثبت نهایی----------------------------------------->
-                <div class="cart-bottom">
-                    <hr />
-                    <p style="color:black;text-align: center;">تخفیف : {{pricegifcard}} تومان ,  ارسال : {{priceSendtype}} تومان </p>
-                    <p style="color:black;text-align: center;">تعداد کل  : @countProduct , جمع کل  : {{sumAllPrices}}   تومان  </p>
-
-                    @*<a href="#" class="cart-button">Continue</a>*@
-
-                <form action="/Payment/Payment" method="post">
-                    <input hidden v-model="SumAllPrices" value="SumAllPrices" name="sumAllPrices">
-                    <input hidden value="@countProduct" name="countProduct">
-                    <input hidden v-model="gifcartinput" value="gifcartinput" name="gifcart">
-                    <input hidden v-model="sendtypeId" value="sendtypeId" name="sendtypeId">
-
-                    @if (User.Identity.IsAuthenticated && Session["shopcart"] != null)
-                    {
-                        var mobile = User.Identity.Name.ToString();
-                        var user = db.users.Where(x => x.Mobile == mobile).FirstOrDefault();
-                        if (user.StreetAddress == null || user.UserName == null )
-                        {
-                <a href="/PanelUser/EditPersonalInformation?OfShopCart=1" id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>تکمیل اطلاعات کاربری </a>
-
-                        }
-                        else
-                        {
-                            <button v-bind:disabled="isDisabled" type="submit" id="btnrefresh" class="btn btn-info btn-block btnrefresh" style="font-size: medium;font-family: IRANSans;"> ثبت نهایی  <i class="fa fa-angle-double-left"></i></button>
-
-                        }
-                    }
-                    else
-                    {
-                        <a href="/User/RegisterDisposable" id="btnrefresh" class="cart-button" style="font-size: medium;font-family: IRANSans;    direction: rtl;">   <i class="fa fa-sign-in"></i>ابتدا وارد شوید </a>
-                    }
-
-                </form>
-                    <p class="text-center text-danger bg-info"> {{msgisDisabled}}</p>
-                </div>
-            </div>
-
-
-        </div>
-    </div>
-
-</div>
-
-
-
-@section scripts{
-    <script src="~/Scripts/vue.js"></script>
-    <script>
-        var applist = new Vue({
-            el: "#ShopCart",
-            data: {
-                sendtypeId: '',
-                gifcartinput:0,
-                resultDiscount: 0,
-                SumAllPrices: '@SumAllPrices',
-                sumAllPrices: '@SumAllPrices',
-                pricegifcard: 0,
-                priceSendtype: 0,
-                msgisDisabled: ""
-
-
-            },
-            methods: {
-                //________________________________________________________________________________________
-                //تغییر قیمت با کد تخفیف
-                ChangePriceGifCart() {
-                    vm = this;
-                    $.ajax({
-                        url: "/Product/GifCart",
-                        type: "Post",
-                        data:
-                        {
-                            count: $("#count").val(),
-                            gifcartinput: vm.gifcartinput,
-                            SumAllPrices: '@SumAllPrices'
-                        }
-                    }).done(function (result) {
-                        if (result != 0) {
-                            vm.pricegifcard = Number('@SumAllPrices' - result);
-
-                            if (vm.pricegifcard != 0 && vm.priceSendtype != 0) {
-
-                                vm.SumAllPrices = Number(Number('@SumAllPrices') + Number(vm.priceSendtype));
-                                vm.SumAllPrices -= Number(vm.pricegifcard);
-                                vm.sumAllPrices = vm.SumAllPrices;
-
-                            }
-                            else if (vm.priceSendtype != 0) {
-                                vm.SumAllPrices = Number(Number('@SumAllPrices') + Number(vm.priceSendtype));
-                                vm.sumAllPrices = vm.SumAllPrices;
-                            }
-                            else if (vm.pricegifcard != 0) {
-                                vm.SumAllPrices = Number(Number('@SumAllPrices') - Number(vm.pricegifcard));
-                                vm.sumAllPrices = vm.SumAllPrices;
-                            }
-                            else {
-                                vm.SumAllPrices = result;
-                                vm.sumAllPrices = vm.SumAllPrices;
-                            }
-
-
-
-                        }
-
-
-                    });
-                },
-                //________________________________________________________________________________________
-
-
-
-                //تغییر قیمت با انتخاب نوع ارسال________________________________
-                ChangePriceSenTyprprice(id) {
-                    vm = this;
-                    $.ajax({
-                        url: "/Product/SendType",
-                        type: "Post",
-                        data:
-                        {
-                            sendtypeId: vm.sendtypeId,
-                            SumAllPrices: '@SumAllPrices',
-                            countProduct: '@countProduct'
-                        }
-                    }).done(function (result) {
-                        if (result != 0) {
-                            vm.priceSendtype = Number(result - '@SumAllPrices');
-                            if (vm.pricegifcard != 0 && vm.priceSendtype != 0) {
-                                vm.SumAllPrices = Number(Number('@SumAllPrices') + Number(vm.priceSendtype));
-                                vm.SumAllPrices -= Number(vm.pricegifcard);
-                                vm.sumAllPrices = vm.SumAllPrices;
-                            }
-                            else if (vm.priceSendtype != 0) {
-                                vm.SumAllPrices = Number(Number('@SumAllPrices') + Number(vm.priceSendtype));
-                                vm.sumAllPrices = vm.SumAllPrices;
-                            }
-                            else if (vm.pricegifcard != 0) {
-                                vm.SumAllPrices = Number(Number('@SumAllPrices') - Number(vm.pricegifcard));
-                                vm.sumAllPrices = vm.SumAllPrices;
-                            }
-                            else {
-                                vm.SumAllPrices = result;
-                                vm.sumAllPrices = vm.SumAllPrices;
-                            }
-
-                        }
-                    });
-                }
-                //________________________________________________________________________________________
-
-
-            },
-            //watch روی یه متغییر بگوش میشینه و هر وقت تغییر کرد اون کاری رو که براش مشخص میکنید انجام میده
-            watch: {
-                SumAllPrices: function (newValue) {
-                    //سه رقم جدا سازی قیمت با ویو
-                    const result = String(newValue).replace(/\D/g, "")
-                        .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-                    Vue.nextTick(
-                        () => this.sumAllPrices = result);
-                }
-
-            },
-            mounted() {
-                this.sumAllPrices = this.sumAllPrices.replace(/\D/g, "")
-                    .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-                this.sumAllPrices = this.SumAllPrices;
-
-            },
-            computed: {
-                //____________________________________________________________________
-                //خاموش کردن ثبت نهایی تا زمانی که نوع ارسال انتخاب نشود
-                isDisabled: function () {
-
-
-                    if (Number('@(AllShopCart?.FirstOrDefault()?.CountAllShopCart ?? 0)') >= Number('@(senprice?.AsNumber ?? 0)') && Number('@(senprice?.AsNumber ?? 0)') != 0) {
-                        this.msgisDisabled = "";
-                        return false;
-
-                    }
-                    else {
-
-
-                        if (this.sendtypeId != 0) {
-                            this.msgisDisabled = "";
-                            return false;
-
-                        }
-                        else {
-                            this.msgisDisabled = "لطفا نوع ارسال را انتخاب کنید";
-                            return true;
-                        }
-
-
-                    }
-
-                },
-                //____________________________________________________________________
-
-
+                    </div>
+                </article>
             }
 
-        });
+            <div class="sc-gift-note">
+                <span><i class="fa fa-gift" aria-hidden="true"></i><strong>بسته‌بندی شکیل و بررسی کیفیت</strong> پیش از ارسال هر سفارش</span>
+                <span class="sc-gift-badge">مناسب هدیه‌دادن</span>
+            </div>
+        </section>
 
-    </script>
+        <!-- Sticky Summary Sidebar (Read-only Labels — Zero Editable Price Inputs) -->
+        <aside class="sc-summary" aria-label="خلاصه سفارش">
+            <h2>خلاصه سفارش</h2>
 
+            <form action="/Payment/Payment" method="post" class="sc-summary-form" style="display:grid;gap:16px;">
+                <input type="hidden" name="sendtypeId" data-sc-sendtype-hidden value="" />
+
+                @if (isFreeShipping)
+                {
+                    <div class="sc-free-box">
+                        <i class="fa fa-check-circle" aria-hidden="true"></i>
+                        ارسال سفارش شما رایگان است!
+                    </div>
+                }
+                else if (sendMethods.Count > 0)
+                {
+                    <fieldset class="sc-shipping" style="border:0;padding:0;margin:0;">
+                        <legend>انتخاب روش ارسال</legend>
+                        @foreach (var method in sendMethods)
+                        {
+                            int.TryParse(method.PriceHaml, out var cost);
+                            <label class="sc-ship-option">
+                                <span class="sc-ship-name">
+                                    <input type="radio" name="sc-sendtype" value="@method.Id" data-cost="@cost" />
+                                    @method.NameHaml
+                                </span>
+                                <span class="sc-ship-cost">@(cost > 0 ? cost.ToString("N0") + " ت" : "رایگان")</span>
+                            </label>
+                        }
+                    </fieldset>
+                }
+
+                <div>
+                    <label for="sc-coupon" style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">کد تخفیف (اختیاری)</label>
+                    <div class="sc-coupon-row">
+                        <input id="sc-coupon" name="gifcart" type="text" placeholder="کد تخفیف را وارد کنید" dir="auto" />
+                    </div>
+                </div>
+
+                <div class="sc-totals">
+                    <div class="sc-total-row">
+                        <span>مبلغ کالاها</span>
+                        <strong><bdi data-sc-subtotal>@subtotal.ToString("N0")</bdi> تومان</strong>
+                    </div>
+                    <div class="sc-total-row">
+                        <span>هزینه ارسال</span>
+                        <strong data-sc-shipping>@(isFreeShipping ? "رایگان" : "پس از انتخاب")</strong>
+                    </div>
+                </div>
+
+                <div class="sc-grand-row">
+                    <span>مبلغ قابل پرداخت</span>
+                    <strong><bdi data-sc-grand>@subtotal.ToString("N0")</bdi> <small>تومان</small></strong>
+                </div>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <button type="submit" class="sc-cta" data-sc-checkout>
+                        ادامه و انتخاب آدرس ارسال <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                    </button>
+                }
+                else
+                {
+                    <a href="/User/RegisterDisposable" class="sc-cta">
+                        ورود / ثبت‌نام سریع و ادامه خرید <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                    </a>
+                }
+
+                <p class="sc-status" data-sc-status role="status"></p>
+                <p class="sc-trust-note"><i class="fa fa-lock" aria-hidden="true"></i> تمام قیمت‌ها مستقیماً از سرور محاسبه و تایید می‌شوند.</p>
+            </form>
+        </aside>
+    </div>
+</main>
+
+@section scripts {
+    <script src="~/Content/js/shop-cart.js" asp-append-version="true" defer></script>
 }

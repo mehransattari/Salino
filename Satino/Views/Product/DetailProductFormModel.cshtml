@@ -65,6 +65,7 @@
 }
 @section styles {
     <link rel="stylesheet" href="~/Content/css/product-detail.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/virtual-tryon.css" asp-append-version="true" />
 }
 @section Seo {
     @{
@@ -130,6 +131,13 @@
             else
             {
                 <p class="product-no-photo">تصویر محصول در دسترس نیست.</p>
+            }
+            @if (photos.Count > 0)
+            {
+                <button type="button" class="tryon-trigger" data-tryon-open>
+                    <i class="fa fa-magic" aria-hidden="true"></i>
+                    پرو مجازی با عکس من (رایگان و محلی)
+                </button>
             }
         </section>
 
@@ -323,4 +331,10 @@
 
 @section scripts {
     <script src="~/Content/js/product-detail.js" asp-append-version="true" defer></script>
+    <script src="~/Content/js/tryon/tryon-engine.js" asp-append-version="true" defer></script>
+}
+@if (photos.Count > 0)
+{
+    var tryOnColors = colors.Select(c => (c.Name, ColorSwatch(c.Name))).ToList();
+    @await Html.PartialAsync("_VirtualTryOnModal", (Model.Name ?? "", photos[0].Full, tryOnColors))
 }

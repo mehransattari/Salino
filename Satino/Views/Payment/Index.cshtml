@@ -1,92 +1,107 @@
-﻿
-@{
-    ViewBag.Title = "Index";
+﻿@{
+    ViewBag.Title = "انتخاب درگاه پرداخت امن | ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
-
+    int price = ViewBag.sum != null ? Convert.ToInt32(ViewBag.sum) : 0;
+    int subtotal = ViewBag.Subtotal != null ? Convert.ToInt32(ViewBag.Subtotal) : price;
+    int shippingCost = ViewBag.ShippingCost != null ? Convert.ToInt32(ViewBag.ShippingCost) : 0;
+    int totalDiscount = ViewBag.TotalDiscount != null ? Convert.ToInt32(ViewBag.TotalDiscount) : 0;
+    string shippingName = ViewBag.namehaml as string ?? "ارسال رایگان";
+    bool isWholesale = Session["shopcartMajor"] != null;
+    string backCartUrl = isWholesale ? "/Product/Majorshopping" : "/Product/ShopCart";
 }
 
-@using (Html.BeginForm())
-{
-    @Html.AntiForgeryToken()
-    <div class="container shopcart " style="margin-top: 263px;" id="payment">
-        <nav aria-label="breadcrumb" style="direction:rtl;font-family: IRANSans;text-align-last:center ; text-align-last: center;
-            box-shadow: 0 0 11px 0 #131212; background: #f89721e6;  box-shadow: 0 0 19px 0 #ed2124 inset;  ">
-            <ol class="breadcrumb" style="background: none;    display: block;">
-                <li class="breadcrumb-item"><a href="/">صفحه اصلی</a></li>
-                @if (Session["shopcartMajor"] == null)
-                {
-                    <li class="breadcrumb-item"><a href="/Product/ShopCart">سبدخرید</a></li>
-                }
-                else
-                {
-                    <li class="breadcrumb-item"><a href="/Product/Majorshopping">سبدخرید</a></li>
-                }
+<div class="container satino-page" id="payment-gateway">
+    <nav class="satino-breadcrumb" aria-label="مسیر صفحه">
+        <a href="/">صفحه اصلی</a>
+        <span class="sep">/</span>
+        <a href="@backCartUrl">سبد خرید</a>
+        <span class="sep">/</span>
+        <a href="/Payment/Payment">تایید نهایی سفارش</a>
+        <span class="sep">/</span>
+        <span class="current">پرداخت امن</span>
+    </nav>
 
-       
-                <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">تایید نهایی سفارشات</li>
-                <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">پرداخت</li>
-            </ol>
-        </nav>
-        <div class="main container" style="direction: rtl;padding: 20px; box-shadow: 0 0px 8px 0 rgba(0, 0, 0, 0.06), 0 1px 0px 0 rgba(0, 0, 0, 0.02); -webkit-border-radius: 5px; border-radius: 5px;-moz-border-radius:5px; background-clip: padding-box; margin-bottom: 20px; background-color: #ffffff;font-family:Iransans;    border: 1px solid;">
-            <div align="center">
+    <nav class="satino-stepper" aria-label="مراحل خرید">
+        <a class="satino-step is-done" href="@backCartUrl">✓ ۱. سبد خرید</a>
+        <span class="satino-step-line is-done" aria-hidden="true"></span>
+        <a class="satino-step is-done" href="/Payment/Payment">✓ ۲. آدرس و تایید نهایی</a>
+        <span class="satino-step-line is-done" aria-hidden="true"></span>
+        <span class="satino-step is-active">۳. پرداخت امن</span>
+    </nav>
+
+    <div class="gateway-shell">
+        <div class="satino-card">
+            <h1 class="satino-card-title" style="justify-content:center;font-size:20px;">
+                <i class="fa fa-lock" aria-hidden="true"></i>
+                انتخاب درگاه پرداخت بانکی
+            </h1>
+
+            @if (!string.IsNullOrWhiteSpace(Convert.ToString(ViewBag.Message)) || !string.IsNullOrWhiteSpace(Convert.ToString(ViewBag.Redirect)) || !string.IsNullOrWhiteSpace(Convert.ToString(ViewBag.Redirect1)))
+            {
+                <div class="satino-alert satino-alert-danger">
+                    <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
+                    <span>@ViewBag.Message @(ViewBag.Redirect ?? "") @(ViewBag.Redirect1 ?? "")</span>
+                </div>
+            }
+
+            <div class="summary-rows" style="margin-top:10px;">
+                <div class="summary-row">
+                    <span>جمع کالاها</span>
+                    <strong>@subtotal.ToString("#,0") تومان</strong>
+                </div>
+                <div class="summary-row">
+                    <span>هزینه ارسال (@shippingName)</span>
+                    <strong>@(shippingCost > 0 ? shippingCost.ToString("#,0") + " تومان" : "رایگان")</strong>
+                </div>
+                @if (totalDiscount > 0)
+                {
+                    <div class="summary-row is-discount">
+                        <span>مجموع تخفیف‌ها</span>
+                        <strong>@totalDiscount.ToString("#,0")- تومان</strong>
+                    </div>
+                }
             </div>
-            <table class="tbl" style="font-family:IRANSans; margin:auto auto">
-          
 
-                <tr>
-                    <td>
-                        <p style="font-size:20px">
-                            @ViewBag.Message
-                            @(ViewBag.Redirect??"")
-                            @(ViewBag.Redirect1??"")
-                        </p>
-                       
-                    </td>
-                </tr>
+            <div class="summary-total-box">
+                <span>مبلغ قابل پرداخت (محاسبه‌شده در سرور)</span>
+                <span class="summary-total-amount">@price.ToString("#,0") تومان</span>
+            </div>
 
-                <tr>
-                    <td>
-                        @{
-                            int price = Convert.ToInt32(ViewBag.sum);
-                            TempData["PriceAll"] = price;
-                        }
-                        <input hidden value="@price"name="price"id="price"/>
-                        <p style="margin-top:50px;font-size:21px;border:1px solid;text-align:center;padding: 8px;
-                            border-radius: 13px; background-color: cornsilk;">مبلغ پرداختی  :@price.ToString("#,0 تومان") </p>
+            @using (Html.BeginForm("Index", "Payment", FormMethod.Post, new { data_satino_loader = "در حال اتصال امن به درگاه بانکی..." }))
+            {
+                @Html.AntiForgeryToken()
 
-                    </td>
-               
+                <label class="gateway-option">
+                    <input type="radio" name="typeBank" value="2" checked />
+                    <span class="gateway-icon"><i class="fa fa-shield" aria-hidden="true"></i></span>
+                    <span>
+                        <strong class="gateway-title" style="display:block;">درگاه زرین‌پال</strong>
+                        <span class="gateway-desc" style="display:block;">پرداخت با کلیه کارت‌های عضو شتاب</span>
+                    </span>
+                </label>
 
-                </tr>
-            
-                <tr>
-                    <td style="font-family:IRANSans; ">
-                        <div class="row">
-                        <input hidden value="2" name="typeBank"/>
-                            <div class="col-12" style="box-shadow:0 0 5px 0 black;font-size:13px;border-radius: 7px;">
+                <label class="gateway-option">
+                    <input type="radio" name="typeBank" value="1" />
+                    <span class="gateway-icon"><i class="fa fa-university" aria-hidden="true"></i></span>
+                    <span>
+                        <strong class="gateway-title" style="display:block;">درگاه بانک پارسیان</strong>
+                        <span class="gateway-desc" style="display:block;">پرداخت مستقیم شاپرک با کلیه کارت‌های بانکی</span>
+                    </span>
+                </label>
 
-                                <img src="~/Content/logo.png" style="width: 186px;height: 135px;padding: 20px;text-align:center"/>
-                                <p>
-                                    بانک پارسیان  
-                                </p> 
-                              
-                            </div>
-                            <div class="col-2">
+                <button type="submit" class="satino-btn satino-btn-primary satino-btn-block" style="margin-top:16px;">
+                    <i class="fa fa-credit-card" aria-hidden="true"></i>
+                    انتقال به درگاه پرداخت (@price.ToString("#,0") تومان)
+                </button>
+            }
 
-                            </div>
-             
-                        </div>
-                    
+            <a href="/Payment/Payment" class="satino-btn satino-btn-outline satino-btn-block" style="margin-top:10px;">
+                بازگشت به مرحله قبل
+            </a>
 
-                    </td>
-                </tr>
-            </table>
-            <input style="margin-top:50px;font-size:20px;" class="btn btn-success btn-block" type="submit" value="پرداخت" />
-        
+            <div class="trust-list" style="margin-top:18px;">
+                <div><i class="fa fa-check-circle" aria-hidden="true"></i> هیچ مبلغی از سمت مرورگر ارسال نمی‌شود؛ همه مبالغ در سرور بررسی می‌شوند.</div>
+            </div>
         </div>
     </div>
-
-   
-
- }
-
+</div>

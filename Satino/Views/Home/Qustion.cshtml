@@ -1,64 +1,38 @@
 ﻿@model Satino.Models.Setting
 @{
-    ViewBag.Title = "سوالات-متداول";
-    ViewData["Des"] = "Satino سوالات متداول سایت فروشگاه ساتینو ";
+    ViewBag.Title = "سوالات متداول | ساتینو";
+    ViewData["Des"] = "پاسخ به سوالات متداول خریداران فروشگاه ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<style>
-    .cover {
-        padding: 0 1.5rem;
-        text-align: right;
-        font-family: IRANSans;
-    }
-
-        .cover .btn-lg {
-            padding: .75rem 1.25rem;
-            font-weight: 700;
-        }
-
-    .lead {
-        font-size: 2.25rem;
-        font-weight: 300;
-    }
-</style>
-<div class="container reg " style="font-family: IRANSans;    ">
-    <nav aria-label="breadcrumb" style="direction:rtl;font-family: IRANSans;text-align-last:center ; text-align-last: center;
-    box-shadow: 0 0 11px 0 #131212; background: #f89721e6;  box-shadow: 0 0 19px 0 #ed2124 inset;  ">
-        <ol class="breadcrumb" style="background: none;    display: block;">
-            <li class="breadcrumb-item"><a href="/">صفحه اصلی</a></li>
-            <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">سوالات متداول</li>
-        </ol>
-
+<div class="container satino-page">
+    <nav class="satino-breadcrumb" aria-label="مسیر صفحه">
+        <a href="/">صفحه اصلی</a>
+        <span class="sep">/</span>
+        <span class="current">سوالات متداول</span>
     </nav>
-    <div class="register" style="direction:rtl">
 
+    <div class="editorial-shell">
+        <article class="satino-card">
+            <header class="editorial-header">
+                <h1>سوالات متداول</h1>
+                <p>پاسخ پرتکرارترین سوالات درباره خرید، ارسال و تعویض کالا در ساتینو</p>
+            </header>
 
-        <main role="main" class="inner cover">
-
-            <div style="font-family: IRANSans">
-
-                <p class="lead">
-@if (Model != null)
-{
+            <div class="editorial-body">
+                @if (Model != null && !string.IsNullOrWhiteSpace(Model.Questions))
+                {
                     @Html.Raw(Model.Questions)
-}
-                </p>
-                <p class="lead">
-                    <a href="/" class="btn btn-block  btnregister">شروع کنید</a>
-
-                </p>
+                }
+                else
+                {
+                    <p>در صورت داشتن هرگونه سوال درباره سفارش یا ارسال، می‌توانید از طریق صفحه تماس با ما یا پنل کاربری با تیم پشتیبانی در ارتباط باشید.</p>
+                }
             </div>
 
-        </main>
-
-
-
-
-
-
+            <div style="text-align:center;margin-top:26px;">
+                <a href="/" class="satino-btn satino-btn-primary">بازگشت به فروشگاه</a>
+            </div>
+        </article>
     </div>
-
 </div>
-
-

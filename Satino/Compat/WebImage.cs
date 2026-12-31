@@ -23,9 +23,18 @@ namespace Satino.Compat
             using var ms = new MemoryStream();
             content.CopyTo(ms);
             _original = ms.ToArray();
-            using var probe = Image.FromStream(new MemoryStream(_original));
-            Width = probe.Width;
-            Height = probe.Height;
+            try
+            {
+                using var probe = Image.FromStream(new MemoryStream(_original));
+                Width = probe.Width;
+                Height = probe.Height;
+            }
+            catch
+            {
+                // Keep original bytes if GDI+ / System.Drawing is unavailable or image header cannot be decoded on host
+                Width = 0;
+                Height = 0;
+            }
         }
 
         public int Width { get; private set; }
@@ -34,28 +43,38 @@ namespace Satino.Compat
         /// <summary>Same semantics as WebImage.Resize: fit inside width x height, keeping the aspect ratio.</summary>
         public WebImage Resize(int width, int height, bool preserveAspectRatio = true, bool preventEnlarge = false)
         {
-            if (preserveAspectRatio)
+            if (Width <= 0 || Height <= 0) return this;
+            try
             {
-                double heightRatio = height * 100.0 / Height;
-                double widthRatio = width * 100.0 / Width;
-                if (heightRatio > widthRatio) height = (int)Math.Round(widthRatio * Height / 100);
-                else if (heightRatio < widthRatio) width = (int)Math.Round(heightRatio * Width / 100);
-            }
-            if (preventEnlarge && (width > Width || height > Height)) return this;
+                if (preserveAspectRatio)
+                {
+                    double heightRatio = height * 100.0 / Height;
+                    double widthRatio = width * 100.0 / Width;
+                    if (heightRatio > widthRatio) height = (int)Math.Round(widthRatio * Height / 100);
+                    else if (heightRatio < widthRatio) width = (int)Math.Round(heightRatio * Width / 100);
+                }
+                if (preventEnlarge && (width > Width || height > Height)) return this;
 
-            using var source = Image.FromStream(new MemoryStream(_original));
-            var target = new Bitmap(Math.Max(1, width), Math.Max(1, height));
-            using (var g = Graphics.FromImage(target))
-            {
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.CompositingQuality = CompositingQuality.HighQuality;
-                g.SmoothingMode = SmoothingMode.HighQuality;
-                g.DrawImage(source, 0, 0, target.Width, target.Height);
+                using var source = Image.FromStream(new MemoryStream(_original));
+                var target = new Bitmap(Math.Max(1, width), Math.Max(1, height));
+                using (var g = Graphics.FromImage(target))
+                {
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g.CompositingQuality = CompositingQuality.HighQuality;
+                    g.SmoothingMode = SmoothingMode.HighQuality;
+                    g.DrawImage(source, 0, 0, target.Width, target.Height);
+                }
+                _resized?.Dispose();
+                _resized = target;
+                Width = target.Width;
+                Height = target.Height;
             }
-            _resized?.Dispose();
-            _resized = target;
-            Width = target.Width;
-            Height = target.Height;
+            catch
+            {
+                // Fall back to saving original uploaded bytes instead of crashing with HTTP 500
+                _resized?.Dispose();
+                _resized = null;
+            }
             return this;
         }
 
@@ -63,7 +82,11 @@ namespace Satino.Compat
         public WebImage Save(string filePath)
         {
             var physical = filePath.StartsWith("~") ? MapPath(filePath) : filePath;
-            Directory.CreateDirectory(Path.GetDirectoryName(physical)!);
+            var dir = Path.GetDirectoryName(physical);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
 
             if (_resized == null)
             {
@@ -71,7 +94,14 @@ namespace Satino.Compat
             }
             else
             {
-                _resized.Save(physical, FormatFromExtension(Path.GetExtension(physical)));
+                try
+                {
+                    _resized.Save(physical, FormatFromExtension(Path.GetExtension(physical)));
+                }
+                catch
+                {
+                    File.WriteAllBytes(physical, _original);
+                }
             }
             return this;
         }

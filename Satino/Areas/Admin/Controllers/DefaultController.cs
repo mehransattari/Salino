@@ -142,190 +142,45 @@ namespace Satino.Areas.Admin.Controllers
         //    return counter;
 
         //}
+        private int CountPaidOrders(int daysBack, bool wholesale)
+        {
+            try
+            {
+                DateTime toDate = DateTime.Now;
+                DateTime fromDate = toDate.AddDays(-daysBack);
+                ViewBag.AsDate = fromDate;
+                ViewBag.ToDate = toDate;
+
+                return wholesale
+                    ? db.FactorMains.Count(x => x.Paymentstatus == "100" && x.DateCreateDatetime >= fromDate && x.DateCreateDatetime <= toDate && (x.RoleId == 4 || x.RoleId == 5))
+                    : db.FactorMains.Count(x => x.Paymentstatus == "100" && x.DateCreateDatetime >= fromDate && x.DateCreateDatetime <= toDate && x.RoleId == 3);
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
         //سفارش مشتریان عادی در ماه گذشته
-        public int OrdinaryNormalCustomerMonth()
-        {
-            DateTime ToDate = DateTime.Now;
-            DateTime asdate = ToDate.AddDays(-30);
-            //DateTime asdate = ToDate.AddDays(-30);
-            //string yr = toDate.Substring(6, 4);
-            //string Month = ToDate.ToShortDateString().Substring(0, 2);
-            //int month = (Convert.ToInt32(Month)) - 1;
-            //string day = ToDate.ToShortDateString().Substring(3, 2);
-            //string asdate = month + "-" + day + "-" + yr;
+        public int OrdinaryNormalCustomerMonth() => CountPaidOrders(30, false);
 
-            DateTime AsDate = asdate;
-
-            ViewBag.AsDate = AsDate;
-            ViewBag.ToDate = ToDate;
-
-            int counter = 0;
-            for (DateTime asDate = AsDate; asDate <= ToDate; asDate = asDate.AddDays(1))
-            {
-                string asdateShamsi = asDate.ToShortDateString().ToShamsi();
-                var result = db.FactorMains.Where(x =>x.Paymentstatus=="100"&&( x.DateCreate == asdateShamsi && (x.RoleId == 3))).ToList();
-                if (result.Count() != 0)
-                {
-                    counter += result.Count();
-                }
-            }
-            return counter;
-
-        }
         //سفارش مشتریان عادی در هفته گذشته
-        public int OrdinaryNormalCustomerWeek()
-        {
-            DateTime ToDate = DateTime.Now;
-            DateTime asdate = ToDate.AddDays(-7);
-            //DateTime ToDate = DateTime.Now;
-            //string toDate = ToDate.ToShortDateString();
-            //string yr = toDate.Substring(6, 4);
-            //string Month = ToDate.ToShortDateString().Substring(0, 2);
-            //string day = ToDate.ToShortDateString().Substring(3, 2);
-            //int Day = Convert.ToInt32(day) - 7;
-            //string asdate = Month + "-" + Day + "-" + yr;
-            DateTime AsDate = asdate;
+        public int OrdinaryNormalCustomerWeek() => CountPaidOrders(7, false);
 
-            ViewBag.AsDate = AsDate;
-            ViewBag.ToDate = ToDate;
-
-            int counter = 0;
-            for (DateTime asDate = AsDate; asDate <= ToDate; asDate = asDate.AddDays(1))
-            {
-                string asdateShamsi = asDate.ToShortDateString().ToShamsi();
-                var result = db.FactorMains.Where(x => x.Paymentstatus == "100" &&( x.DateCreate == asdateShamsi && (x.RoleId == 3))).ToList();
-                if (result.Count() != 0)
-                {
-                    counter += result.Count();
-                }
-            }
-            return counter;
-
-        }
         //سفارش مشتریان عادی در روز گذشته
-        public int OrdinaryNormalCustomerDay()
-        {
-            DateTime ToDate = DateTime.Now;
-            DateTime asdate = ToDate.AddDays(-1);
-            //DateTime ToDate = DateTime.Now;
-            //string toDate = ToDate.ToShortDateString();
-            //string yr = toDate.Substring(6, 4);
-            //string Month = ToDate.ToShortDateString().Substring(0, 2);       
-            //string day = ToDate.ToShortDateString().Substring(3, 2);
-            //int Day = Convert.ToInt32(day) - 1;
-            //string asdate = Month + "-" + Day + "-" + yr; 
-            DateTime AsDate = asdate;
-
-            ViewBag.AsDate = AsDate;
-            ViewBag.ToDate = ToDate;
-
-            int counter = 0;
-            for (DateTime asDate = AsDate; asDate <= ToDate; asDate = asDate.AddDays(1))
-            {
-                string asdateShamsi = asDate.ToShortDateString().ToShamsi();
-                var result = db.FactorMains.Where(x => x.Paymentstatus == "100" &&( x.DateCreate == asdateShamsi && (x.RoleId == 3))).ToList();
-                if (result.Count() != 0)
-                {
-                    counter += result.Count();
-                }
-            }
-            return counter;
-
-        }
+        public int OrdinaryNormalCustomerDay() => CountPaidOrders(1, false);
         #endregion
 
         #region سفارش مشتریان عمده
 
         //سفارش مشتریان عمده در ماه گذشته
-        public int OrdinaryOmdehCustomerMonth()
-        {
-            DateTime ToDate = DateTime.Now;
-            DateTime asdate = ToDate.AddDays(-30);
-            //DateTime ToDate = DateTime.Now;
-            //string toDate = ToDate.ToShortDateString();
-            //string yr = toDate.Substring(6, 4);
-            //string Month = ToDate.ToShortDateString().Substring(0, 2);
-            //int month = (Convert.ToInt32(Month)) - 1;
-            //string day = ToDate.ToShortDateString().Substring(3, 2);
-            //string asdate = month + "-" + day + "-" + yr;
-            DateTime AsDate = asdate;
+        public int OrdinaryOmdehCustomerMonth() => CountPaidOrders(30, true);
 
-            ViewBag.AsDate = AsDate;
-            ViewBag.ToDate = ToDate;
-
-            int counter = 0;
-            for (DateTime asDate = AsDate; asDate <= ToDate; asDate = asDate.AddDays(1))
-            {
-                string asdateShamsi = asDate.ToShortDateString().ToShamsi();
-                var result = db.FactorMains.Where(x => x.Paymentstatus == "100" &&( x.DateCreate == asdateShamsi && (x.RoleId==4||x.RoleId==5)) ).ToList();
-                if (result.Count() != 0)
-                {
-                    counter += result.Count();
-                }
-            }
-            return counter;
-
-        }
         //سفارش مشتریان عمده در هفته گذشته
-        public int OrdinaryOmdehCustomerWeek()
-        {
-            DateTime ToDate = DateTime.Now;
-            DateTime asdate = ToDate.AddDays(-7);
-            //DateTime ToDate = DateTime.Now;
-            //string toDate = ToDate.ToShortDateString();
-            //string yr = toDate.Substring(6, 4);
-            //string Month = ToDate.ToShortDateString().Substring(0, 2);
-            //string day = ToDate.ToShortDateString().Substring(3, 2);
-            //int Day = Convert.ToInt32(day) - 7;
-            //string asdate = Month + "-" + Day + "-" + yr;
-            DateTime AsDate = asdate;
+        public int OrdinaryOmdehCustomerWeek() => CountPaidOrders(7, true);
 
-            ViewBag.AsDate = AsDate;
-            ViewBag.ToDate = ToDate;
-
-            int counter = 0;
-            for (DateTime asDate = AsDate; asDate <= ToDate; asDate = asDate.AddDays(1))
-            {
-                string asdateShamsi = asDate.ToShortDateString().ToShamsi();
-                var result = db.FactorMains.Where(x => x.Paymentstatus == "100" &&( x.DateCreate == asdateShamsi && (x.RoleId == 4 || x.RoleId == 5))).ToList();
-                if (result.Count() != 0)
-                {
-                    counter += result.Count();
-                }
-            }
-            return counter;
-
-        }
         //سفارش مشتریان عمده در روز گذشته
-        public int OrdinaryOmdehCustomerDay()
-        {
-            DateTime ToDate = DateTime.Now;
-            DateTime asdate = ToDate.AddDays(-1);
-            //DateTime ToDate = DateTime.Now;
-            //string toDate = ToDate.ToShortDateString();
-            //string yr = toDate.Substring(6, 4);
-            //string Month = ToDate.ToShortDateString().Substring(0, 2);
-            //string day = ToDate.ToShortDateString().Substring(3, 2);
-            //int Day = Convert.ToInt32(day) - 1;
-            //string asdate = Month + "-" + Day + "-" + yr;
-            DateTime AsDate = asdate;
-
-            ViewBag.AsDate = AsDate;
-            ViewBag.ToDate = ToDate;
-
-            int counter = 0;
-            for (DateTime asDate = AsDate; asDate <= ToDate; asDate = asDate.AddDays(1))
-            {
-                string asdateShamsi = asDate.ToShortDateString().ToShamsi();
-                var result = db.FactorMains.Where(x => x.Paymentstatus == "100" &&( x.DateCreate == asdateShamsi && (x.RoleId == 4 || x.RoleId == 5))).ToList();
-                if (result.Count() != 0)
-                {
-                    counter += result.Count();
-                }
-            }
-            return counter;
-
-        }
+        public int OrdinaryOmdehCustomerDay() => CountPaidOrders(1, true);
         #endregion
 
     }

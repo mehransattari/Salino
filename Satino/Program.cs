@@ -57,6 +57,77 @@ catch (Exception ex)
     Console.WriteLine($"[TryOnSettings init warning] {ex.Message}");
 }
 
+// Opt-in schema bootstrap (OFF by default in Production; run DataLayer/Migrations/20261231_AddVariantsWishlistGallerySort_Up.sql explicitly before publish)
+bool autoApplySchema = builder.Configuration.GetValue<bool>("Database:AutoApplySchema", false);
+if (autoApplySchema)
+try
+{
+    using var conn = new Microsoft.Data.SqlClient.SqlConnection(SatinoContext.ConnectionString);
+    conn.Open();
+    var ddlBatches = new[]
+    {
+        "IF COL_LENGTH(N'dbo.Products', N'ShortDescription') IS NULL ALTER TABLE dbo.Products ADD ShortDescription NVARCHAR(500) NULL;",
+        "IF COL_LENGTH(N'dbo.Products', N'CollectionName') IS NULL ALTER TABLE dbo.Products ADD CollectionName NVARCHAR(120) NULL;",
+        "IF COL_LENGTH(N'dbo.Products', N'SourceUrl') IS NULL ALTER TABLE dbo.Products ADD SourceUrl NVARCHAR(400) NULL;",
+        "IF COL_LENGTH(N'dbo.Galleries', N'SortOrder') IS NULL ALTER TABLE dbo.Galleries ADD SortOrder INT NOT NULL CONSTRAINT DF_Galleries_SortOrder DEFAULT (0);",
+        "IF COL_LENGTH(N'dbo.FactorDetails', N'VariantId') IS NULL ALTER TABLE dbo.FactorDetails ADD VariantId INT NULL;",
+        "IF COL_LENGTH(N'dbo.FactorDetails', N'VariantSummary') IS NULL ALTER TABLE dbo.FactorDetails ADD VariantSummary NVARCHAR(250) NULL;",
+        @"IF OBJECT_ID(N'dbo.ProductVariants', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ProductVariants (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        ProductId INT NOT NULL,
+        Sku NVARCHAR(100) NULL,
+        ProductType NVARCHAR(80) NULL,
+        FarbicTypeId INT NULL,
+        FabricName NVARCHAR(100) NULL,
+        CompositeLabel NVARCHAR(150) NULL,
+        SizeLabel NVARCHAR(80) NULL,
+        SizeWidth INT NULL,
+        SizeHeight INT NULL,
+        SizeUnit NVARCHAR(20) NULL CONSTRAINT DF_ProductVariants_SizeUnit DEFAULT (N'سانتی‌متر'),
+        ColorId INT NULL,
+        Price BIGINT NOT NULL CONSTRAINT DF_ProductVariants_Price DEFAULT (0),
+        DiscountPrice BIGINT NULL,
+        StockQty INT NULL,
+        InStock BIT NOT NULL CONSTRAINT DF_ProductVariants_InStock DEFAULT (1),
+        ImagePath NVARCHAR(250) NULL,
+        SortOrder INT NOT NULL CONSTRAINT DF_ProductVariants_SortOrder DEFAULT (0),
+        IsActive BIT NOT NULL CONSTRAINT DF_ProductVariants_IsActive DEFAULT (1),
+        SourceVariationKey NVARCHAR(300) NULL,
+        UpdatedAt DATETIME NOT NULL CONSTRAINT DF_ProductVariants_UpdatedAt DEFAULT (GETDATE()),
+        CONSTRAINT FK_ProductVariants_Products FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_ProductVariants_FarbicTypes FOREIGN KEY (FarbicTypeId) REFERENCES dbo.FarbicTypes(Id),
+        CONSTRAINT FK_ProductVariants_Colors FOREIGN KEY (ColorId) REFERENCES dbo.Colors(Id)
+    );
+    CREATE INDEX IX_ProductVariants_ProductId ON dbo.ProductVariants(ProductId);
+    CREATE INDEX IX_ProductVariants_CompositeLabel ON dbo.ProductVariants(CompositeLabel);
+END",
+        @"IF OBJECT_ID(N'dbo.WishlistItems', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.WishlistItems (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        UserMobile NVARCHAR(64) NOT NULL,
+        ProductId INT NOT NULL,
+        CreatedAt DATETIME NOT NULL CONSTRAINT DF_WishlistItems_CreatedAt DEFAULT (GETDATE()),
+        CONSTRAINT FK_WishlistItems_Products FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id) ON DELETE CASCADE,
+        CONSTRAINT UQ_WishlistItems_UserProduct UNIQUE (UserMobile, ProductId)
+    );
+    CREATE INDEX IX_WishlistItems_UserMobile ON dbo.WishlistItems(UserMobile);
+END"
+    };
+    foreach (var sql in ddlBatches)
+    {
+        using var c = conn.CreateCommand();
+        c.CommandText = sql;
+        c.ExecuteNonQuery();
+    }
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[CatalogVariants init warning] {ex.Message}");
+}
+
 // Local development only: "dotnet run -- --seed-demo" fills an empty database with demo data and exits.
 if (args.Contains("--seed-demo"))
 {

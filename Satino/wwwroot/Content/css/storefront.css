@@ -181,8 +181,8 @@ html[data-theme] .store-hero-copy p.store-hero-sub {
     grid-template-areas: "top-right top-left"
                          "bottom-right top-left"
                          "bottom-right bottom-left";
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-    aspect-ratio: 1.52;
+    grid-template-rows: minmax(0, 2.15fr) minmax(0, 0.7fr) minmax(0, 2.15fr);
+    aspect-ratio: 1.24;
 }
 .store-categories:has(a:nth-child(4)) .tile-top-left { grid-area: top-left; }
 .store-categories:has(a:nth-child(4)) .tile-top-right { grid-area: top-right; }
@@ -206,7 +206,7 @@ html[data-theme] .store-hero-copy p.store-hero-sub {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 22%;
+    object-position: center 10%;
     filter: var(--img-filter);
     transition: transform .45s ease;
 }

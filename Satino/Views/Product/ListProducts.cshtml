@@ -11,17 +11,28 @@
     var prices = (Dictionary<int, long>)ViewBag.Prices;
     var productColors = ViewBag.ProductColors as Dictionary<int, List<string>> ?? new Dictionary<int, List<string>>();
     var groups = ViewBag.Groups as List<Satino.Models.GroupProduct> ?? new List<Satino.Models.GroupProduct>();
+    var collections = ViewBag.Collections as List<string> ?? new List<string>();
+    var jensOptions = ViewBag.JensOptions as string[] ?? Array.Empty<string>();
+    var wishlistIds = ViewBag.WishlistIds as HashSet<int> ?? new HashSet<int>();
+    string currentCollection = ViewBag.Collection as string;
+    string currentJens = ViewBag.Jens as string;
+    bool onlyOnSale = ViewBag.OnSale == true;
+    long? currentMinPrice = ViewBag.MinPrice as long?;
+    long? currentMaxPrice = ViewBag.MaxPrice as long?;
 
     ViewData["Des"] = $"مشاهده و خرید آنلاین {total} مدل در دسته‌بندی {groupTitle} از فروشگاه ساتینو.";
     var hasFilter = !string.IsNullOrEmpty(ViewBag.Code as string)
         || !string.IsNullOrEmpty(ViewBag.Query as string)
+        || !string.IsNullOrEmpty(currentCollection)
+        || !string.IsNullOrEmpty(currentJens)
+        || currentMinPrice.HasValue || currentMaxPrice.HasValue
         || ViewBag.Color != null || ViewBag.Occasion != null
-        || !string.IsNullOrEmpty(currentSort) || onlyAvailable;
+        || !string.IsNullOrEmpty(currentSort) || onlyAvailable || onlyOnSale;
     if (hasFilter) { ViewData["Robots"] = "noindex, follow"; }
     ViewData["Canonical"] = Url.Action("ListProducts", "Product",
         new { id = ViewBag.GroupId, page = pageNumber > 1 ? pageNumber : (int?)null },
         protocol: "https");
-    string pageUrl(int page) => Url.Action("ListProducts", new { id = ViewBag.GroupId, code = ViewBag.Code, query = ViewBag.Query, colorId = ViewBag.Color, occasion = ViewBag.Occasion, sort = currentSort, available = onlyAvailable ? (bool?)true : null, page });
+    string pageUrl(int page) => Url.Action("ListProducts", new { id = ViewBag.GroupId, code = ViewBag.Code, query = ViewBag.Query, colorId = ViewBag.Color, occasion = ViewBag.Occasion, collection = currentCollection, jens = currentJens, minPrice = currentMinPrice, maxPrice = currentMaxPrice, onSale = onlyOnSale ? (bool?)true : null, sort = currentSort, available = onlyAvailable ? (bool?)true : null, page });
     var startPage = Math.Max(1, pageNumber - 2);
     var endPage = Math.Min(pages, pageNumber + 2);
 
@@ -64,19 +75,46 @@
         </div>
     }
 
-    <form class="catalog-filters" method="get" action="@Url.Action("ListProducts", new { id = ViewBag.GroupId })">
+    <form class="catalog-filters" id="catalog-filters-form" method="get" action="@Url.Action("ListProducts", new { id = ViewBag.GroupId })">
         @if (!string.IsNullOrEmpty(ViewBag.Query as string))
         {
             <label>عبارت جستجو<input name="query" value="@ViewBag.Query" type="search" /></label>
         }
-        <label>کد کالا<input name="code" value="@ViewBag.Code" type="search" dir="auto" /></label>
+        <label>کد کالا<input name="code" value="@ViewBag.Code" type="search" dir="auto" placeholder="مثلاً 2369" /></label>
         <label for="colorId">رنگ
             @Html.DropDownList("colorId", (SelectList)ViewBag.Colors, "همهٔ رنگ‌ها")</label>
         <label for="occasion">مناسبت
             @Html.DropDownList("occasion", (SelectList)ViewBag.Occasions, "همهٔ مناسبت‌ها")</label>
+        @if (collections.Count > 0)
+        {
+            <label for="collection">کالکشن
+                <select id="collection" name="collection">
+                    <option value="">همهٔ کالکشن‌ها</option>
+                    @foreach (var col in collections)
+                    {
+                        <option value="@col" selected="@(currentCollection == col)">@col</option>
+                    }
+                </select>
+            </label>
+        }
+        @if (jensOptions.Length > 0)
+        {
+            <label for="jens">جنس و سایز
+                <select id="jens" name="jens">
+                    <option value="">همهٔ جنس‌ها و سایزها</option>
+                    @foreach (var j in jensOptions)
+                    {
+                        <option value="@j" selected="@(currentJens == j)">@j</option>
+                    }
+                </select>
+            </label>
+        }
+        <label>حداقل قیمت<input name="minPrice" value="@currentMinPrice" type="number" min="0" placeholder="مثلاً 100000" /></label>
+        <label>حداکثر قیمت<input name="maxPrice" value="@currentMaxPrice" type="number" min="0" placeholder="مثلاً 800000" /></label>
         <label for="sort">مرتب‌سازی
             <select id="sort" name="sort">
                 <option value="" selected="@(string.IsNullOrEmpty(currentSort))">جدیدترین</option>
+                <option value="popular" selected="@(currentSort == "popular")">محبوب‌ترین</option>
                 <option value="price_asc" selected="@(currentSort == "price_asc")">ارزان‌ترین</option>
                 <option value="price_desc" selected="@(currentSort == "price_desc")">گران‌ترین</option>
             </select>
@@ -85,7 +123,10 @@
             <input type="checkbox" name="available" value="true" checked="@onlyAvailable" />
             فقط کالاهای موجود
         </label>
-        <button type="submit">اعمال فیلتر</button>
+        <label class="catalog-check">
+            <input type="checkbox" name="onSale" value="true" checked="@onlyOnSale" />
+            فروش ویژه
+        </label>
         @if (hasFilter)
         {
             <a href="@Url.Action("ListProducts", new { id = ViewBag.GroupId })">پاک کردن فیلترها</a>
@@ -104,34 +145,42 @@
             {
                 var cardTitle = string.IsNullOrWhiteSpace(product.Name) ? product.GroupProduct?.GroupTitle : product.Name;
                 var swatches = productColors.TryGetValue(product.Id, out var cList) ? cList : null;
-                <a class="store-product-card" href="@Url.Action("DetailProduct", new { id = product.Id })">
-                    <div class="store-product-media">
-                        <img src="~/Content/imgpro/@(string.IsNullOrEmpty(product.ImgMain) ? product.ImgMainMob : product.ImgMain)" loading="lazy" alt="@cardTitle - کد @product.CodeKala" />
-                    </div>
-                    <div class="store-product-body">
-                        <strong class="store-product-title">@cardTitle</strong>
-                        <bdi class="store-product-code">@product.CodeKala</bdi>
-                        @if (swatches != null && swatches.Count > 0)
-                        {
-                            <div class="card-swatches" aria-label="رنگ‌بندی: @string.Join("، ", swatches)">
-                                @foreach (var sw in swatches)
+                var isWished = wishlistIds.Contains(product.Id);
+                <div class="store-product-card" style="position:relative;">
+                    <a href="@Url.Action("DetailProduct", new { id = product.Id })" style="display:block;text-decoration:none;color:inherit;">
+                        <div class="store-product-media">
+                            <img src="~/Content/imgpro/@(string.IsNullOrEmpty(product.ImgMain) ? product.ImgMainMob : product.ImgMain)" loading="lazy" alt="@cardTitle - کد @product.CodeKala" />
+                        </div>
+                        <div class="store-product-body">
+                            <strong class="store-product-title">@cardTitle</strong>
+                            <bdi class="store-product-code">@product.CodeKala</bdi>
+                            @if (swatches != null && swatches.Count > 0)
+                            {
+                                <div class="card-swatches" aria-label="رنگ‌بندی: @string.Join("، ", swatches)">
+                                    @foreach (var sw in swatches)
+                                    {
+                                        <span class="card-swatch-dot" style="background:@SwatchHex(sw)" title="@sw"></span>
+                                    }
+                                </div>
+                            }
+                            <div class="store-product-meta">
+                                @if (prices.TryGetValue(product.Id, out var price) && price > 0)
                                 {
-                                    <span class="card-swatch-dot" style="background:@SwatchHex(sw)" title="@sw"></span>
+                                    <span class="store-product-price">از @price.ToString("N0")<span class="store-product-currency">تومان</span></span>
+                                }
+                                else
+                                {
+                                    <span class="store-product-badge store-product-badge--out">ناموجود</span>
                                 }
                             </div>
-                        }
-                        <div class="store-product-meta">
-                            @if (prices.TryGetValue(product.Id, out var price) && price > 0)
-                            {
-                                <span class="store-product-price">از @price.ToString("N0")<span class="store-product-currency">تومان</span></span>
-                            }
-                            else
-                            {
-                                <span class="store-product-badge store-product-badge--out">ناموجود</span>
-                            }
                         </div>
-                    </div>
-                </a>
+                    </a>
+                    <button type="button" class="card-wish-btn @(isWished ? "is-active" : "")" data-wish-btn="@product.Id"
+                            aria-label="افزودن به علاقه‌مندی" aria-pressed="@(isWished ? "true" : "false")"
+                            style="position:absolute;top:10px;left:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(212,93,121,.22);background:rgba(255,255,255,.92);color:@(isWished ? "#d45d79" : "#8b727d");cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.08);">
+                        <i class="fa @(isWished ? "fa-heart" : "fa-heart-o")" aria-hidden="true"></i>
+                    </button>
+                </div>
             }
         </div>
     }
@@ -148,3 +197,53 @@
         </nav>
     }
 </section>
+
+@section scripts {
+    <script>
+        (function () {
+            var form = document.getElementById("catalog-filters-form");
+            if (!form) return;
+
+            var timer = null;
+            function applyNow() {
+                if (window.SatinoUI && window.SatinoUI.showLoader) {
+                    window.SatinoUI.showLoader("در حال اعمال فیلتر...");
+                }
+                form.submit();
+            }
+
+            form.querySelectorAll("select, input[type='checkbox']").forEach(function (el) {
+                el.addEventListener("change", applyNow);
+            });
+
+            form.querySelectorAll("input[type='search'], input[type='number']").forEach(function (el) {
+                el.addEventListener("input", function () {
+                    clearTimeout(timer);
+                    timer = setTimeout(applyNow, 550);
+                });
+            });
+
+            document.querySelectorAll("[data-wish-btn]").forEach(function (btn) {
+                btn.addEventListener("click", async function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    try {
+                        var r = await fetch("/Product/ToggleWishlist?productId=" + btn.dataset.wishBtn, { method: "POST" });
+                        var d = await r.json();
+                        if (d.requiresLogin || d.RequiresLogin) {
+                            location.href = "/User/login";
+                            return;
+                        }
+                        if (d.ok ?? d.Ok) {
+                            var saved = !!(d.saved ?? d.Saved);
+                            btn.classList.toggle("is-active", saved);
+                            btn.setAttribute("aria-pressed", saved ? "true" : "false");
+                            btn.style.color = saved ? "#d45d79" : "#8b727d";
+                            btn.innerHTML = '<i class="fa ' + (saved ? 'fa-heart' : 'fa-heart-o') + '" aria-hidden="true"></i>';
+                        }
+                    } catch { }
+                });
+            });
+        })();
+    </script>
+}

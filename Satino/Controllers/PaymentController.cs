@@ -59,14 +59,27 @@ namespace Satino.Controllers
                 {
                     int safeCount = Math.Max(0, item.Count);
                     if (safeCount == 0) continue;
-                    int unitPrice = safeCount > 0 ? (item.sumproduct / safeCount) : 0;
+                    int unitPrice = 0;
                     if (!isWholesale)
                     {
-                        var fabric = db.FarbicTypes.Find(item.FarbictypeId);
-                        if (fabric != null)
+                        if (item.VariantId.HasValue && item.VariantId.Value > 0)
                         {
+                            var pv = db.ProductVariants.AsNoTracking()
+                                .FirstOrDefault(v => v.Id == item.VariantId.Value && v.ProductId == item.ProductID && v.IsActive && v.InStock);
+                            if (pv == null || (pv.StockQty.HasValue && pv.StockQty.Value < safeCount))
+                                continue; // Reject invalid / mismatched / out-of-stock variant on server
+                            unitPrice = (int)pv.EffectivePrice;
+                        }
+                        else
+                        {
+                            var fabric = db.FarbicTypes.Find(item.FarbictypeId);
+                            if (fabric == null || !fabric.IsShow) continue;
                             unitPrice = Convert.ToInt32(fabric.PriceMain);
                         }
+                    }
+                    else
+                    {
+                        unitPrice = safeCount > 0 ? (item.sumproduct / safeCount) : 0;
                     }
                     subtotal += unitPrice * safeCount;
                     count += safeCount;
@@ -333,6 +346,51 @@ namespace Satino.Controllers
                     db.FactorMains.Add(FactorMain);
                     db.SaveChanges();
                     #endregion
+
+                    // Persist FactorDetails for ZarinPal orders too (server-verified unitPrice + VariantId/VariantSummary)
+                    if (Session["shopcart"] is List<ShopCartItem> zpCart && zpCart.Count > 0)
+                    {
+                        foreach (var item in zpCart)
+                        {
+                            var proname = db.Products.FirstOrDefault(x => x.Id == item.ProductID);
+                            if (proname == null) continue;
+                            int unitPrice;
+                            string fabricName = "";
+                            int? varId = null;
+                            string varSummary = null;
+                            if (item.VariantId.HasValue && item.VariantId.Value > 0)
+                            {
+                                var pv = db.ProductVariants.AsNoTracking()
+                                    .FirstOrDefault(v => v.Id == item.VariantId.Value && v.ProductId == item.ProductID && v.IsActive && v.InStock);
+                                if (pv == null || (pv.StockQty.HasValue && pv.StockQty.Value < item.Count)) continue;
+                                unitPrice = (int)pv.EffectivePrice;
+                                fabricName = pv.FabricName ?? "";
+                                varId = pv.Id;
+                                varSummary = item.VariantSummary;
+                            }
+                            else
+                            {
+                                var fabric = db.FarbicTypes.Find(item.FarbictypeId);
+                                if (fabric == null || !fabric.IsShow) continue;
+                                unitPrice = Convert.ToInt32(fabric.PriceMain);
+                                fabricName = fabric.tiltle;
+                            }
+                            db.FactorDetails.Add(new FactorDetail
+                            {
+                                FactorMainId = FactorMain.Id,
+                                DetailPrice = unitPrice,
+                                DetailCount = item.Count,
+                                ProductId = item.ProductID,
+                                ProductName = proname.Name,
+                                SumPrice = unitPrice * item.Count,
+                                FarbicTypeId = item.FarbictypeId,
+                                FarbicTypeName = fabricName,
+                                VariantId = varId,
+                                VariantSummary = varSummary
+                            });
+                        }
+                        db.SaveChanges();
+                    }
                     long token = 0;                   
                     ClientPaymentResponseDataBase responseData = null;           
                  
@@ -365,29 +423,6 @@ namespace Satino.Controllers
 
                             if (token > 0L)
                             {
-                                List<ShopCartItem> ShopCartItem = Session["shopcart"] as List<ShopCartItem>;
-                                if (ShopCartItem != null)
-                                {
-                                    foreach (var item in ShopCartItem)
-                                    {
-                                        var proname = db.Products.Where(x => x.Id == item.ProductID).FirstOrDefault();
-                                        var fabric = db.FarbicTypes.Find(item.FarbictypeId);
-                                        if (proname == null || fabric == null) continue;
-                                        int unitPrice = Convert.ToInt32(fabric.PriceMain);
-                                        FactorDetail Fdetail = new FactorDetail();
-                                        Fdetail.FactorMainId = FactorMain.Id;
-                                        Fdetail.DetailPrice = unitPrice;
-                                        Fdetail.DetailCount = item.Count;
-                                        Fdetail.ProductId = item.ProductID;
-                                        Fdetail.ProductName = proname.Name;
-                                        Fdetail.SumPrice = unitPrice * item.Count;
-                                        Fdetail.FarbicTypeId = item.FarbictypeId;
-                                        Fdetail.FarbicTypeName = fabric.tiltle;
-                                        db.FactorDetails.Add(Fdetail);
-                                        db.SaveChanges();
-                                    }
-
-                                }
                                 return Redirect(parsian.StartPayUrl + token);
                             }
                             
@@ -437,6 +472,51 @@ namespace Satino.Controllers
                     db.FactorMains.Add(FactorMain);
                     db.SaveChanges();
                     #endregion
+
+                    // Persist FactorDetails for ZarinPal orders too (server-verified unitPrice + VariantId/VariantSummary)
+                    if (Session["shopcart"] is List<ShopCartItem> zpCart && zpCart.Count > 0)
+                    {
+                        foreach (var item in zpCart)
+                        {
+                            var proname = db.Products.FirstOrDefault(x => x.Id == item.ProductID);
+                            if (proname == null) continue;
+                            int unitPrice;
+                            string fabricName = "";
+                            int? varId = null;
+                            string varSummary = null;
+                            if (item.VariantId.HasValue && item.VariantId.Value > 0)
+                            {
+                                var pv = db.ProductVariants.AsNoTracking()
+                                    .FirstOrDefault(v => v.Id == item.VariantId.Value && v.ProductId == item.ProductID && v.IsActive && v.InStock);
+                                if (pv == null || (pv.StockQty.HasValue && pv.StockQty.Value < item.Count)) continue;
+                                unitPrice = (int)pv.EffectivePrice;
+                                fabricName = pv.FabricName ?? "";
+                                varId = pv.Id;
+                                varSummary = item.VariantSummary;
+                            }
+                            else
+                            {
+                                var fabric = db.FarbicTypes.Find(item.FarbictypeId);
+                                if (fabric == null || !fabric.IsShow) continue;
+                                unitPrice = Convert.ToInt32(fabric.PriceMain);
+                                fabricName = fabric.tiltle;
+                            }
+                            db.FactorDetails.Add(new FactorDetail
+                            {
+                                FactorMainId = FactorMain.Id,
+                                DetailPrice = unitPrice,
+                                DetailCount = item.Count,
+                                ProductId = item.ProductID,
+                                ProductName = proname.Name,
+                                SumPrice = unitPrice * item.Count,
+                                FarbicTypeId = item.FarbictypeId,
+                                FarbicTypeName = fabricName,
+                                VariantId = varId,
+                                VariantSummary = varSummary
+                            });
+                        }
+                        db.SaveChanges();
+                    }
                     //_______________________________________________________________________________
 
                     #region Shared  Connect to port

@@ -18,6 +18,57 @@ namespace Satino.Controllers
         SatinoContext db = new SatinoContext();
 
         #region ShowProducts
+        [HttpGet]
+        public ActionResult LiveSearch(string q)
+        {
+            q = (q ?? "").Trim();
+            if (q.Length < 1)
+                return Json(new { items = Array.Empty<object>(), total = 0 });
+
+            var latin = q.ConvertToNumberEnglish();
+            var persian = q.ConvertToNumberPersioan();
+
+            var matches = db.Products.AsNoTracking()
+                .Where(p => p.IsShow && (
+                    p.Name.Contains(q) ||
+                    p.CodeKala.Contains(latin) ||
+                    p.CodeKala.Contains(persian) ||
+                    p.GroupProduct.GroupTitle.Contains(q) ||
+                    p.Color.color.Contains(q)));
+
+            var total = matches.Count();
+            var rows = matches
+                .OrderByDescending(p => p.Id)
+                .Take(6)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Name,
+                    p.CodeKala,
+                    GroupTitle = p.GroupProduct != null ? p.GroupProduct.GroupTitle : "",
+                    p.ImgMain,
+                    p.Imgdetail,
+                    MinPrice = db.FarbicTypeProducts
+                        .Where(f => f.ProductId == p.Id)
+                        .Join(db.FarbicTypes.Where(ft => ft.IsShow), f => f.FarbicTypeId, ft => ft.Id, (f, ft) => (long?)ft.PriceMain)
+                        .Min()
+                })
+                .ToList();
+
+            var items = rows.Select(p => new
+            {
+                id = p.Id,
+                name = string.IsNullOrWhiteSpace(p.Name) ? p.CodeKala : p.Name,
+                code = p.CodeKala ?? "",
+                group = p.GroupTitle ?? "",
+                img = !string.IsNullOrWhiteSpace(p.ImgMain) ? p.ImgMain : (p.Imgdetail ?? ""),
+                price = p.MinPrice ?? 0,
+                url = Url.Action("DetailProduct", "Product", new { id = p.Id })
+            }).ToList();
+
+            return Json(new { items, total });
+        }
+
         [HttpPost]
         public ActionResult Search(string search) =>
             RedirectToAction(nameof(ListProducts), new { query = search });
@@ -34,12 +85,94 @@ namespace Satino.Controllers
         public ActionResult SearchByMonasebat(string search, int? groupId) =>
             RedirectToAction(nameof(ListProducts), new { id = groupId, occasion = search });
 
+        [HttpGet]
+        public ActionResult GetVariants(int productId)
+        {
+            var variants = db.ProductVariants.AsNoTracking()
+                .Where(v => v.ProductId == productId && v.IsActive)
+                .OrderBy(v => v.SortOrder).ThenBy(v => v.Id)
+                .Select(v => new
+                {
+                    id = v.Id,
+                    sku = v.Sku ?? "",
+                    productType = v.ProductType ?? "",
+                    fabricName = v.FabricName ?? "",
+                    farbicTypeId = v.FarbicTypeId,
+                    compositeLabel = v.CompositeLabel ?? "",
+                    sizeLabel = v.SizeLabel ?? "",
+                    sizeUnit = v.SizeUnit ?? "سانتی‌متر",
+                    colorId = v.ColorId,
+                    colorName = v.Color != null ? v.Color.color : "",
+                    price = v.Price,
+                    discountPrice = v.DiscountPrice,
+                    effectivePrice = (v.DiscountPrice.HasValue && v.DiscountPrice.Value > 0 && v.DiscountPrice.Value < v.Price) ? v.DiscountPrice.Value : v.Price,
+                    hasDiscount = v.DiscountPrice.HasValue && v.DiscountPrice.Value > 0 && v.DiscountPrice.Value < v.Price,
+                    stockQty = v.StockQty,
+                    inStock = v.InStock && (!v.StockQty.HasValue || v.StockQty.Value > 0),
+                    imagePath = v.ImagePath ?? ""
+                })
+                .ToList();
+            return Json(new { ok = true, items = variants });
+        }
+
+        [HttpPost]
+        public ActionResult ToggleWishlist(int productId)
+        {
+            if (!User.Identity.IsAuthenticated)
+                return Json(new { ok = false, requiresLogin = true, message = "برای افزودن به علاقه‌مندی‌ها وارد حساب شوید." });
+
+            var mobile = User.Identity.Name;
+            var existing = db.WishlistItems.FirstOrDefault(w => w.UserMobile == mobile && w.ProductId == productId);
+            bool saved;
+            if (existing != null)
+            {
+                db.WishlistItems.Remove(existing);
+                saved = false;
+            }
+            else
+            {
+                db.WishlistItems.Add(new WishlistItem { UserMobile = mobile, ProductId = productId, CreatedAt = DateTime.Now });
+                saved = true;
+            }
+            db.SaveChanges();
+            int count = db.WishlistItems.Count(w => w.UserMobile == mobile);
+            return Json(new { ok = true, saved, count });
+        }
+
+        [HttpGet]
+        public ActionResult Wishlist()
+        {
+            if (!User.Identity.IsAuthenticated)
+                return Redirect("/User/login");
+
+            var mobile = User.Identity.Name;
+            var items = db.WishlistItems.AsNoTracking()
+                .Where(w => w.UserMobile == mobile)
+                .OrderByDescending(w => w.CreatedAt)
+                .Select(w => w.Product)
+                .Include(p => p.GroupProduct)
+                .ToList();
+
+            var ids = items.Select(p => p.Id).ToList();
+            ViewBag.Prices = db.FarbicTypeProducts.AsNoTracking()
+                .Where(v => ids.Contains(v.ProductId) && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
+                .GroupBy(v => v.ProductId).Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
+                .ToDictionary(v => v.Id, v => v.Price);
+
+            return View(items);
+        }
+
         #region ListProduct With Scroll Page
         public ActionResult ListProducts(int? id, int page = 1, string code = null, string query = null,
-            int? colorId = null, int? occasion = null, string search_CodeKala = null, string sort = null, bool available = false)
+            int? colorId = null, int? occasion = null, string search_CodeKala = null, string sort = null,
+            bool available = false, string collection = null, long? minPrice = null, long? maxPrice = null,
+            bool onSale = false, string jens = null)
         {
             code = (code ?? search_CodeKala)?.Trim();
             query = query?.Trim();
+            collection = collection?.Trim();
+            jens = jens?.Trim();
+
             var products = db.Products.AsNoTracking().Include(p => p.GroupProduct).Where(p => p.IsShow);
             if (id.HasValue && id != 0)
                 products = products.Where(p => p.GroupId == id);
@@ -55,39 +188,79 @@ namespace Satino.Controllers
                 var persian = query.ConvertToNumberPersioan();
                 products = products.Where(p => p.Name.Contains(query) || p.Description.Contains(query) ||
                     p.GroupProduct.GroupTitle.Contains(query) || p.Color.color.Contains(query) ||
+                    p.CollectionName.Contains(query) ||
                     p.CodeKala.Contains(latin) || p.CodeKala.Contains(persian));
             }
+            if (!string.IsNullOrEmpty(collection))
+                products = products.Where(p => p.CollectionName == collection);
             if (colorId > 0)
-                products = products.Where(p => p.ColorId == colorId);
+                products = products.Where(p => p.ColorId == colorId || db.ColorsProducts.Any(c => c.ProductId == p.Id && c.ColorId == colorId) || db.ProductVariants.Any(v => v.ProductId == p.Id && v.IsActive && v.ColorId == colorId));
             if (occasion > 0)
                 products = products.Where(p => db.MonasebatProducts.Any(m => m.ProductId == p.Id && m.MonasebatId == occasion));
+            if (!string.IsNullOrEmpty(jens))
+            {
+                var norm = CompositeAttributeParser.ToLatinDigits(jens);
+                products = products.Where(p => db.ProductVariants.Any(v => v.ProductId == p.Id && v.IsActive &&
+                    (v.CompositeLabel.Contains(jens) || v.CompositeLabel.Contains(norm) || (v.SizeLabel + " " + v.FabricName).Contains(norm))));
+            }
+            if (onSale)
+                products = products.Where(p => db.ProductVariants.Any(v => v.ProductId == p.Id && v.IsActive && v.DiscountPrice != null && v.DiscountPrice > 0 && v.DiscountPrice < v.Price));
+            if (minPrice.HasValue && minPrice.Value > 0)
+                products = products.Where(p =>
+                    db.ProductVariants.Any(v => v.ProductId == p.Id && v.IsActive && (v.DiscountPrice ?? v.Price) >= minPrice.Value) ||
+                    db.FarbicTypeProducts.Any(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain >= minPrice.Value));
+            if (maxPrice.HasValue && maxPrice.Value > 0)
+                products = products.Where(p =>
+                    db.ProductVariants.Any(v => v.ProductId == p.Id && v.IsActive && (v.DiscountPrice ?? v.Price) <= maxPrice.Value) ||
+                    db.FarbicTypeProducts.Any(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain <= maxPrice.Value));
             if (available)
-                products = products.Where(p => db.FarbicTypeProducts.Any(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0));
+                products = products.Where(p =>
+                    db.ProductVariants.Any(v => v.ProductId == p.Id && v.IsActive && v.InStock && (v.StockQty == null || v.StockQty > 0)) ||
+                    db.FarbicTypeProducts.Any(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0));
+
             var total = products.Count();
             page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / 18d)));
             IOrderedQueryable<Satino.Models.Product> ordered = sort switch
             {
-                "price_asc" => products.OrderBy(p => db.FarbicTypeProducts
-                    .Where(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
-                    .Select(v => (long?)v.FarbicTypes.PriceMain).Min() ?? long.MaxValue)
-                    .ThenByDescending(p => p.Id),
-                "price_desc" => products.OrderByDescending(p => db.FarbicTypeProducts
-                    .Where(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
-                    .Select(v => (long?)v.FarbicTypes.PriceMain).Min() ?? -1L)
-                    .ThenByDescending(p => p.Id),
+                "popular" => products.OrderByDescending(p => p.Seen).ThenByDescending(p => p.Id),
+                "price_asc" => products.OrderBy(p =>
+                    db.ProductVariants.Where(v => v.ProductId == p.Id && v.IsActive && v.Price > 0)
+                        .Select(v => (long?)(v.DiscountPrice ?? v.Price)).Min()
+                    ?? db.FarbicTypeProducts.Where(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
+                        .Select(v => (long?)v.FarbicTypes.PriceMain).Min()
+                    ?? long.MaxValue).ThenByDescending(p => p.Id),
+                "price_desc" => products.OrderByDescending(p =>
+                    db.ProductVariants.Where(v => v.ProductId == p.Id && v.IsActive && v.Price > 0)
+                        .Select(v => (long?)(v.DiscountPrice ?? v.Price)).Min()
+                    ?? db.FarbicTypeProducts.Where(v => v.ProductId == p.Id && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
+                        .Select(v => (long?)v.FarbicTypes.PriceMain).Min()
+                    ?? -1L).ThenByDescending(p => p.Id),
                 _ => products.OrderByDescending(p => p.CreateDateEnglish).ThenByDescending(p => p.Id)
             };
             var items = ordered.Skip((page - 1) * 18).Take(18).ToList();
             var ids = items.Select(p => p.Id).ToList();
-            ViewBag.Prices = db.FarbicTypeProducts.AsNoTracking().Where(v => ids.Contains(v.ProductId) && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
+
+            var legacyPrices = db.FarbicTypeProducts.AsNoTracking().Where(v => ids.Contains(v.ProductId) && v.FarbicTypes.IsShow && v.FarbicTypes.PriceMain > 0)
                 .GroupBy(v => v.ProductId).Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
                 .ToDictionary(v => v.Id, v => v.Price);
+            var variantPrices = db.ProductVariants.AsNoTracking().Where(v => ids.Contains(v.ProductId) && v.IsActive && v.Price > 0)
+                .GroupBy(v => v.ProductId).Select(g => new { Id = g.Key, Price = g.Min(v => v.DiscountPrice.HasValue && v.DiscountPrice > 0 && v.DiscountPrice < v.Price ? v.DiscountPrice.Value : v.Price) })
+                .ToDictionary(v => v.Id, v => v.Price);
+            foreach (var kv in variantPrices) legacyPrices[kv.Key] = kv.Value;
+
+            ViewBag.Prices = legacyPrices;
             ViewBag.ProductColors = ids.Count == 0
                 ? new Dictionary<int, List<string>>()
                 : db.ColorsProducts.AsNoTracking().Where(c => ids.Contains(c.ProductId))
                     .Select(c => new { c.ProductId, Name = c.color.color }).ToList()
                     .GroupBy(c => c.ProductId)
                     .ToDictionary(g => g.Key, g => g.Select(x => x.Name).Distinct().Take(4).ToList());
+            ViewBag.WishlistIds = User.Identity.IsAuthenticated
+                ? db.WishlistItems.AsNoTracking().Where(w => w.UserMobile == User.Identity.Name).Select(w => w.ProductId).ToHashSet()
+                : new HashSet<int>();
+            ViewBag.Collections = db.Products.AsNoTracking().Where(p => p.IsShow && !string.IsNullOrEmpty(p.CollectionName))
+                .Select(p => p.CollectionName).Distinct().OrderBy(x => x).ToList();
+            ViewBag.JensOptions = new[] { "70×190 نخی", "100×100 ابریشم", "135×135 نخی", "70×70 نخی", "90×90 نخی", "70×70 ابریشم" };
             ViewBag.Groups = db.groupProducts.AsNoTracking().OrderBy(g => g.Id).ToList();
             ViewBag.Colors = new SelectList(db.Colors.OrderBy(c => c.color), "Id", "color", colorId);
             ViewBag.Occasions = new SelectList(db.Monasebats.OrderBy(m => m.MonasebatTitle), "Id", "MonasebatTitle", occasion);
@@ -99,6 +272,11 @@ namespace Satino.Controllers
             ViewBag.Occasion = occasion;
             ViewBag.Sort = sort;
             ViewBag.Available = available;
+            ViewBag.Collection = collection;
+            ViewBag.MinPrice = minPrice;
+            ViewBag.MaxPrice = maxPrice;
+            ViewBag.OnSale = onSale;
+            ViewBag.Jens = jens;
             ViewBag.Total = total;
             ViewBag.Page = page;
             return View(items);
@@ -429,15 +607,74 @@ namespace Satino.Controllers
         }
       
         [HttpPost]
-        public ActionResult AddShopCart(int id, int proid, int FarbictypeId, int countproduct, int selectedColor = 0)
+        public ActionResult AddShopCart(int id, int proid, int FarbictypeId, int countproduct, int selectedColor = 0, int? variantId = null)
         {
+            if (countproduct <= 0) return RedirectToAction(nameof(DetailProduct), new { id });
+            var cart = Session["shopcart"] as List<ShopCartItem> ?? new List<ShopCartItem>();
+
+            // Variant path: strictly validate ProductVariant ownership, active state, stock & server-side EffectivePrice
+            if (variantId.HasValue && variantId.Value > 0)
+            {
+                var pv = db.ProductVariants.Include(v => v.Product).Include(v => v.Color)
+                    .FirstOrDefault(v => v.Id == variantId.Value && v.ProductId == id && v.IsActive && v.Product.IsShow);
+                if (pv == null)
+                    return BadRequest("تنوع انتخاب‌شده معتبر نیست یا به این محصول تعلق ندارد.");
+                if (!pv.InStock)
+                    return BadRequest("تنوع انتخاب‌شده در حال حاضر ناموجود است.");
+
+                var varLine = cart.FirstOrDefault(i => i.ProductID == id && i.VariantId == pv.Id);
+                long newQty = (long)(varLine?.Count ?? 0) + countproduct;
+                if (newQty > int.MaxValue || (pv.StockQty.HasValue && newQty > pv.StockQty.Value))
+                    return BadRequest("تعداد درخواستی بیش از موجودی این تنوع است.");
+
+                int unitPrice = (int)pv.EffectivePrice;
+                if ((long)cart.Sum(i => (long)i.Count * i.Farbictypeprice) + (long)countproduct * unitPrice > int.MaxValue)
+                    return BadRequest();
+
+                var summaryParts = new[]
+                {
+                    pv.ProductType,
+                    !string.IsNullOrWhiteSpace(pv.CompositeLabel) ? pv.CompositeLabel : string.Join(" ", new[] { pv.SizeLabel, pv.FabricName }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                    pv.Color?.color
+                }.Where(x => !string.IsNullOrWhiteSpace(x));
+                var summary = string.Join(" · ", summaryParts);
+
+                if (varLine == null)
+                {
+                    varLine = new ShopCartItem
+                    {
+                        ProductID = id,
+                        GroupId = pv.Product.GroupId,
+                        CodeKala = pv.Product.CodeKala,
+                        Imgpath = !string.IsNullOrWhiteSpace(pv.ImagePath) ? pv.ImagePath : pv.Product.ImgMain,
+                        FarbictypeId = pv.FarbicTypeId ?? 0,
+                        FarbicTypeProductId = pv.Id, // distinct line key when VariantId is set
+                        colorId = pv.ColorId ?? selectedColor,
+                        VariantId = pv.Id,
+                        VariantSummary = summary,
+                        Farbictypeprice = unitPrice
+                    };
+                    cart.Add(varLine);
+                }
+                else
+                {
+                    varLine.Farbictypeprice = unitPrice;
+                    varLine.VariantSummary = summary;
+                }
+
+                varLine.Count += countproduct;
+                Session["shopcart"] = cart;
+                UpdateShopCart();
+                return RedirectToAction(nameof(DetailProduct), new { id });
+            }
+
+            // Legacy path (unchanged for products without ProductVariants)
             var variant = db.FarbicTypeProducts.Include(v => v.Products).Include(v => v.FarbicTypes)
                 .FirstOrDefault(v => v.ProductId == id && v.FarbicTypeId == FarbictypeId && v.Products.IsShow && v.FarbicTypes.IsShow);
-            if (variant == null || countproduct <= 0) return RedirectToAction(nameof(DetailProduct), new { id });
+            if (variant == null) return RedirectToAction(nameof(DetailProduct), new { id });
             if (selectedColor != 0 && !db.ColorsProducts.Any(c => c.ProductId == id && c.ColorId == selectedColor))
                 return BadRequest();
-            var cart = Session["shopcart"] as List<ShopCartItem> ?? new List<ShopCartItem>();
-            var line = cart.FirstOrDefault(i => i.FarbicTypeProductId == variant.Id && i.colorId == selectedColor);
+            var line = cart.FirstOrDefault(i => !i.VariantId.HasValue && i.FarbicTypeProductId == variant.Id && i.colorId == selectedColor);
             if (line == null)
             {
                 line = new ShopCartItem { ProductID = id, GroupId = variant.Products.GroupId, CodeKala = variant.Products.CodeKala,
@@ -453,23 +690,25 @@ namespace Satino.Controllers
             return RedirectToAction(nameof(DetailProduct), new { id });
         }
 
-        private void RemoveCartLine(int id, int? colorId)
+        private void RemoveCartLine(int id, int? colorId, int? variantId = null)
         {
             var cart = Session["shopcart"] as List<ShopCartItem>;
-            var line = cart?.FirstOrDefault(i => i.FarbicTypeProductId == id && (colorId == null || i.colorId == colorId));
+            var line = variantId.HasValue && variantId.Value > 0
+                ? cart?.FirstOrDefault(i => i.VariantId == variantId.Value)
+                : cart?.FirstOrDefault(i => !i.VariantId.HasValue && i.FarbicTypeProductId == id && (colorId == null || i.colorId == colorId));
             if (line != null) cart.Remove(line);
             UpdateShopCart();
         }
 
-        public ActionResult DeleteFromShopCart(int id, int? colorId)
+        public ActionResult DeleteFromShopCart(int id, int? colorId, int? variantId = null)
         {
-            RemoveCartLine(id, colorId);
+            RemoveCartLine(id, colorId, variantId);
             return RedirectToAction(nameof(ShopCart));
         }
 
-        public ActionResult DeleteFromMenuShopCart(int id, int? colorId)
+        public ActionResult DeleteFromMenuShopCart(int id, int? colorId, int? variantId = null)
         {
-            RemoveCartLine(id, colorId);
+            RemoveCartLine(id, colorId, variantId);
             return RedirectToAction("Index", "Home");
         }
 
@@ -560,12 +799,37 @@ namespace Satino.Controllers
             }
             var offer = db.OfferPrices.OrderByDescending(o => o.Createdate).FirstOrDefault();
             int regularUnits = offer?.AsNumber > 0 ? offer.AsNumber - 1 : int.MaxValue;
-            var ids = cart.Select(i => i.FarbictypeId).Distinct().ToList();
-            var prices = db.FarbicTypes.Where(f => ids.Contains(f.Id)).ToDictionary(f => f.Id, f => (int)f.PriceMain);
-            cart.RemoveAll(i => !prices.ContainsKey(i.FarbictypeId));
+
+            var legacyIds = cart.Where(i => !i.VariantId.HasValue).Select(i => i.FarbictypeId).Distinct().ToList();
+            var legacyPrices = legacyIds.Count > 0
+                ? db.FarbicTypes.Where(f => legacyIds.Contains(f.Id)).ToDictionary(f => f.Id, f => (int)f.PriceMain)
+                : new Dictionary<int, int>();
+
+            var variantIds = cart.Where(i => i.VariantId.HasValue).Select(i => i.VariantId.Value).Distinct().ToList();
+            var variants = variantIds.Count > 0
+                ? db.ProductVariants.AsNoTracking().Include(v => v.Color)
+                    .Where(v => variantIds.Contains(v.Id) && v.IsActive && v.InStock)
+                    .ToDictionary(v => v.Id)
+                : new Dictionary<int, ProductVariant>();
+
+            cart.RemoveAll(i =>
+                i.VariantId.HasValue
+                    ? (!variants.TryGetValue(i.VariantId.Value, out var pv) || pv.ProductId != i.ProductID || (pv.StockQty.HasValue && pv.StockQty.Value <= 0))
+                    : !legacyPrices.ContainsKey(i.FarbictypeId));
+
             foreach (var line in cart)
             {
-                int price = prices[line.FarbictypeId];
+                int price;
+                if (line.VariantId.HasValue && variants.TryGetValue(line.VariantId.Value, out var pv))
+                {
+                    if (pv.StockQty.HasValue && line.Count > pv.StockQty.Value)
+                        line.Count = pv.StockQty.Value;
+                    price = (int)pv.EffectivePrice;
+                }
+                else
+                {
+                    price = legacyPrices[line.FarbictypeId];
+                }
                 int regular = Math.Min(regularUnits, line.Count);
                 regularUnits -= regular;
                 line.Farbictypeprice = price;

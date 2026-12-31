@@ -20,6 +20,8 @@ namespace Satino.ViewModels
         public int Farbictypeprice { get; set; }
         public int sumproduct { get; set; }
         public int colorId { get; set; }
+        public int? VariantId { get; set; }
+        public string VariantSummary { get; set; }
 
     }
 }

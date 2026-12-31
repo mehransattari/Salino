@@ -67,6 +67,19 @@ namespace Satino.Models
         public virtual Color Color { get; set; }
         //_________________________________________________________________________________
         public DateTime CreateDateEnglish { get; set; }
+        [Display(Name = "توضیح کوتاه")]
+        [MaxLength(500)]
+        public string ShortDescription { get; set; }
+
+        [Display(Name = "کالکشن")]
+        [MaxLength(120)]
+        public string CollectionName { get; set; }
+
+        [MaxLength(400)]
+        public string SourceUrl { get; set; }
+
+        public virtual ICollection<ProductVariant> Variants { get; set; }
+
         [ForeignKey("GroupId")]
         public virtual GroupProduct GroupProduct { get; set; }
         //_________________________________________________________________________________ 

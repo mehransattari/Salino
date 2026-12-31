@@ -43,6 +43,8 @@ namespace Satino.DataLayer
         public DbSet<Monasebat> Monasebats { get; set; }
         public DbSet<Color> Colors { get; set; }
         public DbSet<Gallery> Galleries { get; set; }
+        public DbSet<ProductVariant> ProductVariants { get; set; }
+        public DbSet<WishlistItem> WishlistItems { get; set; }
         #endregion
 
         #region Factors
@@ -93,6 +95,8 @@ namespace Satino.DataLayer
             modelBuilder.Entity<Monasebat>().ToTable("Monasebats");
             modelBuilder.Entity<Color>().ToTable("Colors");
             modelBuilder.Entity<Gallery>().ToTable("Galleries");
+            modelBuilder.Entity<ProductVariant>().ToTable("ProductVariants");
+            modelBuilder.Entity<WishlistItem>().ToTable("WishlistItems");
             modelBuilder.Entity<TypeSendPost>().ToTable("TypeSendPosts");
             modelBuilder.Entity<FactorMain>().ToTable("FactorMains");
             modelBuilder.Entity<FactorDetail>().ToTable("FactorDetails");

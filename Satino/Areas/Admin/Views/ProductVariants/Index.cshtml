@@ -1,0 +1,266 @@
+@model List<Satino.Models.ProductVariant>
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "مدیریت تنوع‌های محصول";
+    var product = ViewBag.Product as Satino.Models.Product;
+    int selectedId = ViewBag.SelectedProductId != null ? (int)ViewBag.SelectedProductId : 0;
+    var colors = ViewBag.Colors as List<Satino.Models.Color> ?? new List<Satino.Models.Color>();
+    var fabrics = ViewBag.Fabrics as List<Satino.Models.FarbicType> ?? new List<Satino.Models.FarbicType>();
+}
+
+<style>
+    .vm-wrap { direction: rtl; font-family: IRANSans, Tahoma, sans-serif; }
+    .vm-card { background: var(--admin-surface, #fff); border: 1px solid var(--admin-border, #f0dce3); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .vm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .vm-head h1 { font-size: 20px; font-weight: 800; margin: 0; }
+    .vm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .vm-field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+    .vm-field input, .vm-field select { width: 100%; border-radius: 10px; border: 1px solid #e2cdd5; padding: 8px 10px; font-family: inherit; }
+    .vm-btn { border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
+    .vm-btn-primary { background: #d45d79; color: #fff; }
+    .vm-btn-soft { background: #fcebef; color: #a53c56; }
+    .vm-btn-danger { background: #fdecec; color: #b02a37; }
+    .vm-status { margin-top: 10px; font-size: 13px; font-weight: 700; }
+    .vm-status.is-ok { color: #198754; }
+    .vm-status.is-err { color: #dc3545; }
+    .vm-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .vm-badge-on { background: #e8f7ef; color: #146c43; }
+    .vm-badge-off { background: #fdecec; color: #b02a37; }
+    .vm-sale { color: #d45d79; font-weight: 800; }
+    .vm-strike { text-decoration: line-through; opacity: .6; font-size: 12px; }
+</style>
+
+<div class="vm-wrap">
+    <div class="vm-card">
+        <div class="vm-head">
+            <h1><i class="fa fa-sitemap" style="color:#d45d79"></i> مدیریت تنوع‌های معتبر محصول</h1>
+            <a class="vm-btn vm-btn-soft" href="/Admin/Products/Index">بازگشت به محصولات</a>
+        </div>
+
+        <form method="get" action="/Admin/ProductVariants/Index" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+            <div class="vm-field" style="flex:1;min-width:260px;">
+                <label for="productId">انتخاب محصول</label>
+                <select id="productId" name="productId" onchange="this.form.submit()">
+                    @foreach (var p in ViewBag.Products)
+                    {
+                        <option value="@p.Id" selected="@(p.Id == selectedId)">#@p.Id — @p.Name (کد: @p.CodeKala)</option>
+                    }
+                </select>
+            </div>
+            <div class="vm-field" style="min-width:200px;">
+                <label for="q">جستجوی سریع</label>
+                <input id="q" name="q" value="@ViewBag.Query" placeholder="نام یا کد محصول..." />
+            </div>
+            <button type="submit" class="vm-btn vm-btn-primary">نمایش</button>
+        </form>
+    </div>
+
+    @if (product != null)
+    {
+        <div class="vm-card">
+            <h2 style="font-size:16px;font-weight:800;margin:0 0 12px;">
+                افزودن / ویرایش تنوع برای: <span style="color:#d45d79">@product.Name</span> (کد @product.CodeKala)
+            </h2>
+            <p style="font-size:12.5px;color:#7d6771;margin:0 0 12px;">
+                اگر متن مرکب مثل <strong>«سایز 135×135 نخی»</strong> یا <strong>«سایز 190*70 نخی»</strong> را وارد کنید، جنس و ابعاد با واحد سانتی‌متر به‌طور خودکار تفکیک و متن اصلی نیز حفظ می‌شود.
+            </p>
+            <input type="hidden" id="v-id" value="0" />
+            <input type="hidden" id="v-product-id" value="@product.Id" />
+            <div class="vm-grid">
+                <div class="vm-field"><label>شناسه (SKU)</label><input id="v-sku" placeholder="مثلاً 8206-SH-190" /></div>
+                <div class="vm-field"><label>نوع (شال / روسری / ...)</label><input id="v-type" list="v-types-list" placeholder="مثلاً روسری یا شال" /><datalist id="v-types-list"><option value="روسری"></option><option value="شال"></option><option value="مینی اسکارف"></option><option value="کوسن"></option></datalist></div>
+                <div class="vm-field"><label>متن مرکب جنس + سایز</label><input id="v-composite" placeholder="مثلاً سایز 135*135 نخی" /></div>
+                <div class="vm-field"><label>جنس مستقل</label><input id="v-fabric" placeholder="مثلاً نخی / ابریشم" /></div>
+                <div class="vm-field"><label>سایز (با واحد)</label><input id="v-size" placeholder="مثلاً 135×135" /></div>
+                <div class="vm-field"><label>واحد</label><input id="v-unit" value="سانتی‌متر" /></div>
+                <div class="vm-field">
+                    <label>پارچه سیستم (اختیاری)</label>
+                    <select id="v-fabric-id">
+                        <option value="">—</option>
+                        @foreach (var f in fabrics) { <option value="@f.Id">@f.tiltle (@f.PriceMain.ToString("N0") ت)</option> }
+                    </select>
+                </div>
+                <div class="vm-field">
+                    <label>رنگ (اختیاری)</label>
+                    <select id="v-color-id">
+                        <option value="">— بدون رنگ مشخص —</option>
+                        @foreach (var c in colors) { <option value="@c.Id">@c.color</option> }
+                    </select>
+                </div>
+                <div class="vm-field"><label>قیمت عادی (تومان) *</label><input id="v-price" type="number" min="0" value="0" /></div>
+                <div class="vm-field"><label>قیمت تخفیف (اختیاری)</label><input id="v-discount" type="number" min="0" placeholder="کمتر از قیمت عادی" /></div>
+                <div class="vm-field"><label>تعداد موجودی (خالی = نامحدود)</label><input id="v-qty" type="number" min="0" placeholder="مثلاً 5" /></div>
+                <div class="vm-field"><label>نام تصویر در imgpro</label><input id="v-img" placeholder="مثال: Product-8206.jpg" /></div>
+                <div class="vm-field"><label>ترتیب نمایش</label><input id="v-sort" type="number" value="0" /></div>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:14px;">
+                <label style="font-weight:700;"><input type="checkbox" id="v-instock" checked /> موجود در انبار</label>
+                <label style="font-weight:700;"><input type="checkbox" id="v-active" checked /> فعال</label>
+                <button type="button" class="vm-btn vm-btn-primary" id="v-save-btn">ذخیره تنوع</button>
+                <button type="button" class="vm-btn vm-btn-soft" id="v-reset-btn">پاک کردن فرم</button>
+            </div>
+            <div id="v-status" class="vm-status" role="status"></div>
+        </div>
+
+        <div class="vm-card">
+            <h2 style="font-size:16px;font-weight:800;margin:0 0 12px;">تنوع‌های ثبت‌شده (@Model.Count)</h2>
+            <div class="table-responsive">
+                <table class="table table-hover" id="vm-table">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>نوع</th>
+                            <th>متن اصلی جنس+سایز</th>
+                            <th>جنس / سایز</th>
+                            <th>رنگ</th>
+                            <th>قیمت (تومان)</th>
+                            <th>موجودی</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Count == 0)
+                        {
+                            <tr><td colspan="9" class="text-center text-muted">هنوز تنوع مستقلی ثبت نشده است (محصول از ساختار پارچه قدیمی استفاده می‌کند).</td></tr>
+                        }
+                        @foreach (var v in Model)
+                        {
+                            <tr>
+                                <td><bdi>@(v.Sku ?? "—")</bdi></td>
+                                <td>@(v.ProductType ?? "—")</td>
+                                <td>@(v.CompositeLabel ?? "—")</td>
+                                <td>@v.FabricName @(!string.IsNullOrEmpty(v.SizeLabel) ? $"· {v.SizeLabel} {v.SizeUnit}" : "")</td>
+                                <td>@(v.Color?.color ?? "—")</td>
+                                <td>
+                                    @if (v.HasDiscount)
+                                    {
+                                        <span class="vm-strike">@v.Price.ToString("N0")</span>
+                                        <span class="vm-sale">@v.DiscountPrice.Value.ToString("N0")</span>
+                                    }
+                                    else
+                                    {
+                                        <strong>@v.Price.ToString("N0")</strong>
+                                    }
+                                </td>
+                                <td>@(v.InStock ? (v.StockQty.HasValue ? $"{v.StockQty} عدد" : "موجود") : "ناموجود")</td>
+                                <td>
+                                    <span class="vm-badge @(v.IsActive ? "vm-badge-on" : "vm-badge-off")">@(v.IsActive ? "فعال" : "غیرفعال")</span>
+                                </td>
+                                <td style="white-space:nowrap;">
+                                    <button type="button" class="vm-btn vm-btn-soft" style="padding:4px 10px;"
+                                            data-edit='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new {
+                                                id = v.Id, sku = v.Sku, productType = v.ProductType,
+                                                farbicTypeId = v.FarbicTypeId, fabricName = v.FabricName,
+                                                compositeLabel = v.CompositeLabel, sizeLabel = v.SizeLabel,
+                                                sizeUnit = v.SizeUnit, colorId = v.ColorId,
+                                                price = v.Price, discountPrice = v.DiscountPrice,
+                                                stockQty = v.StockQty, inStock = v.InStock,
+                                                imagePath = v.ImagePath, sortOrder = v.SortOrder, isActive = v.IsActive
+                                            }))'>ویرایش</button>
+                                    <button type="button" class="vm-btn vm-btn-danger" style="padding:4px 10px;" data-del="@v.Id">حذف</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+(function () {
+    const status = document.getElementById("v-status");
+    const $ = id => document.getElementById(id);
+
+    function setMsg(msg, ok) {
+        if (!status) return;
+        status.textContent = msg;
+        status.className = "vm-status " + (ok ? "is-ok" : "is-err");
+    }
+
+    function resetForm() {
+        $("v-id").value = "0";
+        ["v-sku", "v-type", "v-composite", "v-fabric", "v-size", "v-discount", "v-qty", "v-img"].forEach(k => $(k).value = "");
+        $("v-unit").value = "سانتی‌متر";
+        $("v-price").value = "0";
+        $("v-sort").value = "0";
+        $("v-fabric-id").value = "";
+        $("v-color-id").value = "";
+        $("v-instock").checked = true;
+        $("v-active").checked = true;
+    }
+
+    $("v-reset-btn")?.addEventListener("click", () => { resetForm(); setMsg("", true); });
+
+    $("v-save-btn")?.addEventListener("click", async () => {
+        setMsg("در حال ذخیره...", true);
+        const payload = {
+            Id: Number($("v-id").value || 0),
+            ProductId: Number($("v-product-id").value),
+            Sku: $("v-sku").value,
+            ProductType: $("v-type").value,
+            CompositeLabel: $("v-composite").value,
+            FabricName: $("v-fabric").value,
+            SizeLabel: $("v-size").value,
+            SizeUnit: $("v-unit").value,
+            FarbicTypeId: $("v-fabric-id").value ? Number($("v-fabric-id").value) : null,
+            ColorId: $("v-color-id").value ? Number($("v-color-id").value) : null,
+            Price: Number($("v-price").value || 0),
+            DiscountPrice: $("v-discount").value ? Number($("v-discount").value) : null,
+            StockQty: $("v-qty").value ? Number($("v-qty").value) : null,
+            InStock: $("v-instock").checked,
+            ImagePath: $("v-img").value,
+            SortOrder: Number($("v-sort").value || 0),
+            IsActive: $("v-active").checked
+        };
+        try {
+            const r = await fetch("/Admin/ProductVariants/Save", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await r.json();
+            const ok = data.ok ?? data.Ok;
+            const msg = data.message ?? data.Message ?? (ok ? "ذخیره شد." : "خطا در ذخیره.");
+            setMsg(msg, !!ok);
+            if (ok) setTimeout(() => location.reload(), 550);
+        } catch {
+            setMsg("خطا در ارتباط با سرور. اطلاعات شما حفظ شده است.", false);
+        }
+    });
+
+    document.querySelectorAll("[data-edit]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const d = JSON.parse(btn.dataset.edit);
+            $("v-id").value = d.id;
+            $("v-sku").value = d.sku || "";
+            $("v-type").value = d.productType || "";
+            $("v-composite").value = d.compositeLabel || "";
+            $("v-fabric").value = d.fabricName || "";
+            $("v-size").value = d.sizeLabel || "";
+            $("v-unit").value = d.sizeUnit || "سانتی‌متر";
+            $("v-fabric-id").value = d.farbicTypeId || "";
+            $("v-color-id").value = d.colorId || "";
+            $("v-price").value = d.price || 0;
+            $("v-discount").value = d.discountPrice || "";
+            $("v-qty").value = d.stockQty ?? "";
+            $("v-img").value = d.imagePath || "";
+            $("v-sort").value = d.sortOrder || 0;
+            $("v-instock").checked = !!d.inStock;
+            $("v-active").checked = !!d.isActive;
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+    });
+
+    document.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            if (!confirm("این تنوع حذف شود؟")) return;
+            const r = await fetch("/Admin/ProductVariants/Delete?id=" + btn.dataset.del, { method: "POST" });
+            const d = await r.json();
+            if (d.ok ?? d.Ok) location.reload();
+        });
+    });
+})();
+</script>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -16,34 +16,53 @@ namespace Satino.Areas.Admin.Controllers
         private SatinoContext db = new SatinoContext();
 
    
-        public ActionResult Index(string search, int? page= 1)
+        [HttpPost]
+        public ActionResult QuickUpdate([FromBody] ProductQuickUpdateDto dto)
         {
+            if (dto == null || dto.Id <= 0)
+                return BadRequest(new { ok = false, message = "شناسه محصول نامعتبر است." });
 
-            if (!string.IsNullOrEmpty(search))
-            {
-                Session["pagecurrent"] = page;
-                if (page==1)   ViewBag.counter = 1;
-                else          ViewBag.counter = ((page-1) * 14)+1;
+            var product = db.Products.Find(dto.Id);
+            if (product == null)
+                return NotFound(new { ok = false, message = "محصول یافت نشد." });
 
-                var products = db.Products.Where(x => x.Name.Contains(search) || x.GroupProduct.GroupTitle.Contains(search) || x.CreateDate.Contains(search) || x.CreateTime.Contains(search) || x.Color.color.Contains(search) || x.CodeKala.Contains(search)).Include(p => p.GroupProduct).OrderByDescending(x => x.CreateDateEnglish).ToList();
-                return View(products.ToPagedList((int)page, 14));
-            
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                return BadRequest(new { ok = false, message = "نام محصول نمی‌تواند خالی باشد." });
 
-            }
-            
-            else
-            {
-                var page1 = page == 0 ? 1 : page;
-                Session["pagecurrent"] = page1;
-                if (page == 1) ViewBag.counter = 1;
-                else ViewBag.counter = ((page1 - 1) * 14) + 1;
-                var products = db.Products.Include(p => p.GroupProduct).OrderByDescending(x=>x.CreateDateEnglish).ToList();
+            product.Name = dto.Name.Trim();
+            if (dto.CodeKala != null) product.CodeKala = dto.CodeKala.Trim();
+            if (dto.CollectionName != null) product.CollectionName = dto.CollectionName.Trim();
+            if (dto.IsShow.HasValue) product.IsShow = dto.IsShow.Value;
+            if (dto.GroupId.HasValue && dto.GroupId.Value > 0 && db.groupProducts.Any(g => g.Id == dto.GroupId.Value))
+                product.GroupId = dto.GroupId.Value;
 
-                return View(products.ToPagedList((int)page1, 14));
-            }
-
-
+            db.SaveChanges();
+            return Json(new { ok = true, message = "تغییرات ذخیره شد." });
         }
+
+        public class ProductQuickUpdateDto
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string CodeKala { get; set; }
+            public string CollectionName { get; set; }
+            public bool? IsShow { get; set; }
+            public int? GroupId { get; set; }
+        }
+
+        public ActionResult Index(string search, int page = 1, int? groupId = null, bool? visible = null)
+        {
+            var rows = db.Products.Include(x => x.GroupProduct).AsQueryable();
+            if (groupId.HasValue) rows = rows.Where(x => x.GroupId == groupId);
+            if (visible.HasValue) rows = rows.Where(x => x.IsShow == visible);
+            ViewBag.Groups = new SelectList(db.groupProducts.OrderBy(x => x.GroupTitle), "Id", "GroupTitle", groupId);
+            if (!string.IsNullOrWhiteSpace(search))
+                rows = rows.Where(x => x.Name.Contains(search) || x.CodeKala.Contains(search) || x.GroupProduct.GroupTitle.Contains(search) || x.Color.color.Contains(search) || x.CreateDate.Contains(search) || x.CreateTime.Contains(search));
+            var number = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(rows.Count() / 14d)));
+            ViewBag.counter = (number - 1) * 14 + 1;
+            return View(rows.OrderByDescending(x => x.CreateDateEnglish).ThenByDescending(x => x.Id).ToPagedList(number, 14));
+        }
+
         // GET: Admin/Products/Details/5
         public ActionResult Details(int? id)
         {

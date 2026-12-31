@@ -1,0 +1,125 @@
+[
+  {
+    "code": "8206",
+    "title": "محصول کد 8206",
+    "group": "روسری",
+    "collection": "کالکشن جدید",
+    "sourceUrl": "https://salinotbz.ir/product/%d8%b4%d8%a7%d9%84-%da%a9%d8%af-8206/",
+    "description": "فایل شال را در قسمت گالری مشاهده می‌کنید. فایل شال صرفاً جهت مشاهده طرح کلی می‌باشد. رنگ واقعی محصول دقیقاً مطابق با شالی هست که با مانکن عکاسی شده است.",
+    "inStock": true,
+    "images": [
+      "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5278.jpeg",
+      "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5277-scaled.jpeg",
+      "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5281.jpeg"
+    ],
+    "warning": "در نمای عمومی مبدأ اسلاید سوم گالری اصلی بدون src بود اما بندانگشتی سوم به IMG_5281.jpeg اشاره داشت.",
+    "variants": [
+      { "productType": "روسری", "compositeLabel": "سایز 135*135 نخی", "price": 799000, "inStock": true, "sku": "" },
+      { "productType": "شال", "compositeLabel": "سایز 190*70 نخی", "price": 799000, "inStock": true, "sku": "" }
+    ]
+  },
+  {
+    "code": "2342",
+    "title": "محصول کد 2342",
+    "group": "روسری",
+    "collection": "کالکشن مشکی سالینو",
+    "sourceUrl": "https://salinotbz.ir/product/%d9%85%d8%ad%d8%b5%d9%88%d9%84-%da%a9%d8%af-2342/",
+    "description": "",
+    "inStock": true,
+    "images": [
+      "https://salinotbz.ir/wp-content/uploads/2021/12/2342-2.jpg",
+      "https://salinotbz.ir/wp-content/uploads/2021/12/2342-1.jpg"
+    ],
+    "warning": "در صفحه اصلی مبدأ قیمت مخفی بود ولی در صفحه جزئیات بازه 349,000 تا 799,000 تومان مشاهده شد.",
+    "variants": [
+      { "productType": "روسری", "compositeLabel": "سایز 100*100 ابریشم", "price": 459000, "inStock": false, "sku": "" },
+      { "productType": "روسری", "compositeLabel": "سایز 100*100 کشمیر چهارفصل", "price": 349000, "inStock": true, "sku": "" },
+      { "productType": "روسری", "compositeLabel": "سایز 70*70 ابریشم", "price": 349000, "inStock": true, "sku": "" },
+      { "productType": "شال", "compositeLabel": "موهر", "price": 799000, "inStock": true, "sku": "" },
+      { "productType": "روسری", "compositeLabel": "سایز 135*135 نخی", "price": 799000, "inStock": true, "sku": "" },
+      { "productType": "روسری", "compositeLabel": "سایز 70*70 نخی", "price": 349000, "inStock": true, "sku": "" },
+      { "productType": "روسری", "compositeLabel": "سایز 90*90 نخی", "price": 349000, "inStock": false, "sku": "" },
+      { "productType": "شال", "compositeLabel": "سایز 190*70 نخی", "price": 799000, "inStock": true, "sku": "" }
+    ]
+  },
+  {
+    "code": "8221",
+    "title": "شال کد 8221",
+    "group": "شال",
+    "collection": "کالکشن جدید",
+    "sourceUrl": "https://salinotbz.ir/product/%d8%b4%d8%a7%d9%84-%da%a9%d8%af-8221/",
+    "description": "",
+    "inStock": true,
+    "images": [
+      "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5201.jpeg",
+      "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5202.jpeg"
+    ],
+    "warning": "محصول ساده بدون توضیحات و بدون SKU عمومی.",
+    "variants": [
+      { "productType": "شال", "compositeLabel": "", "price": 799000, "inStock": true, "sku": "" }
+    ]
+  },
+  {
+    "code": "4036",
+    "title": "محصول کد 4036",
+    "group": "روسری",
+    "collection": "",
+    "sourceUrl": "https://salinotbz.ir/product/%d9%85%d8%ad%d8%b5%d9%88%d9%84-%da%a9%d8%af-4036/",
+    "description": "",
+    "inStock": false,
+    "images": [
+      "https://salinotbz.ir/wp-content/uploads/2021/11/015.jpg",
+      "https://salinotbz.ir/wp-content/uploads/2021/11/016.jpg"
+    ],
+    "warning": "محصول در مبدأ ناموجود است و قیمت نمایش داده نمی‌شود؛ مقدار قیمت جعل نشده است.",
+    "variants": []
+  },
+  {
+    "code": "115",
+    "title": "شال تک رنگ سفید کد 115",
+    "group": "شال",
+    "collection": "شال تک رنگ",
+    "sourceUrl": "https://salinotbz.ir/product/%d8%b4%d8%a7%d9%84-%d8%aa%da%a9-%d8%b1%d9%86%da%af-%d8%b3%d9%81%db%8c%d8%af-%da%a9%d8%af-115/",
+    "description": "",
+    "inStock": true,
+    "images": [
+      "https://salinotbz.ir/wp-content/uploads/2023/05/IMG_2439.jpeg"
+    ],
+    "warning": "در مبدأ رنگ داخل عنوان آمده و انتخابگر رنگ مستقل نداشت.",
+    "variants": [
+      { "productType": "شال", "compositeLabel": "", "price": 349000, "inStock": true, "stockQty": 2, "sku": "" }
+    ]
+  },
+  {
+    "code": "102",
+    "title": "ساده ساده سرمه ای کد 102",
+    "group": "شال",
+    "collection": "شال تک رنگ",
+    "sourceUrl": "https://salinotbz.ir/product/%d8%b3%d8%a7%d8%af%d9%87-%d8%b3%d8%a7%d8%af%d9%87-%d8%b3%d8%b1%d9%85%d9%87-%d8%a7%db%8c-%da%a9%d8%af-102/",
+    "description": "",
+    "inStock": false,
+    "images": [
+      "https://salinotbz.ir/wp-content/uploads/2023/08/IMG_1779.jpeg"
+    ],
+    "warning": "تنها در سطح کارت کاتالوگ بررسی شد.",
+    "variants": [
+      { "productType": "شال", "compositeLabel": "", "price": 349000, "inStock": false, "sku": "" }
+    ]
+  },
+  {
+    "code": "8225",
+    "title": "شال کد 8225",
+    "group": "شال",
+    "collection": "کالکشن جدید",
+    "sourceUrl": "https://salinotbz.ir/product/%d8%b4%d8%a7%d9%84-%da%a9%d8%af-8225/",
+    "description": "",
+    "inStock": true,
+    "images": [
+      "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5254.jpeg"
+    ],
+    "warning": "تنها در سطح کارت کاتالوگ بررسی شد.",
+    "variants": [
+      { "productType": "شال", "compositeLabel": "", "price": 799000, "inStock": true, "sku": "" }
+    ]
+  }
+]

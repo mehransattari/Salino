@@ -20,6 +20,9 @@ namespace Satino.Models
         public string ImgPath { get; set; }
         //____________________________________________________________________      
 
+        [Display(Name = "ترتیب نمایش")]
+        public int SortOrder { get; set; }
+
         [ForeignKey("ProductId")]
         public virtual Product Product { get; set; }
     }

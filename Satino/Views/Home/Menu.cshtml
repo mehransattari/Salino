@@ -11,9 +11,10 @@
 <div class="store-mast" dir="rtl">
     <div class="store-bar">
         <a class="store-brand" href="/" aria-label="صفحه اصلی ساتینو">@await Html.PartialAsync("_BrandLogo", logo)</a>
-        <form class="store-search" action="/Product/SearchByCodeKala" method="post" role="search">
-            <input type="search" name="search" aria-label="جستجو در ساتینو" placeholder="جستجو در ساتینو (نام، رنگ یا کد کالا)..." />
+        <form class="store-search" action="/Product/Search" method="post" role="search" autocomplete="off">
+            <input type="search" name="search" id="satino-live-search-input" aria-label="جستجو در ساتینو" placeholder="جستجو در ساتینو (نام، رنگ یا کد کالا)..." autocomplete="off" />
             <button aria-label="جستجو"><i class="fa fa-search"></i></button>
+            <div class="satino-search-results" id="satino-search-results" role="listbox" aria-label="نتایج جستجو" hidden></div>
         </form>
         <div class="store-tools">
             @if (Session["Copmare"] != null)

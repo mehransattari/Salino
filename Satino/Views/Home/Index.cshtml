@@ -4,6 +4,7 @@
 }
 <main class="store-home" dir="rtl">
     @await Html.PartialAsync("_ImageMains")
+    @await Html.PartialAsync("_ImageAdverOffer")
     <section class="store-trust" aria-label="مزیت‌های خرید از ساتینو">
         <div class="store-trust-item">
             <span class="store-trust-icon" aria-hidden="true"><i class="fa fa-gift"></i></span>
@@ -22,7 +23,6 @@
             <div class="store-trust-text"><strong>پرداخت امن آنلاین</strong><span>تسویه مطمئن از درگاه بانکی</span></div>
         </div>
     </section>
-    @await Html.PartialAsync("_ImageAdverOffer")
     @await Html.PartialAsync("_LastProducts")
     <section class="store-story" aria-label="درباره فروشگاه ساتینو">
         <h2>چرا ساتینو؟</h2>

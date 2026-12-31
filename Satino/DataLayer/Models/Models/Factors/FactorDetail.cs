@@ -36,6 +36,12 @@ namespace Satino.Models
         //_______________________________________________________________________
 
 
+        public int? VariantId { get; set; }
+
+        [Display(Name = "جزئیات تنوع")]
+        [MaxLength(250)]
+        public string VariantSummary { get; set; }
+
         [ForeignKey("FactorMainId")]
         public virtual FactorMain FactorMain { get; set; }
         //_______________________________________________________________________

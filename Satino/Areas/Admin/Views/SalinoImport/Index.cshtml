@@ -1,0 +1,78 @@
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "ورود تکرارپذیر داده‌های salinotbz.ir";
+    var preview = ViewBag.Preview as List<Satino.Areas.Admin.Controllers.SalinoImportController.ImportPreviewRow> ?? new();
+    var logs = TempData["ImportLogs"] as string;
+}
+
+<div style="direction:rtl;font-family:IRANSans,Tahoma,sans-serif;">
+    <div style="background:#fff;border:1px solid #f0dce3;border-radius:16px;padding:20px;margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+                <h1 style="margin:0 0 6px;font-size:20px;font-weight:800;"><i class="fa fa-download" style="color:#d45d79"></i> ورود امن و تکرارپذیر از salinotbz.ir</h1>
+                <p style="margin:0;color:#7d6771;font-size:13px;">منبع: <code>@ViewBag.SourceFile</code> — تشخیص خودکار موارد تکراری، بدون بازنویسی محصولات قدیمی و بدون جعل مقادیر نامعلوم.</p>
+            </div>
+            <form method="post" action="/Admin/SalinoImport/Apply">
+                @Html.AntiForgeryToken()
+                <button type="submit" style="border:0;border-radius:12px;background:#d45d79;color:#fff;padding:10px 20px;font-weight:700;cursor:pointer;">
+                    اجرای ورود (بدون تکرار)
+                </button>
+            </form>
+        </div>
+
+        @if (TempData["ImportSummary"] != null)
+        {
+            <div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#e8f7ef;color:#146c43;font-weight:700;">
+                @TempData["ImportSummary"]
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(logs))
+        {
+            <pre style="margin-top:10px;padding:12px;border-radius:12px;background:#f8f3f5;font-size:12px;direction:rtl;white-space:pre-wrap;">@logs</pre>
+        }
+    </div>
+
+    <div style="background:#fff;border:1px solid #f0dce3;border-radius:16px;padding:20px;">
+        <h2 style="margin:0 0 12px;font-size:16px;font-weight:800;">پیش‌نمایش رکوردهای عمومی استخراج‌شده (@preview.Count محصول)</h2>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>کد</th>
+                        <th>نام محصول</th>
+                        <th>گروه</th>
+                        <th>کالکشن</th>
+                        <th>تعداد تنوع</th>
+                        <th>تعداد تصویر</th>
+                        <th>وضعیت تشخیص تکراری</th>
+                        <th>یادداشت / هشدار</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in preview)
+                    {
+                        <tr>
+                            <td><bdi>@r.Code</bdi></td>
+                            <td>@r.Title</td>
+                            <td>@r.Group</td>
+                            <td>@(string.IsNullOrEmpty(r.Collection) ? "—" : r.Collection)</td>
+                            <td>@r.VariantCount</td>
+                            <td>@r.ImageCount</td>
+                            <td>
+                                @if (r.Exists)
+                                {
+                                    <span style="padding:3px 10px;border-radius:999px;background:#fff3cd;color:#856404;font-weight:700;font-size:12px;">تکراری (رد می‌شود)</span>
+                                }
+                                else
+                                {
+                                    <span style="padding:3px 10px;border-radius:999px;background:#e8f7ef;color:#146c43;font-weight:700;font-size:12px;">جدید (آماده درج)</span>
+                                }
+                            </td>
+                            <td style="font-size:12px;color:#7d6771;">@(r.Warning ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

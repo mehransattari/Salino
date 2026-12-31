@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -18,26 +18,34 @@ namespace Satino.Areas.Admin.Controllers
         public ActionResult Index(int? id)
         {
 
-            Session["ProId"] = id;
-            if (id != null)
-            {
-                Session["id"] = id;
-                var galleryProducts = db.Galleries.Where(x => x.ProductId == id);
-                return View(galleryProducts.ToList());
-
-            }
-            int idMe = Convert.ToInt32(Session["id"]);
-            return View(db.Galleries.Where(x => x.ProductId == idMe));
+            if (!id.HasValue) return RedirectToAction("Index", "Products");
+            var product = db.Products.Find(id);
+            if (product == null) return HttpNotFound();
+            ViewBag.Product = product;
+            return View(db.Galleries.Where(image => image.ProductId == id).OrderBy(image => image.SortOrder).ThenBy(image => image.Id).ToList());
         }
 
-     
+        [HttpPost]
+        public ActionResult Reorder([FromBody] int[] orderedIds)
+        {
+            if (orderedIds == null || orderedIds.Length == 0)
+                return BadRequest(new { ok = false, message = "لیست ترتیب خالی است." });
+
+            for (int i = 0; i < orderedIds.Length; i++)
+            {
+                var g = db.Galleries.Find(orderedIds[i]);
+                if (g != null) g.SortOrder = i + 1;
+            }
+            db.SaveChanges();
+            return Json(new { ok = true, message = "ترتیب گالری ذخیره شد." });
+        }
 
         // GET: Admin/Galleries/Create
-        public ActionResult Create()
+        public ActionResult Create(int? productId)
         {
-           
-            int id = Convert.ToInt32(Session["ProId"]);
-            ViewBag.ProductId = new SelectList(db.Products.Where(x => x.Id == id), "Id", "CodeKala");
+            var products = db.Products.AsQueryable();
+            if (productId.HasValue) products = products.Where(p => p.Id == productId);
+            ViewBag.ProductId = new SelectList(products.OrderBy(p => p.CodeKala), "Id", "CodeKala", productId);
             return View();
         }
 

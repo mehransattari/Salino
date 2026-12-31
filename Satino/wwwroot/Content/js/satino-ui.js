@@ -136,3 +136,102 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 })();
+
+/* Live Instant Search */
+(function () {
+    function formatToman(n) {
+        if (!n || n <= 0) return "";
+        return Number(n).toLocaleString("en-US") + " تومان";
+    }
+
+    function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+
+    function initLiveSearch() {
+        var input = document.getElementById("satino-live-search-input");
+        var box = document.getElementById("satino-search-results");
+        if (!input || !box) return;
+
+        var timer = null;
+        var controller = null;
+
+        function hide() {
+            box.hidden = true;
+            box.innerHTML = "";
+        }
+
+        function render(q, data) {
+            var items = data.items || data.Items || [];
+            var total = data.total ?? data.Total ?? items.length;
+            if (!items.length) {
+                box.innerHTML = '<div class="satino-search-state">محصولی برای «' + escapeHtml(q) + '» یافت نشد.</div>';
+                box.hidden = false;
+                return;
+            }
+            var html = items.map(function (it) {
+                var name = it.name ?? it.Name ?? "";
+                var code = it.code ?? it.Code ?? "";
+                var group = it.group ?? it.Group ?? "";
+                var img = it.img ?? it.Img ?? "";
+                var price = it.price ?? it.Price ?? 0;
+                var url = it.url ?? it.Url ?? ("/Product/DetailProduct/" + (it.id ?? it.Id));
+                var imgSrc = img ? "/Content/imgpro/" + encodeURIComponent(img) : "/Content/img/satni.svg";
+                var meta = [group, code ? "کد " + code : ""].filter(Boolean).join(" · ");
+                return '<a class="satino-search-item" href="' + escapeHtml(url) + '">' +
+                    '<img src="' + imgSrc + '" alt="' + escapeHtml(name) + '" onerror="this.src=\'/Content/img/satni.svg\'" />' +
+                    '<span class="satino-search-info">' +
+                        '<span class="satino-search-name">' + escapeHtml(name) + '</span>' +
+                        (meta ? '<span class="satino-search-meta">' + escapeHtml(meta) + '</span>' : '') +
+                    '</span>' +
+                    (price > 0 ? '<span class="satino-search-price">' + formatToman(price) + '</span>' : '') +
+                '</a>';
+            }).join("");
+            if (total > items.length) {
+                html += '<a class="satino-search-all" href="/Product/ListProducts?query=' + encodeURIComponent(q) + '">مشاهده همه نتایج (' + total + ' محصول)</a>';
+            }
+            box.innerHTML = html;
+            box.hidden = false;
+        }
+
+        input.addEventListener("input", function () {
+            var q = input.value.trim();
+            clearTimeout(timer);
+            if (controller) { controller.abort(); controller = null; }
+            if (q.length < 1) { hide(); return; }
+
+            box.innerHTML = '<div class="satino-search-state">در حال جستجو...</div>';
+            box.hidden = false;
+
+            timer = setTimeout(function () {
+                controller = new AbortController();
+                fetch("/Product/LiveSearch?q=" + encodeURIComponent(q), {
+                    headers: { "Accept": "application/json" },
+                    signal: controller.signal
+                })
+                .then(function (r) { return r.ok ? r.json() : { items: [], total: 0 }; })
+                .then(function (data) { render(q, data); })
+                .catch(function (err) {
+                    if (err && err.name === "AbortError") return;
+                    hide();
+                });
+            }, 220);
+        });
+
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") hide();
+        });
+
+        document.addEventListener("click", function (e) {
+            if (!input.contains(e.target) && !box.contains(e.target)) hide();
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initLiveSearch);
+    } else {
+        initLiveSearch();
+    }
+})();

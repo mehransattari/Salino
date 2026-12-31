@@ -14,14 +14,23 @@
     var gallery = db.Galleries.Where(g => g.ProductId == Model.Id && g.ImgPath != null && g.ImgPath != "")
         .OrderBy(g => g.Id).Select(g => g.ImgPath).ToList();
     var photos = new List<(string Full, string Mobile)>();
-    var main = new[] { Model.Imgdetail, Model.ImgMain, Model.ImgdetailMob, Model.ImgMainMob }.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+    var webRoot = Satino.Compat.WebImage.WebRootPath ?? "";
+    var proDir = System.IO.Path.Combine(webRoot, "Content", "imgpro");
+    var galDir = System.IO.Path.Combine(webRoot, "Content", "ImgGallery");
+    bool ExistsIn(string dir, string name) => !string.IsNullOrWhiteSpace(name) && !string.IsNullOrEmpty(webRoot) && System.IO.File.Exists(System.IO.Path.Combine(dir, name));
+
+    var candidates = new[] { Model.Imgdetail, Model.ImgMain, Model.ImgdetailMob, Model.ImgMainMob }
+        .Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+    var main = candidates.FirstOrDefault(s => ExistsIn(proDir, s)) ?? candidates.FirstOrDefault();
     if (main != null)
     {
-        var mobile = string.IsNullOrWhiteSpace(Model.ImgdetailMob) ? main : Model.ImgdetailMob;
+        var mobile = ExistsIn(proDir, Model.ImgdetailMob) ? Model.ImgdetailMob
+            : (ExistsIn(proDir, Model.ImgMainMob) ? Model.ImgMainMob : main);
         photos.Add((Url.Content("~/Content/imgpro/" + main), Url.Content("~/Content/imgpro/" + mobile)));
     }
     foreach (var file in gallery)
     {
+        if (!string.IsNullOrEmpty(webRoot) && !ExistsIn(galDir, file)) continue;
         var url = Url.Content("~/Content/ImgGallery/" + file);
         photos.Add((url, url));
     }
@@ -265,56 +274,163 @@
         </section>
     </div>
 
-    <!-- Pill Tab Bar for Description / Specs / Shipping -->
-    <section class="pdp-tabs-section" aria-label="جزئیات تکمیلی محصول">
-        <div class="pdp-pill-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected="true" data-pdp-tab="desc">درباره محصول</button>
-            <button type="button" role="tab" aria-selected="false" data-pdp-tab="specs">مشخصات و ویژگی‌ها</button>
-            <button type="button" role="tab" aria-selected="false" data-pdp-tab="ship">بسته‌بندی هدیه و ارسال</button>
+    <!-- Stacked Always-Visible Sections: 1) Trust & Shipping  2) Specs  3) Description -->
+    <section class="pdp-tabs-section" aria-label="بسته‌بندی هدیه و ارسال">
+        <div class="pdp-ship-grid">
+            <div><i class="fa fa-gift" aria-hidden="true"></i><strong>بسته‌بندی هدیه‌پسند</strong><span>مرتب، تمیز و مناسب هدیه‌دادن در مناسبت‌ها</span></div>
+            <div><i class="fa fa-truck" aria-hidden="true"></i><strong>ارسال مطمئن سراسری</strong><span>ارسال سریع به سراسر کشور</span></div>
+            <div><i class="fa fa-shield" aria-hidden="true"></i><strong>بررسی کیفیت</strong><span>کنترل پارچه و دوخت پیش از ارسال</span></div>
+            <div><i class="fa fa-lock" aria-hidden="true"></i><strong>پرداخت امن</strong><span>تسویه از طریق درگاه رسمی بانکی</span></div>
         </div>
-        <div class="pdp-tab-panel is-active" id="pdp-panel-desc" role="tabpanel">
-            @if (!string.IsNullOrWhiteSpace(Model.Description))
+    </section>
+
+    <section class="pdp-tabs-section" aria-label="مشخصات و ویژگی‌ها">
+        <h2 class="pdp-section-heading" style="margin:0 0 14px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;">
+            <i class="fa fa-list-ul" aria-hidden="true" style="color:var(--accent,#d45d79);"></i>
+            مشخصات و ویژگی‌ها
+        </h2>
+        <dl class="product-specs">
+            <div><dt>دسته‌بندی</dt><dd>@Model.GroupProduct?.GroupTitle</dd></div>
+            <div><dt>کد کالا</dt><dd><bdi>@Model.CodeKala</bdi></dd></div>
+            @if (fabrics.Count > 0)
             {
-                <div class="product-desc-text">@Html.Raw(Model.Description)</div>
+                <div><dt>انواع پارچه</dt><dd>@string.Join(" · ", fabrics.Select(f => f.tiltle))</dd></div>
             }
-            else
+            @if (colors.Count > 0)
             {
-                <p class="product-desc-empty">توضیحات تکمیلی این محصول به‌زودی اضافه می‌شود.</p>
+                <div><dt>رنگ‌بندی</dt><dd>@string.Join(" · ", colors.Select(c => c.Name))</dd></div>
             }
-            <p class="pdp-care-note"><i class="fa fa-info-circle" aria-hidden="true"></i> به‌دلیل تفاوت نور نمایشگرها، رنگ واقعی محصول ممکن است اندکی متفاوت دیده شود. شست‌وشوی ملایم با آب سرد توصیه می‌شود.</p>
-        </div>
-        <div class="pdp-tab-panel" id="pdp-panel-specs" role="tabpanel" hidden>
-            <dl class="product-specs">
-                <div><dt>دسته‌بندی</dt><dd>@Model.GroupProduct?.GroupTitle</dd></div>
-                <div><dt>کد کالا</dt><dd><bdi>@Model.CodeKala</bdi></dd></div>
-                @if (fabrics.Count > 0)
-                {
-                    <div><dt>انواع پارچه</dt><dd>@string.Join(" · ", fabrics.Select(f => f.tiltle))</dd></div>
-                }
-                @if (colors.Count > 0)
-                {
-                    <div><dt>رنگ‌بندی</dt><dd>@string.Join(" · ", colors.Select(c => c.Name))</dd></div>
-                }
-                @if (occasions.Count > 0)
-                {
-                    <div><dt>مناسب برای</dt><dd>@string.Join(" · ", occasions)</dd></div>
-                }
-                <div><dt>وضعیت موجودی</dt><dd>@(fabrics.Count > 0 ? "موجود و آماده ارسال" : "ناموجود")</dd></div>
-            </dl>
-        </div>
-        <div class="pdp-tab-panel" id="pdp-panel-ship" role="tabpanel" hidden>
-            <div class="pdp-ship-grid">
-                <div><i class="fa fa-gift" aria-hidden="true"></i><strong>بسته‌بندی هدیه‌پسند</strong><span>مرتب، تمیز و مناسب هدیه‌دادن در مناسبت‌ها</span></div>
-                <div><i class="fa fa-truck" aria-hidden="true"></i><strong>ارسال مطمئن سراسری</strong><span>ارسال سریع به سراسر کشور</span></div>
-                <div><i class="fa fa-shield" aria-hidden="true"></i><strong>بررسی کیفیت</strong><span>کنترل پارچه و دوخت پیش از ارسال</span></div>
-                <div><i class="fa fa-lock" aria-hidden="true"></i><strong>پرداخت امن</strong><span>تسویه از طریق درگاه رسمی بانکی</span></div>
-            </div>
-        </div>
+            @if (occasions.Count > 0)
+            {
+                <div><dt>مناسب برای</dt><dd>@string.Join(" · ", occasions)</dd></div>
+            }
+            <div><dt>وضعیت موجودی</dt><dd>@(fabrics.Count > 0 ? "موجود و آماده ارسال" : "ناموجود")</dd></div>
+        </dl>
+    </section>
+
+    <section class="pdp-tabs-section" aria-label="توضیحات محصول">
+        <h2 class="pdp-section-heading" style="margin:0 0 14px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;">
+            <i class="fa fa-align-right" aria-hidden="true" style="color:var(--accent,#d45d79);"></i>
+            توضیحات محصول
+        </h2>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <div class="product-desc-text">@Html.Raw(Model.Description)</div>
+        }
+        else
+        {
+            <p class="product-desc-empty">توضیحات تکمیلی این محصول به‌زودی اضافه می‌شود.</p>
+        }
+        <p class="pdp-care-note"><i class="fa fa-info-circle" aria-hidden="true"></i> به‌دلیل تفاوت نور نمایشگرها، رنگ واقعی محصول ممکن است اندکی متفاوت دیده شود. شست‌وشوی ملایم با آب سرد توصیه می‌شود.</p>
     </section>
 
     <div class="product-reviews-wrap">
         @await Component.InvokeAsync("Comment", new { id = Model.Id })
     </div>
+
+    <!-- Dependent Variant Selector Script (activates automatically when ProductVariants exist for this product) -->
+    <script>
+        (function () {
+            var productId = @Model.Id;
+            fetch("/Product/GetVariants?productId=" + productId)
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (res) {
+                    var list = (res && (res.items || res.Items)) || [];
+                    if (!list.length) return;
+                    var buyBox = document.getElementById("pdp-buy-box");
+                    if (!buyBox) return;
+
+                    var wrap = document.createElement("div");
+                    wrap.className = "pdp-variant-box";
+                    wrap.style.cssText = "margin:14px 0;padding:14px;border-radius:14px;border:1px solid var(--line,#f0d7df);background:var(--accent-soft,#fff5f7);text-align:right;";
+                    wrap.innerHTML =
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                            '<strong style="font-size:13.5px;">انتخاب ترکیب معتبر (نوع / جنس و سایز / رنگ)</strong>' +
+                            '<button type="button" id="pdp-var-reset" style="display:none;background:none;border:0;color:#d45d79;font-size:12px;font-weight:700;cursor:pointer;">پاک کردن انتخاب</button>' +
+                        '</div>' +
+                        '<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));">' +
+                            '<label style="font-size:12px;font-weight:700;">نوع<select id="pdp-var-type" style="display:block;width:100%;margin-top:4px;border-radius:10px;border:1px solid #e2cdd5;padding:7px;"></select></label>' +
+                            '<label style="font-size:12px;font-weight:700;">جنس و سایز<select id="pdp-var-comp" style="display:block;width:100%;margin-top:4px;border-radius:10px;border:1px solid #e2cdd5;padding:7px;"></select></label>' +
+                            '<label id="pdp-var-color-wrap" style="font-size:12px;font-weight:700;">رنگ<select id="pdp-var-color" style="display:block;width:100%;margin-top:4px;border-radius:10px;border:1px solid #e2cdd5;padding:7px;"></select></label>' +
+                        '</div>' +
+                        '<div id="pdp-var-info" style="margin-top:10px;font-size:13px;font-weight:700;"></div>';
+
+                    var form = document.getElementById("pdp-order-form");
+                    if (form) form.insertBefore(wrap, form.querySelector(".pdp-action-row"));
+                    else buyBox.appendChild(wrap);
+
+                    var selType = document.getElementById("pdp-var-type");
+                    var selComp = document.getElementById("pdp-var-comp");
+                    var selColor = document.getElementById("pdp-var-color");
+                    var colorWrap = document.getElementById("pdp-var-color-wrap");
+                    var info = document.getElementById("pdp-var-info");
+                    var resetBtn = document.getElementById("pdp-var-reset");
+                    var hasColors = list.some(function (v) { return !!v.colorName; });
+                    if (!hasColors) colorWrap.style.display = "none";
+
+                    var hiddenVar = document.createElement("input");
+                    hiddenVar.type = "hidden";
+                    hiddenVar.name = "variantId";
+                    if (form) form.appendChild(hiddenVar);
+
+                    function uniq(arr) { return Array.from(new Set(arr.filter(Boolean))); }
+                    function fill(sel, vals, placeholder, current) {
+                        sel.innerHTML = '<option value="">' + placeholder + '</option>' +
+                            vals.map(function (v) { return '<option value="' + v + '"' + (v === current ? ' selected' : '') + '>' + v + '</option>'; }).join("");
+                    }
+
+                    function refresh() {
+                        var t = selType.value, c = selComp.value, cl = selColor.value;
+                        var forType = list.filter(function (v) { return (!c || (v.compositeLabel || v.fabricName) === c) && (!cl || v.colorName === cl); });
+                        var forComp = list.filter(function (v) { return (!t || v.productType === t) && (!cl || v.colorName === cl); });
+                        var forColor = list.filter(function (v) { return (!t || v.productType === t) && (!c || (v.compositeLabel || v.fabricName) === c); });
+
+                        fill(selType, uniq(forType.map(function (v) { return v.productType; })), "انتخاب نوع...", t);
+                        fill(selComp, uniq(forComp.map(function (v) { return v.compositeLabel || v.fabricName; })), "انتخاب جنس و سایز...", c);
+                        if (hasColors) fill(selColor, uniq(forColor.map(function (v) { return v.colorName; })), "انتخاب رنگ...", cl);
+
+                        resetBtn.style.display = (t || c || cl) ? "inline" : "none";
+
+                        var matched = list.filter(function (v) {
+                            return (!t || v.productType === t) &&
+                                   (!c || (v.compositeLabel || v.fabricName) === c) &&
+                                   (!hasColors || !cl || v.colorName === cl);
+                        });
+
+                        if (matched.length === 1) {
+                            var v = matched[0];
+                            hiddenVar.value = v.id;
+                            var eff = Number(v.effectivePrice || v.price || 0);
+                            var unitEl = document.querySelector("[data-unit-price]");
+                            var mobEl = document.querySelector("[data-mobile-price]");
+                            if (unitEl) unitEl.textContent = eff.toLocaleString("en-US");
+                            if (mobEl) mobEl.textContent = eff.toLocaleString("en-US");
+                            var stockTxt = v.inStock ? (v.stockQty ? (v.stockQty + " عدد موجود") : "موجود") : "ناموجود";
+                            info.innerHTML = '<span style="color:' + (v.inStock ? '#146c43' : '#b02a37') + ';">' + stockTxt + '</span>' +
+                                (v.hasDiscount ? ' · <span style="text-decoration:line-through;opacity:.6;">' + Number(v.price).toLocaleString("en-US") + '</span> <span style="color:#d45d79;">' + eff.toLocaleString("en-US") + ' تومان</span>' : '') +
+                                (v.sku ? ' · <bdi style="opacity:.75;">SKU: ' + v.sku + '</bdi>' : '');
+                            if (v.imagePath) {
+                                var mainImg = document.querySelector(".product-stage img, .pdp-gallery img");
+                                if (mainImg) mainImg.src = "/Content/imgpro/" + v.imagePath;
+                            }
+                        } else {
+                            hiddenVar.value = "";
+                            info.innerHTML = matched.length > 1 ? '<span style="color:#7d6771;">لطفاً گزینه‌های باقیمانده را انتخاب کنید (' + matched.length + ' ترکیب سازگار).</span>' : '<span style="color:#b02a37;">ترکیب انتخاب‌شده نامعتبر است.</span>';
+                        }
+                    }
+
+                    selType.addEventListener("change", refresh);
+                    selComp.addEventListener("change", refresh);
+                    selColor.addEventListener("change", refresh);
+                    resetBtn.addEventListener("click", function () {
+                        selType.value = ""; selComp.value = ""; selColor.value = "";
+                        refresh();
+                    });
+                    refresh();
+                })
+                .catch(function () { });
+        })();
+    </script>
 
     <!-- Sticky Mobile Bottom Purchase Bar -->
     @if (fabrics.Count > 0)

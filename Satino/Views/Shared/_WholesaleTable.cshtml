@@ -1,0 +1,56 @@
+@using Satino.DataLayer
+@using Satino.SatinoUtilities
+@using Satino.ViewModels
+@model WholesaleTable
+@{
+    using var db = new SatinoContext();
+    var product = Model.Product;
+    var order = db.ProductVariants.AsNoTracking().Where(v => v.ProductId == product.Id).ToDictionary(v => v.Id, v => v.SortOrder);
+    var offers = ProductOffers.All(db).Where(o => o.ProductId == product.Id).ToList()
+        .OrderBy(o => o.VariantId is { } id ? order.GetValueOrDefault(id) : o.FabricLinkId).ToList();
+    var colors = offers.Any(o => o.VariantId == null)
+        ? db.ColorsProducts.Where(c => c.ProductId == product.Id).OrderBy(c => c.Id).Select(c => new { c.ColorId, Name = c.color.color }).ToList()
+        : null;
+    var typed = (TempData["WholesaleCounts"] as string ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Split(':')).DistinctBy(t => t[0]).ToDictionary(t => t[0], t => t[1]);
+    int minimum = Model.Wholesale.Minimum(product.Id), pack = Model.Wholesale.Pack(product.Id);
+}
+<form method="post" action="/Wholesale/Add" class="ws-order">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="productId" value="@product.Id" />
+    <input type="hidden" name="back" value="@Model.Back" />
+    <p class="ws-rule">حداقل هر ردیف @minimum.ToString("N0") عدد@(pack > 1 ? $"، در بسته‌های {pack:N0} تایی" : ""). «طرح» یعنی یک محصول با یک جنس.</p>
+    <table class="ws-table">
+        <thead><tr><th>تنوع</th><th>قیمت تکی</th><th>قیمت شما (تومان)</th><th>تعداد</th></tr></thead>
+        <tbody>
+            @for (var i = 0; i < offers.Count; i++)
+            {
+                var offer = offers[i];
+                var steps = Model.Wholesale.Steps(offer);
+                var enough = offer.Stock == null || offer.Stock >= minimum;
+                <tr>
+                    <td data-label="تنوع">@offer.Summary
+                        @if (offer.VariantId == null && colors.Count > 0)
+                        {
+                            <select name="lines[@i].ColorId" aria-label="رنگ @offer.Summary">
+                                @foreach (var color in colors) { <option value="@color.ColorId">@color.Name</option> }
+                            </select>
+                        }
+                        @if (offer.Stock != null) { <small>موجودی @offer.Stock.Value.ToString("N0")</small> }
+                    </td>
+                    <td data-label="قیمت تکی">@offer.Price.ToString("N0")</td>
+                    <td data-label="قیمت شما">@await Html.PartialAsync("_WholesaleSteps", steps)</td>
+                    <td data-label="تعداد">
+                        @if (offer.VariantId != null) { <input type="hidden" name="lines[@i].VariantId" value="@offer.VariantId" /> }
+                        else { <input type="hidden" name="lines[@i].LinkId" value="@offer.FabricLinkId" /> }
+                        @if (enough)
+                        {
+                            <input type="number" name="lines[@i].Count" min="0" max="@(offer.Stock ?? 100000)" step="@pack" inputmode="numeric" placeholder="0" value="@typed.GetValueOrDefault($"{offer.VariantId ?? offer.FabricLinkId}")" aria-label="تعداد @offer.Summary" />
+                        }
+                        else { <small>کمتر از حداقل عمده مانده</small> }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <button class="ws-button">افزودن به سبد عمده</button>
+</form>

@@ -1,0 +1,90 @@
+@model X.PagedList.IPagedList<Satino.Models.FactorMain>
+@using X.PagedList.Mvc.Core
+@* Shared by ReportsDays and ReportMonth. No queries here; every order opens in the shared order window. *@
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    bool monthly = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "ReportMonth", StringComparison.OrdinalIgnoreCase);
+    string action = monthly ? "ReportMonth" : "ReportsDays";
+    ViewBag.Title = monthly ? "گزارش فروش ماهانه" : "گزارش فروش روزانه";
+    string from = ViewBag.AsDate as string, to = ViewBag.ToDate as string;
+    bool hasFrom = !string.IsNullOrWhiteSpace(from), hasTo = !string.IsNullOrWhiteSpace(to);
+    int count = ViewBag.countFactorsToAsDate as int? ?? Model.TotalItemCount;
+    long paidRevenue = ViewBag.PaidRevenue as long? ?? 0L;
+    long average = ViewBag.AverageOrder as long? ?? 0L;
+    long returnedAmount = ViewBag.ReturnedAmount as long? ?? 0L;
+    int returnedCount = ViewBag.ReturnedCount as int? ?? 0;
+}
+<header class="dashboard-heading">
+    <div>
+        <h1>@ViewBag.Title</h1>
+        <p class="fm-range">
+            @if (!hasFrom && !hasTo) { <text>همهٔ تاریخ‌ها</text> }
+            else if (!monthly) { <text>تاریخ <bdi>@from</bdi></text> }
+            else { if (hasFrom) { <text>از <bdi>@from</bdi></text> } if (hasTo) { <text> تا <bdi>@to</bdi></text> } }
+            · فقط سفارش‌های پرداخت‌شده
+        </p>
+    </div>
+    @if (count > 0)
+    {
+        <a class="admin-action" target="_blank" rel="noopener" href="@Url.Action(action + "Print", "Report", new { area = "Admin", AsDate = from, ToDate = to, ViewBag.statusAllTypeFactorsEnum, srch = ViewBag.Search })">
+            <i class="fa fa-print" aria-hidden="true"></i> چاپ @count.ToString("N0") فاکتور
+        </a>
+    }
+</header>
+
+@if (TempData["StatusMessage"] is string message) { <p class="alert alert-@(TempData["StatusTone"] ?? "success")" role="status">@message</p> }
+
+<partial name="_SalesFilters" />
+
+<section class="metric-grid fm-metrics" aria-label="خلاصهٔ گزارش">
+    <div class="metric-card"><span>فروش خالص</span><strong>@paidRevenue.ToString("N0") <small>تومان</small></strong></div>
+    <div class="metric-card"><span>سفارش‌ها</span><strong>@count.ToString("N0")</strong></div>
+    <div class="metric-card"><span>میانگین هر سفارش</span><strong>@average.ToString("N0") <small>تومان</small></strong></div>
+    <div class="metric-card"><span>مرجوعی (جزو فروش نیست)</span><strong>@returnedAmount.ToString("N0") <small>تومان</small></strong><small>@returnedCount.ToString("N0") سفارش</small></div>
+</section>
+
+<div class="box">
+    @if (Model.Count == 0)
+    {
+        <div class="fm-empty">
+            <strong>سفارش پرداخت‌شده‌ای در این گزارش نیست.</strong>
+            <p>بازهٔ دیگری انتخاب کنید یا فیلتر وضعیت و جستجو را پاک کنید.</p>
+        </div>
+    }
+    else
+    {
+        <div class="box-body no-padding">
+            <table class="table table-hover">
+                <thead><tr><th>فاکتور</th><th>مشتری</th><th>تاریخ خرید</th><th>ارسال</th><th>مبلغ نهایی</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><strong><bdi>@item.FactorNumber</bdi></strong></td>
+                            <td><div class="fm-customer"><strong>@(string.IsNullOrWhiteSpace(item.Username) ? "بدون نام" : item.Username)</strong><small><bdi>@item.UserMobile</bdi></small></div></td>
+                            <td><div class="fm-customer"><bdi>@item.DateCreate</bdi><small><bdi>@item.Time</bdi></small></div></td>
+                            <td>@(string.IsNullOrWhiteSpace(item.TypeSendPostName) ? "—" : item.TypeSendPostName)</td>
+                            <td><span class="fm-money"><strong>@item.SumAllPrice.ToString("N0")</strong> <small>تومان</small></span></td>
+                            <td><partial name="_OrderStatus" model="item" /></td>
+                            <td>
+                                <div class="fm-row-actions">
+                                    <button type="button" class="fm-act-btn fm-act-btn--primary" data-open-order="@item.Id" data-tab="details">جزئیات</button>
+                                    <button type="button" class="fm-act-btn" data-open-order="@item.Id" data-tab="invoice">فاکتور</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.PageCount > 1)
+        {
+            <div class="box-footer">@Html.PagedListPager(Model, page => Url.Action(action, ListPage(page)))</div>
+        }
+    }
+</div>
+
+<partial name="_OrderModal" />
+
+@section styles { <partial name="_OrderStyles" /> }
+@section scripts { <partial name="_OrderScripts" /> }

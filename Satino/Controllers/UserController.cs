@@ -45,13 +45,14 @@ namespace Satino.Controllers
                             if (user.RoleId is 3 or 4 or 5)
                             {
 
-                                string pass = user.UserPassword.ToHashPassword();
-                                user.CodeActivate = RandomNumber.RandomMake().ToString();
-                                user.UserPassword = pass;
-                                user.Mobile = Mobile;
-                                user.IsActive = false;
-                                user.OstanId = int.Parse(user.ostanname);
-
+                                // A fresh record: whatever else the browser sent, such as a role object, is left out.
+                                user = new User
+                                {
+                                    RoleId = user.RoleId, UserName = user.UserName, Mobile = Mobile, UserPassword = user.UserPassword.ToHashPassword(),
+                                    ostanname = user.ostanname, OstanId = int.Parse(user.ostanname), cityname = user.cityname,
+                                    StreetAddress = user.StreetAddress, PostalCode = user.PostalCode,
+                                    CodeActivate = RandomNumber.RandomMake().ToString(), IsActive = false
+                                };
                                 db.users.Add(user);
                                 db.SaveChanges();
 
@@ -107,9 +108,10 @@ namespace Satino.Controllers
 
 
 
-        public ActionResult RegisterDisposable()
+        [HttpGet]
+        public ActionResult RegisterDisposable(string returnUrl)
         {
-
+            RememberReturn(returnUrl);
             return View();
         }
         [HttpPost]
@@ -141,14 +143,15 @@ namespace Satino.Controllers
         //______________________________________________________________________________
         #region login
 
-        public ActionResult login()
+        [HttpGet]
+        public ActionResult login(string returnUrl)
         {
-
+            RememberReturn(returnUrl);
             return View();
         }
   
         [HttpPost]
-        //[ValidateAntiForgeryToken]
+        [ValidateAntiForgeryToken]
         public ActionResult login(User user)
         {
 
@@ -176,26 +179,7 @@ namespace Satino.Controllers
                             {
                                 return RedirectToAction("Index", "Default", new { area = "Admin" });
                             }
-                            else if (IsUser.Roles.Id == 2)
-                            {
-                                return RedirectToAction("Index", "Home");
-                            }
-                            else if (IsUser.Roles.Id == 3)
-                            {
-                                return RedirectToAction("Index", "Home");
-                            }
-                            else if (IsUser.Roles.Id is 4 or 5)
-                            {
-                                return RedirectToAction("Index", "Home");
-                            }
-                            else
-                            {
-
-
-
-
-                                return View();
-                            }
+                            return AfterLogin();
 
 
 
@@ -273,15 +257,30 @@ namespace Satino.Controllers
             if (!account.IsActive) return RedirectToAction(nameof(Activate), new { userid = account.Id });
             this.SetAuthCookie(account.Mobile, true);
             if (account.Roles.RoleName == "Admin1") return RedirectToAction("Index", "Default", new { area = "Admin" });
-            return RedirectToAction("Index", "Home");
+            return AfterLogin();
+        }
+
+        /// <summary>Kept in the session, so it lasts through the code and activation pages. Only addresses of this site are accepted.</summary>
+        private void RememberReturn(string returnUrl)
+        {
+            if (Url.IsLocalUrl(returnUrl)) Session["ReturnUrl"] = returnUrl;
+        }
+
+        private ActionResult AfterLogin()
+        {
+            var back = Session["ReturnUrl"] as string;
+            Session.Remove("ReturnUrl");
+            if (back != null) return LocalRedirect(back);
+            return Session["shopcart"] != null ? RedirectToAction("ShopCart", "Product") : RedirectToAction("Index", "Home");
         }
         #endregion
         //______________________________________________________________________________
         #region Signout
         public ActionResult Signout()
         {
-            this.SignOut();
+            Satino.Compat.FormsAuthentication.SignOut(this); // this.SignOut() is the built-in method and keeps the cookie
             Session.Remove("shopcart");
+            RetailCart.Forget(HttpContext);
             Session.Remove("shopcartMajor");
             return RedirectToAction("login");
         }

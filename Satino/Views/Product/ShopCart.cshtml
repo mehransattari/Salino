@@ -79,6 +79,7 @@
                 <article class="sc-item-card"
                          data-sc-item
                          data-fp="@item.FarbicTypeProductId"
+                         data-variant-id="@(item.VariantId ?? 0)"
                          data-color="@item.colorId"
                          data-unit="@item.Farbictypeprice">
                     <a class="sc-item-media" href="/Product/DetailProduct/@item.ProductID">
@@ -89,13 +90,20 @@
                         <span class="sc-item-cat">@(prod?.GroupProduct?.GroupTitle ?? "محصول") · کد <bdi>@prod?.CodeKala</bdi></span>
                         <a class="sc-item-title" href="/Product/DetailProduct/@item.ProductID">@title</a>
                         <div class="sc-item-pills">
-                            @if (fab != null)
+                            @if (item.VariantId.HasValue && !string.IsNullOrWhiteSpace(item.VariantSummary))
                             {
-                                <span class="sc-pill">@fab.tiltle</span>
+                                <span class="sc-pill">@item.VariantSummary</span>
                             }
-                            @if (!string.IsNullOrWhiteSpace(colorName))
+                            else
                             {
-                                <span class="sc-pill">@colorName</span>
+                                @if (fab != null)
+                                {
+                                    <span class="sc-pill">@fab.tiltle</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(colorName))
+                                {
+                                    <span class="sc-pill">@colorName</span>
+                                }
                             }
                         </div>
                         <span class="sc-unit-label">قیمت واحد: <b data-sc-unit>@item.Farbictypeprice.ToString("N0")</b> تومان</span>
@@ -132,6 +140,7 @@
 
             <form action="/Payment/Payment" method="post" class="sc-summary-form" style="display:grid;gap:16px;">
                 <input type="hidden" name="sendtypeId" data-sc-sendtype-hidden value="" />
+                <input type="hidden" name="cart" value="retail" />
 
                 @if (isFreeShipping)
                 {
@@ -149,7 +158,7 @@
                             int.TryParse(method.PriceHaml, out var cost);
                             <label class="sc-ship-option">
                                 <span class="sc-ship-name">
-                                    <input type="radio" name="sc-sendtype" value="@method.Id" data-cost="@cost" />
+                                    <input type="radio" name="sc-sendtype" value="@method.Id" data-cost="@cost" required />
                                     @method.NameHaml
                                 </span>
                                 <span class="sc-ship-cost">@(cost > 0 ? cost.ToString("N0") + " ت" : "رایگان")</span>
@@ -189,13 +198,13 @@
                 }
                 else
                 {
-                    <a href="/User/RegisterDisposable" class="sc-cta">
+                    <a href="/User/RegisterDisposable?returnUrl=/Product/ShopCart" class="sc-cta">
                         ورود / ثبت‌نام سریع و ادامه خرید <i class="fa fa-arrow-left" aria-hidden="true"></i>
                     </a>
                 }
 
-                <p class="sc-status" data-sc-status role="status"></p>
-                <p class="sc-trust-note"><i class="fa fa-lock" aria-hidden="true"></i> تمام قیمت‌ها مستقیماً از سرور محاسبه و تایید می‌شوند.</p>
+                <p class="sc-status" data-sc-status role="status">@TempData["CartMessage"]</p>
+                <p class="sc-trust-note"><i class="fa fa-lock" aria-hidden="true"></i> مبلغ نهایی پیش از پرداخت دوباره نشان داده می‌شود.</p>
             </form>
         </aside>
     </div>

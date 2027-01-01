@@ -13,13 +13,13 @@ namespace Satino.Controllers.WebApi
     {
         
 
-        // GET: api/Products            -> all products
+        // GET: api/Products            -> all published products
         // GET: api/Products?GroupId=5  -> products of a group (the old GetProduct(int GroupId))
         [HttpGet("{id?}")]
         public IActionResult GetProducts(int? id, [FromQuery] int? GroupId)
         {
             using var db = new SatinoContext();
-            IQueryable<Product> query = db.Products;
+            var query = db.Products.Where(p => p.IsShow && p.ArchivedAt == null);
             if (GroupId.HasValue)
             {
                 if (GroupId.Value == 0) return BadRequest();

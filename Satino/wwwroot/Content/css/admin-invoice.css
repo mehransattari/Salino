@@ -1,0 +1,31 @@
+/* One invoice (_OrderInvoice.cshtml): order page, order window, print pages and PDF.
+   Laid out with tables, and every colour has a plain fallback first: wkhtmltopdf knows neither grid nor var(). */
+.fm-invoice { max-width: 860px; margin: 0 auto 20px; padding: 24px; font-size: 14px; line-height: 1.8; text-align: right; background: #fff; background: var(--surface); color: #111; color: var(--ink); border: 1px solid #ddd; border-color: var(--line); border-radius: 14px; }
+.fm-invoice table { width: 100%; border-collapse: collapse; }
+.fm-invoice td, .fm-invoice th { text-align: right; vertical-align: top; }
+/* The storefront makes every table cell tiny. */
+.store-layout .fm-invoice :is(td, .fm-inv-lines td, .fm-inv-totals th) { font-size: 14px; }
+.store-layout .fm-invoice .fm-inv-grand :is(th, td) { font-size: 16px; }
+.fm-inv-head { margin-bottom: 14px; border-bottom: 2px solid #a63755; border-bottom-color: var(--accent); }
+.fm-inv-head td { width: 50%; padding: 0 0 12px; }
+.fm-inv-head td:first-child { padding-left: 14px; }
+.fm-inv-head bdi { white-space: nowrap; }
+.fm-invoice .fm-inv-end { text-align: left; }
+.fm-inv-title { font-size: 17px; }
+.fm-inv-paid, .fm-inv-unpaid { font-weight: 700; }
+.fm-inv-paid { color: #1f6b4a; color: var(--success); }
+.fm-inv-unpaid { color: #b4233c; color: var(--danger); }
+.fm-inv-meta { margin-bottom: 14px; overflow-wrap: anywhere; }
+.fm-inv-lines th, .fm-inv-lines td { padding: 8px; border: 1px solid #ddd; border-color: var(--line); }
+.fm-inv-lines th { font-size: 13px; background: #f7f1f3; background: var(--surface-2); }
+.fm-inv-lines tr > :nth-child(n+3) { white-space: nowrap; }
+.fm-inv-code { font-size: 12px; color: #555; color: var(--muted); }
+.fm-invoice .fm-inv-totals { width: 320px; max-width: 100%; margin: 14px auto 0 0; }
+.fm-inv-totals th, .fm-inv-totals td { padding: 4px 0; font-weight: 400; }
+.fm-inv-totals td { text-align: left; }
+.fm-inv-grand th, .fm-inv-grand td { padding-top: 8px; font-size: 16px; font-weight: 700; border-top: 2px solid #a63755; border-top-color: var(--accent); }
+@media screen and (max-width: 620px) {
+    .fm-invoice { padding: 14px; font-size: 13px; }
+    .fm-inv-lines th, .fm-inv-lines td { padding: 6px 4px; font-size: 12px; }
+    .fm-invoice .fm-inv-totals { width: 100%; }
+}

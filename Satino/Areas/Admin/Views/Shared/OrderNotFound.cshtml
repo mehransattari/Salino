@@ -1,0 +1,13 @@
+@* 404 page of the order screens; the controller sets the status code. *@
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "سفارش پیدا نشد";
+}
+<section class="content-header"><h1>سفارش پیدا نشد</h1></section>
+<div class="box">
+    <div class="fm-empty">
+        <strong>این سفارش یا کالای آن در فروشگاه نیست.</strong>
+        <p>شاید حذف شده یا نشانی صفحه اشتباه است.</p>
+        <p><a class="btn btn-primary" href="/Admin/FactorMains/Index">بازگشت به سفارش‌ها</a></p>
+    </div>
+</div>

@@ -1,0 +1,8 @@
+@using Satino.SatinoUtilities
+@model List<PriceStep>
+<ul class="ws-steps">
+    @foreach (var step in Model)
+    {
+        <li><b>@step.Price.ToString("N0")</b> از @step.Quantity.ToString("N0") عدد@(step.Designs > 1 ? $" و {step.Designs:N0} طرح در سبد" : "")</li>
+    }
+</ul>

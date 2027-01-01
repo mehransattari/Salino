@@ -1,0 +1,14 @@
+@* The anti-forgery token and the confirm window that admin-core.js uses. *@
+<form id="fm-token" hidden>@Html.AntiForgeryToken()</form>
+
+<dialog class="fm-confirm" id="fm-confirm" aria-labelledby="fm-confirm-title">
+    <form method="dialog">
+        <h2 id="fm-confirm-title"></h2>
+        <p id="fm-confirm-text"></p>
+        <label class="fm-check" id="fm-confirm-check-row" hidden><input type="checkbox" id="fm-confirm-check" /> <span></span></label>
+        <div class="fm-confirm-actions">
+            <button class="btn btn-default" value="cancel" autofocus>انصراف</button>
+            <button class="btn btn-primary" value="ok" id="fm-confirm-ok">تأیید</button>
+        </div>
+    </form>
+</dialog>

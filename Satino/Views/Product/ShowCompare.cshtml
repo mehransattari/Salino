@@ -6,22 +6,11 @@
     using var db = new SatinoContext();
     var ids = Model.Select(m => m.Product.Id).ToList();
 
-    var prices = ids.Count == 0
-        ? new Dictionary<int, long>()
-        : db.FarbicTypeProducts.AsNoTracking()
-            .Where(f => ids.Contains(f.ProductId) && f.FarbicTypes.IsShow && f.FarbicTypes.PriceMain > 0)
-            .GroupBy(f => f.ProductId)
-            .Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
-            .ToDictionary(g => g.Id, g => g.Price);
-
-    var fabricsByProduct = ids.Count == 0
-        ? new Dictionary<int, List<string>>()
-        : db.FarbicTypeProducts.AsNoTracking()
-            .Where(f => ids.Contains(f.ProductId) && f.FarbicTypes.IsShow)
-            .Select(f => new { f.ProductId, Title = f.FarbicTypes.tiltle })
-            .ToList()
-            .GroupBy(x => x.ProductId)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.Title).Distinct().ToList());
+    var offers = Satino.SatinoUtilities.ProductOffers.All(db).Where(o => ids.Contains(o.ProductId))
+        .Select(o => new { o.ProductId, o.Price, o.Fabric }).ToList();
+    var prices = offers.GroupBy(o => o.ProductId).ToDictionary(g => g.Key, g => g.Min(o => o.Price));
+    var fabricsByProduct = offers.Where(o => o.Fabric != "").GroupBy(o => o.ProductId)
+        .ToDictionary(g => g.Key, g => g.Select(o => o.Fabric).Distinct().ToList());
 
     var colorsByProduct = ids.Count == 0
         ? new Dictionary<int, List<string>>()
@@ -41,29 +30,7 @@
             .GroupBy(x => x.ProductId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.MonasebatTitle).Distinct().ToList());
 
-    string SwatchHex(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return "#d45d79";
-        var n = name.Trim();
-        if (n.Contains("قرمز") || n.Contains("سرخ")) return "#d9384a";
-        if (n.Contains("زرشکی")) return "#8b1e3f";
-        if (n.Contains("بنفش") || n.Contains("ارغوانی")) return "#7c4aa8";
-        if (n.Contains("یاسی")) return "#b388eb";
-        if (n.Contains("صورتی") || n.Contains("رز")) return "#e87ea1";
-        if (n.Contains("گل‌بهی") || n.Contains("گلبهی") || n.Contains("مرجانی")) return "#f28482";
-        if (n.Contains("مشکی") || n.Contains("سیاه")) return "#222222";
-        if (n.Contains("سفید") || n.Contains("عاجی")) return "#ffffff";
-        if (n.Contains("کرم") || n.Contains("بژ")) return "#e8dcc8";
-        if (n.Contains("قهوه") || n.Contains("نسکافه")) return "#7f5539";
-        if (n.Contains("طوسی") || n.Contains("خاکستری")) return "#8d99ae";
-        if (n.Contains("آبی") || n.Contains("فیروزه")) return n.Contains("فیروزه") ? "#1b9aaa" : "#3a86ff";
-        if (n.Contains("سرمه")) return "#1d3557";
-        if (n.Contains("سبز") || n.Contains("یشمی")) return n.Contains("یشمی") ? "#2d6a4f" : "#40916c";
-        if (n.Contains("زرد") || n.Contains("خردلی")) return "#e9c46a";
-        if (n.Contains("نارنجی")) return "#f4a261";
-        if (n.Contains("طلایی")) return "#d4af37";
-        return "#d45d79";
-    }
+    var swatch = Satino.SatinoUtilities.ColorSwatch.Read(db);
 }
 
 <main class="store-home cmp-page" dir="rtl">
@@ -158,7 +125,7 @@
                                     <div class="cmp-swatches">
                                         @foreach (var c in colors)
                                         {
-                                            <span class="cmp-swatch" title="@c"><i style="background:@SwatchHex(c)" aria-hidden="true"></i>@c</span>
+                                            <span class="cmp-swatch" title="@c"><i style="background:@swatch(c)" aria-hidden="true"></i>@c</span>
                                         }
                                     </div>
                                 }

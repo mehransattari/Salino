@@ -22,6 +22,10 @@ namespace Satino.Models
 
         [Display(Name = "ترتیب نمایش")]
         public int SortOrder { get; set; }
+        /// <summary>The colour the photo shows; null when it fits every colour.</summary>
+        public int? ColorId { get; set; }
+        [MaxLength(200)]
+        public string AltText { get; set; }
 
         [ForeignKey("ProductId")]
         public virtual Product Product { get; set; }

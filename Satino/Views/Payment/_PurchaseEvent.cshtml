@@ -1,0 +1,17 @@
+@using Satino.SatinoUtilities
+@model (string OrderNumber, long Amount, IEnumerable<FactorDetail> Lines)
+@{
+    var data = ShopEvents.Purchase(Model.OrderNumber, Model.Amount,
+        Model.Lines.Select(l => new ShopEventItem(l.ProductId, l.ProductName, l.VariantSummary ?? l.FarbicTypeName, l.DetailPrice, l.DetailCount)));
+}
+<script>
+    (function (purchase) {
+        // Sent once for each order, also when this page is refreshed or opened again.
+        const key = "purchase-" + purchase.transaction_id;
+        try {
+            if (localStorage.getItem(key)) return;
+            localStorage.setItem(key, "1");
+        } catch { }
+        gtag("event", "purchase", purchase);
+    })(@Html.Raw(data));
+</script>

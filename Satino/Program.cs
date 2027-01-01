@@ -57,7 +57,8 @@ catch (Exception ex)
     Console.WriteLine($"[TryOnSettings init warning] {ex.Message}");
 }
 
-// Opt-in schema bootstrap (OFF by default in Production; run DataLayer/Migrations/20261231_AddVariantsWishlistGallerySort_Up.sql explicitly before publish)
+// Opt-in schema bootstrap (OFF by default in Production; run the three files DataLayer/Migrations/20261231_*_Up.sql
+// explicitly before publish). This block does not include 20261231_CatalogVariants_Up.sql: without it the product pages fail.
 bool autoApplySchema = builder.Configuration.GetValue<bool>("Database:AutoApplySchema", false);
 if (autoApplySchema)
 try
@@ -114,7 +115,18 @@ BEGIN
         CONSTRAINT UQ_WishlistItems_UserProduct UNIQUE (UserMobile, ProductId)
     );
     CREATE INDEX IX_WishlistItems_UserMobile ON dbo.WishlistItems(UserMobile);
-END"
+END",
+        // Same as DataLayer/Migrations/20261231_AddThemeSettings_Up.sql
+        @"IF OBJECT_ID(N'dbo.ThemeSettings', N'U') IS NULL
+    CREATE TABLE dbo.ThemeSettings (
+        Id INT NOT NULL CONSTRAINT PK_ThemeSettings PRIMARY KEY CONSTRAINT CK_ThemeSettings_SingleRow CHECK (Id = 1),
+        SitePreset VARCHAR(20) NOT NULL CONSTRAINT DF_ThemeSettings_SitePreset DEFAULT ('rose'),
+        SiteAccent CHAR(7) NULL,
+        AdminPreset VARCHAR(20) NOT NULL CONSTRAINT DF_ThemeSettings_AdminPreset DEFAULT ('rose'),
+        AdminAccent CHAR(7) NULL,
+        DefaultMode VARCHAR(10) NOT NULL CONSTRAINT DF_ThemeSettings_DefaultMode DEFAULT ('light'),
+        UpdatedAt DATETIME NOT NULL CONSTRAINT DF_ThemeSettings_UpdatedAt DEFAULT (GETDATE())
+    );"
     };
     foreach (var sql in ddlBatches)
     {
@@ -150,6 +162,7 @@ builder.Services
 builder.Services.AddWebEncoders(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ThemeStore>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o =>
 {
@@ -173,7 +186,8 @@ builder.Services
         {
             context.Response.Redirect(context.Request.Path.StartsWithSegments("/Admin")
                 ? context.Request.PathBase + "/Admin/Login"
-                : context.RedirectUri);
+                // A form post cannot be opened again after signing in.
+                : HttpMethods.IsGet(context.Request.Method) ? context.RedirectUri : context.Request.PathBase + "/User/login");
             return Task.CompletedTask;
         };
     });
@@ -208,6 +222,21 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers(); // attribute-routed API controllers (api/...)
+// The catalog pages before the product editor: old bookmarks open the page that took their place.
+app.MapGet("/Admin/{old:regex(^(ProductVariants|Galleries|FarbicTypeProducts|FarbicTypes|Colors|GroupProducts|Monasebats|MonasebatProducts)$)}/{action?}/{id:int?}",
+    (string old, string action, int? id, int? productId) =>
+    {
+        var name = old.ToLowerInvariant();
+        var product = name == "productvariants" ? productId : name == "galleries" && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase) ? id : null;
+        return Results.Redirect(product != null ? $"/Admin/Products/Edit/{product}#{(name == "galleries" ? "images" : "variants")}" : name switch
+        {
+            "farbictypes" => "/Admin/CatalogLists/Attributes",
+            "colors" => "/Admin/CatalogLists/Attributes?tab=color",
+            "groupproducts" => "/Admin/CatalogLists/Categories",
+            "monasebats" or "monasebatproducts" => "/Admin/CatalogLists/Categories?tab=occasion",
+            _ => "/Admin/Products/Index"
+        });
+    });
 app.MapAreaControllerRoute(
     name: "Admin_default",
     areaName: "Admin",

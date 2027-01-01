@@ -27,6 +27,11 @@
             window.location.reload();
             return;
         }
+        // The page is drawn either with shipping methods or with the free-shipping note: redraw when that changes.
+        if (data.freeShipping !== Boolean(page.querySelector('.sc-free-box'))) {
+            window.location.reload();
+            return;
+        }
         if (countAllEl) countAllEl.textContent = String(data.countAll);
         if (subtotalEl) subtotalEl.textContent = fmt(data.subtotal);
         if (shippingEl) shippingEl.textContent = data.freeShipping ? 'رایگان' : (data.shipping > 0 ? fmt(data.shipping) + ' تومان' : 'پس از انتخاب');
@@ -43,7 +48,8 @@
         }
 
         for (const line of (data.lines || [])) {
-            const card = page.querySelector(`[data-sc-item][data-fp="${line.farbicTypeProductId}"][data-color="${line.colorId ?? ''}"]`);
+            const vid = Number(line.variantId || 0);
+            const card = page.querySelector(`[data-sc-item][data-fp="${line.farbicTypeProductId}"][data-variant-id="${vid}"][data-color="${line.colorId ?? ''}"]`);
             if (!card) continue;
             const qtyEl = card.querySelector('[data-sc-qty]');
             const unitEl = card.querySelector('[data-sc-unit]');
@@ -70,13 +76,14 @@
         const send = getSelectedSendType();
         const isFree = freeThreshold > 0 && countAll >= freeThreshold;
         const shipping = isFree ? 0 : send.cost;
+        page.querySelectorAll('input[name="sc-sendtype"]').forEach(radio => { radio.required = !isFree; });
         if (countAllEl) countAllEl.textContent = String(countAll);
         if (subtotalEl) subtotalEl.textContent = fmt(subtotal);
         if (shippingEl) shippingEl.textContent = isFree ? 'رایگان' : (shipping > 0 ? fmt(shipping) + ' تومان' : 'پس از انتخاب');
         if (grandEl) grandEl.textContent = fmt(subtotal + shipping);
     }
 
-    async function syncServer(fp, colorId, count) {
+    async function syncServer(fp, variantId, colorId, count) {
         const send = getSelectedSendType();
         if (sendTypeHidden) sendTypeHidden.value = send.id > 0 ? String(send.id) : '';
         try {
@@ -85,6 +92,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     farbicTypeProductId: fp,
+                    variantId: variantId > 0 ? variantId : null,
                     colorId: colorId === '' ? null : Number(colorId),
                     count,
                     sendTypeId: send.id > 0 ? send.id : null
@@ -93,15 +101,18 @@
             if (!res.ok) throw new Error();
             const data = await res.json();
             applyServerTotals(data);
-            setStatus('');
+            setStatus(data.warning || '');
+            return true;
         } catch {
             setStatus('خطا در به‌روزرسانی قیمت از سرور.');
+            return false;
         }
     }
 
     // + / - buttons
     page.querySelectorAll('[data-sc-item]').forEach(card => {
         const fp = Number(card.dataset.fp);
+        const variantId = Number(card.dataset.variantId || 0);
         const color = card.dataset.color ?? '';
         const qtyEl = card.querySelector('[data-sc-qty]');
 
@@ -112,15 +123,19 @@
                 if (next === current) return;
                 if (qtyEl) qtyEl.textContent = String(next);
                 previewOptimistic();
-                syncServer(fp, color, next);
+                syncServer(fp, variantId, color, next);
             });
         });
 
         card.querySelector('[data-sc-remove]')?.addEventListener('click', async () => {
             window.SatinoUI?.showLoader('در حال به‌روزرسانی سبد خرید...');
             card.style.opacity = '0.5';
-            await syncServer(fp, color, 0);
-            card.remove();
+            const ok = await syncServer(fp, variantId, color, 0);
+            if (ok) {
+                card.remove();
+            } else {
+                card.style.opacity = '';
+            }
             window.SatinoUI?.hideLoader();
         });
     });
@@ -131,7 +146,7 @@
             if (sendTypeHidden) sendTypeHidden.value = radio.value;
             if (checkoutBtn) checkoutBtn.disabled = false;
             previewOptimistic();
-            syncServer(0, '', 0);
+            syncServer(0, 0, '', 0);
         });
     });
 

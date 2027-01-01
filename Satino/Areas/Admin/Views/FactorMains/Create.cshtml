@@ -1,27 +1,47 @@
 @model Satino.Models.FactorMain
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
-    ViewBag.Title = "ثبت فاکتور";
+    ViewBag.Title = "ثبت سفارش دستی";
+    var methods = ViewBag.ShippingMethods as List<ShippingMethodOption> ?? new List<ShippingMethodOption>();
 }
-<section class="box box-info"><div class="box-body" dir="rtl">
-    <h1>ثبت فاکتور</h1>
-    @using (Html.BeginForm())
-    {
+<section class="content-header">
+    <h1>ثبت سفارش دستی</h1>
+    <a class="btn btn-default" href="/Admin/FactorMains/Index">بازگشت به سفارش‌ها</a>
+</section>
+<div class="box fm-form">
+    <p class="fm-hint">سفارش به‌صورت پرداخت‌نشده ثبت می‌شود. کالاها را بعد از ثبت، از بخش «اقلام» همان سفارش اضافه کنید.</p>
+    <form method="post" action="@Url.Action("Create")" id="fm-order-form">
         @Html.AntiForgeryToken()
-        @Html.ValidationSummary(false)
-        <div class="form-group">
-            <label asp-for="UserMobile">شماره همراه مشتری</label>
-            <input asp-for="UserMobile" class="form-control" type="tel" required />
+        <input type="hidden" name="wholesaleShipping" value="@(ViewBag.WholesaleShipping == true ? "true" : "false")" />
+        <div asp-validation-summary="ModelOnly" class="fm-field-error" role="alert"></div>
+
+        <div class="fm-field">
+            <label asp-for="UserMobile">موبایل مشتری</label>
+            <input asp-for="UserMobile" class="form-control" type="tel" inputmode="tel" dir="ltr" maxlength="11" placeholder="09121234567" autocomplete="off" required aria-describedby="mobile-hint" />
+            <small id="mobile-hint">مشتری باید قبلاً در فروشگاه ثبت‌نام کرده باشد؛ نام و نشانی از حساب او خوانده می‌شود.</small>
+            <span asp-validation-for="UserMobile" class="fm-field-error"></span>
         </div>
-        <div class="form-group">
-            <label asp-for="Amount">مبلغ فاکتور</label>
-            <input asp-for="Amount" class="form-control" type="number" min="0" required />
+        <div class="fm-field">
+            <label asp-for="Amount">جمع کالاها (تومان)</label>
+            <input asp-for="Amount" class="form-control" type="number" inputmode="numeric" dir="ltr" min="0" max="2000000000" required data-items-total />
+            <span asp-validation-for="Amount" class="fm-field-error"></span>
         </div>
-        <div class="form-group">
+        <div class="fm-field">
             <label asp-for="TypeSendPostId">روش ارسال</label>
-            @Html.DropDownList("TypeSendPostId", null, new { @class = "form-control" })
+            <select asp-for="TypeSendPostId" class="form-control" required data-shipping>
+                <option value="">انتخاب روش ارسال</option>
+                @foreach (var method in methods)
+                {
+                    <option value="@method.Id" data-price="@method.Price">@method.Name، @(method.Price > 0 ? method.Price.ToString("N0") + " تومان" : "بدون هزینه")</option>
+                }
+            </select>
+            @if (methods.Count == 0) { <small>هنوز روش ارسالی تعریف نشده است. <a href="/Admin/TypeSendPosts/Create">افزودن روش ارسال</a></small> }
+            <span asp-validation-for="TypeSendPostId" class="fm-field-error"></span>
         </div>
-        <button class="btn btn-primary">ثبت فاکتور</button>
-        <a asp-action="Index">بازگشت به فهرست</a>
-    }
-</div></section>
+
+        <p class="fm-form-total">مبلغ نهایی با هزینهٔ ارسال <strong><output id="fm-order-total">0</output> تومان</strong></p>
+        <button type="submit" class="btn btn-primary">ثبت سفارش</button>
+    </form>
+</div>
+
+@section scripts { <script src="~/Content/js/admin-core.js" asp-append-version="true"></script> <script src="~/Content/js/admin-orders.js" asp-append-version="true"></script> }

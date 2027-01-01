@@ -27,12 +27,12 @@
     border-radius: 24px;
     background: var(--surface);
     color: var(--ink);
-    box-shadow: 0 24px 64px rgba(27, 20, 24, .32);
+    box-shadow: 0 24px 64px color-mix(in srgb, var(--scrim) 32%, transparent);
     overflow: hidden;
 }
 .tryon-modal:not([open]) { display: none; }
 .tryon-modal::backdrop {
-    background: rgba(27, 20, 24, .68);
+    background: color-mix(in srgb, var(--scrim) 68%, transparent);
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
 }
@@ -107,13 +107,12 @@
     gap: 8px;
     padding: 10px 12px;
     border-radius: 12px;
-    background: rgba(31, 107, 71, .09);
-    border: 1px solid rgba(31, 107, 71, .2);
-    color: #1f6b47;
+    background: var(--success-soft);
+    border: 1px solid color-mix(in srgb, var(--success) 22%, transparent);
+    color: var(--success);
     font-size: 12px;
     line-height: 1.6;
 }
-html[data-theme="dark"] .tryon-privacy { color: #7ee2b8; background: rgba(126, 226, 184, .1); border-color: rgba(126, 226, 184, .22); }
 .tryon-privacy i { margin-top: 3px; flex-shrink: 0; }
 .tryon-actions-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tryon-btn {
@@ -133,14 +132,16 @@ html[data-theme="dark"] .tryon-privacy { color: #7ee2b8; background: rgba(126, 2
     text-align: center;
 }
 .tryon-btn--primary { background: var(--primary); color: var(--primary-contrast); border-color: var(--primary); }
+/* the upload button is a <label>, which site-theme.css colours as plain text */
+html[data-theme] .tryon-btn--primary { color: var(--primary-contrast); }
 .tryon-btn--primary:hover { background: var(--primary-hover); }
 .tryon-btn:disabled { opacity: .5; cursor: not-allowed; }
 .tryon-btn--ai {
     width: 100%;
-    background: linear-gradient(135deg, #331c28 0%, #6b2c4b 55%, #d45d79 100%);
+    background: linear-gradient(135deg, var(--scrim) 0%, var(--scrim-2) 55%, color-mix(in srgb, var(--primary) 65%, var(--scrim)) 100%);
     color: #fff;
     border: 0;
-    box-shadow: 0 8px 20px rgba(51, 28, 40, .24);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--scrim) 24%, transparent);
 }
 .tryon-btn--ai:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 .tryon-ai-hint {

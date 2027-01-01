@@ -1,0 +1,166 @@
+@model ThemeSettingsViewModel
+@using Satino.SatinoUtilities
+@{
+    ViewBag.Title = "ظاهر و رنگ";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+
+    var targets = new[]
+    {
+        (Key: "site", Name: "فروشگاه", Title: "رنگ فروشگاه", Hint: "رنگی که مشتری‌ها در سایت می‌بینند.", Field: "SitePreset", AccentField: "SiteAccent", Preset: Model.SitePreset, Accent: Model.SiteAccent),
+        (Key: "admin", Name: "پنل مدیریت", Title: "رنگ پنل مدیریت", Hint: "فقط برای مدیر؛ روی سایت اثری ندارد.", Field: "AdminPreset", AccentField: "AdminAccent", Preset: Model.AdminPreset, Accent: Model.AdminAccent),
+    };
+    var modes = new[]
+    {
+        (Key: "light", Name: "روشن", Icon: "sun-o"),
+        (Key: "dark", Name: "تیره", Icon: "moon-o"),
+        (Key: "system", Name: "هماهنگ با دستگاه", Icon: "mobile"),
+    };
+    // The saved colours are already in the frames when the page arrives; the script only changes them.
+    string Vars(string target, bool dark)
+    {
+        var seed = target == "site" ? ThemePalette.Seed(Model.SitePreset, Model.SiteAccent) : ThemePalette.Seed(Model.AdminPreset, Model.AdminAccent);
+        var colors = target == "site" ? ThemePalette.Site(seed) : ThemePalette.Admin(seed);
+        return string.Join(";", (dark ? colors.Dark : colors.Light).Select(v => $"{v.Key}:{v.Value}"));
+    }
+}
+<section class="content-header">
+    <div>
+        <h1>ظاهر و رنگ</h1>
+        <p class="fm-hint">پیش‌نمایش همان لحظه عوض می‌شود؛ سایت و پنل فقط بعد از ذخیره.</p>
+    </div>
+</section>
+
+@if (!Model.StorageReady)
+{
+    <div class="alert alert-warning" role="alert"><strong>فعلاً ذخیره ممکن نیست.</strong> جدول تنظیمات ظاهر در دیتابیس ساخته نشده است. رنگ‌ها را می‌توانید امتحان کنید، ولی برای ذخیره از برنامه‌نویس سایت بخواهید فایل <bdi dir="ltr">20261231_AddThemeSettings_Up.sql</bdi> را روی دیتابیس اجرا کند.</div>
+}
+@if (TempData["SuccessMsg"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["ErrorMsg"] is string failure)
+{
+    <div class="alert alert-danger" role="alert">@failure</div>
+}
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger" role="alert">@Html.ValidationSummary(true)</div>
+}
+
+<div class="theme-page">
+    <form method="post" id="theme-form" class="theme-form" novalidate
+          action="@Url.Action("Save", "ThemeSettings", new { area = "Admin" })"
+          data-preview="@Url.Action("Preview", "ThemeSettings", new { area = "Admin" })">
+        @Html.AntiForgeryToken()
+        @foreach (var t in targets)
+        {
+            var isCustom = t.Preset == ThemePalette.CustomPreset;
+            <fieldset class="box theme-set" data-target="@t.Key" aria-describedby="@(t.Key)-hint">
+                <legend>@t.Title</legend>
+                <p class="fm-hint" id="@(t.Key)-hint">@t.Hint</p>
+                <div class="theme-swatches">
+                    @foreach (var p in Model.Presets)
+                    {
+                        <label class="theme-swatch">
+                            <input type="radio" name="@t.Field" value="@p.Key" data-name="@p.Name" checked="@(t.Preset == p.Key)" />
+                            <span class="theme-dot" style="background:@p.Accent"></span>
+                            <span>@p.Name</span>
+                        </label>
+                    }
+                    <label class="theme-swatch">
+                        <input type="radio" name="@t.Field" value="@ThemePalette.CustomPreset" data-name="رنگ دلخواه" checked="@isCustom" />
+                        <span class="theme-dot theme-dot--custom"><i class="fa fa-eyedropper" aria-hidden="true"></i></span>
+                        <span>رنگ دلخواه</span>
+                    </label>
+                </div>
+                <div class="theme-custom" data-custom hidden="@(!isCustom)">
+                    <label for="@t.AccentField">رنگ اصلی @t.Name</label>
+                    <div class="theme-custom-row">
+                        <input type="color" data-picker value="@(ThemePalette.NormalizeAccent(t.Accent) ?? "#7a3e8e")" aria-label="انتخاب رنگ @t.Name از جعبهٔ رنگ" />
+                        <input class="form-control" type="text" id="@t.AccentField" name="@t.AccentField" value="@t.Accent" dir="ltr" maxlength="7" autocomplete="off" spellcheck="false" placeholder="#1f7a5c" disabled="@(!isCustom)" aria-describedby="@(t.Key)-code-hint @(t.Key)-error" />
+                    </div>
+                    <p class="fm-hint" id="@(t.Key)-code-hint">کد رنگ شش رقمی است، مانند <bdi dir="ltr">#1f7a5c</bdi>.</p>
+                    <p class="fm-field-error" id="@(t.Key)-error" role="alert"></p>
+                    <p class="theme-adjusted" data-adjusted role="status"></p>
+                </div>
+            </fieldset>
+        }
+        <fieldset class="box theme-set" aria-describedby="mode-hint">
+            <legend>حالت پیش‌فرض</legend>
+            <p class="fm-hint" id="mode-hint">برای سایت و پنل، تا وقتی خود شخص روشن یا تیره را انتخاب نکرده باشد.</p>
+            <div class="theme-modes">
+                @foreach (var m in modes)
+                {
+                    <label class="theme-swatch">
+                        <input type="radio" name="DefaultMode" value="@m.Key" data-name="@m.Name" checked="@(Model.DefaultMode == m.Key)" />
+                        <i class="fa fa-@m.Icon" aria-hidden="true"></i>
+                        <span>@m.Name</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <div class="theme-actions">
+            <button type="submit" class="btn btn-primary" id="theme-save" disabled="@(!Model.StorageReady)">ذخیره</button>
+            <button type="submit" form="theme-reset" class="btn btn-default" id="theme-reset-button" disabled="@(!Model.StorageReady)">برگشت به رنگ پیش‌فرض</button>
+            <p class="fm-inline-msg" id="theme-state" role="status"></p>
+        </div>
+    </form>
+
+    <section class="theme-preview" aria-labelledby="theme-preview-title">
+        <h2 id="theme-preview-title">پیش‌نمایش</h2>
+        <p class="fm-field-error" id="theme-preview-error" role="alert"></p>
+        <div class="theme-frames" id="theme-frames">
+            @foreach (var t in targets)
+            {
+                foreach (var dark in new[] { false, true })
+                {
+                    <figure>
+                        <figcaption>@t.Name، @(dark ? "تیره" : "روشن")</figcaption>
+                        <div class="theme-frame theme-frame--@t.Key" data-frame="@t.Key-@(dark ? "dark" : "light")" style="@Vars(t.Key, dark)" role="img" aria-label="نمونهٔ @t.Name در حالت @(dark ? "تیره" : "روشن")">
+                            @if (t.Key == "site")
+                            {
+                                <div class="tf-bar"><b>ساتینو</b><span>شال</span><span>روسری</span><i class="fa fa-shopping-bag"></i></div>
+                                <div class="tf-body">
+                                    <div class="tf-card">
+                                        <b>شال نخی طرح‌دار پاییزه</b>
+                                        <span class="tf-muted">نخ پنبه، ۷۰ در ۱۸۰</span>
+                                        <span class="tf-price">۴۸۵٬۰۰۰ تومان</span>
+                                    </div>
+                                    <div class="tf-row"><span class="tf-button">افزودن به سبد</span><span class="tf-link">راهنمای اندازه</span></div>
+                                    <span class="tf-tag">ارسال به سراسر ایران</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="tf-side"><span>داشبورد</span><span class="is-active">سفارش‌ها</span><span>محصولات</span><span>کاربران</span></div>
+                                <div class="tf-body">
+                                    <b>سفارش‌ها</b>
+                                    <span class="tf-field">جستجوی شمارهٔ سفارش</span>
+                                    <div class="tf-card"><b>سفارش ۱۲۰۴</b><span class="tf-muted">۲ کالا، ۹۷۰٬۰۰۰ تومان</span></div>
+                                    <div class="tf-row"><span class="tf-button">ذخیره</span><span class="tf-link">جزئیات</span></div>
+                                </div>
+                            }
+                        </div>
+                    </figure>
+                }
+            }
+        </div>
+    </section>
+</div>
+
+<form method="post" id="theme-reset" action="@Url.Action("Reset", "ThemeSettings", new { area = "Admin" })">
+    @Html.AntiForgeryToken()
+</form>
+
+<dialog class="fm-confirm" id="theme-confirm" aria-labelledby="theme-confirm-title" aria-describedby="theme-confirm-text">
+    <h2 id="theme-confirm-title"></h2>
+    <p id="theme-confirm-text"></p>
+    <div class="fm-confirm-actions">
+        <button type="button" class="btn btn-default" data-answer="no">انصراف</button>
+        <button type="button" class="btn btn-primary" data-answer="yes"></button>
+    </div>
+</dialog>
+
+@section scripts {
+    <script src="~/Content/js/theme-settings.js" asp-append-version="true"></script>
+}

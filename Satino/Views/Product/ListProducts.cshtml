@@ -2,13 +2,13 @@
 @{
     var groupTitle = ViewBag.GroupTitle as string ?? "محصولات";
     int? currentGroupId = ViewBag.GroupId as int?;
-    ViewBag.Title = $"{groupTitle} | فروشگاه ساتینو";
     int pageNumber = ViewBag.Page;
+    ViewBag.Title = pageNumber > 1 ? $"{groupTitle} - صفحهٔ {pageNumber} | فروشگاه ساتینو" : $"{groupTitle} | فروشگاه ساتینو";
     int total = ViewBag.Total;
     int pages = (int)Math.Ceiling(total / 18d);
     string currentSort = ViewBag.Sort as string;
     bool onlyAvailable = ViewBag.Available == true;
-    var prices = (Dictionary<int, long>)ViewBag.Prices;
+    var prices = (Dictionary<int, Satino.SatinoUtilities.CardPrice>)ViewBag.Prices;
     var productColors = ViewBag.ProductColors as Dictionary<int, List<string>> ?? new Dictionary<int, List<string>>();
     var groups = ViewBag.Groups as List<Satino.Models.GroupProduct> ?? new List<Satino.Models.GroupProduct>();
     var collections = ViewBag.Collections as List<string> ?? new List<string>();
@@ -21,66 +21,62 @@
     long? currentMaxPrice = ViewBag.MaxPrice as long?;
 
     ViewData["Des"] = $"مشاهده و خرید آنلاین {total} مدل در دسته‌بندی {groupTitle} از فروشگاه ساتینو.";
-    var hasFilter = !string.IsNullOrEmpty(ViewBag.Code as string)
-        || !string.IsNullOrEmpty(ViewBag.Query as string)
-        || !string.IsNullOrEmpty(currentCollection)
-        || !string.IsNullOrEmpty(currentJens)
-        || currentMinPrice.HasValue || currentMaxPrice.HasValue
-        || ViewBag.Color != null || ViewBag.Occasion != null
-        || !string.IsNullOrEmpty(currentSort) || onlyAvailable || onlyOnSale;
+    int? currentColor = ViewBag.Color as int?, currentOccasion = ViewBag.Occasion as int?;
+    var filterCount = new[]
+    {
+        !string.IsNullOrEmpty(ViewBag.Query as string), !string.IsNullOrEmpty(ViewBag.Code as string),
+        currentColor > 0, currentOccasion > 0, !string.IsNullOrEmpty(currentCollection), !string.IsNullOrEmpty(currentJens),
+        currentMinPrice > 0 || currentMaxPrice > 0, onlyAvailable, onlyOnSale
+    }.Count(active => active);
+    var hasFilter = filterCount > 0 || !string.IsNullOrEmpty(currentSort);
     if (hasFilter) { ViewData["Robots"] = "noindex, follow"; }
     ViewData["Canonical"] = Url.Action("ListProducts", "Product",
         new { id = ViewBag.GroupId, page = pageNumber > 1 ? pageNumber : (int?)null },
         protocol: "https");
     string pageUrl(int page) => Url.Action("ListProducts", new { id = ViewBag.GroupId, code = ViewBag.Code, query = ViewBag.Query, colorId = ViewBag.Color, occasion = ViewBag.Occasion, collection = currentCollection, jens = currentJens, minPrice = currentMinPrice, maxPrice = currentMaxPrice, onSale = onlyOnSale ? (bool?)true : null, sort = currentSort, available = onlyAvailable ? (bool?)true : null, page });
+    // Another category keeps the search and the filters.
+    string groupUrl(int? id) => Url.Action("ListProducts", new { id, code = ViewBag.Code, query = ViewBag.Query, colorId = ViewBag.Color, occasion = ViewBag.Occasion, collection = currentCollection, jens = currentJens, minPrice = currentMinPrice, maxPrice = currentMaxPrice, onSale = onlyOnSale ? (bool?)true : null, sort = currentSort, available = onlyAvailable ? (bool?)true : null });
     var startPage = Math.Max(1, pageNumber - 2);
     var endPage = Math.Min(pages, pageNumber + 2);
 
-    string SwatchHex(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return "#d45d79";
-        var n = name.Trim();
-        if (n.Contains("قرمز") || n.Contains("سرخ")) return "#d9384a";
-        if (n.Contains("زرشکی")) return "#8b1e3f";
-        if (n.Contains("بنفش") || n.Contains("ارغوانی")) return "#7c4aa8";
-        if (n.Contains("یاسی")) return "#b388eb";
-        if (n.Contains("صورتی") || n.Contains("رز")) return "#e87ea1";
-        if (n.Contains("گل‌بهی") || n.Contains("گلبهی") || n.Contains("مرجانی")) return "#f28482";
-        if (n.Contains("مشکی") || n.Contains("سیاه")) return "#222222";
-        if (n.Contains("سفید") || n.Contains("عاجی")) return "#ffffff";
-        if (n.Contains("کرم") || n.Contains("بژ")) return "#e8dcc8";
-        if (n.Contains("قهوه") || n.Contains("نسکافه")) return "#7f5539";
-        if (n.Contains("طوسی") || n.Contains("خاکستری")) return "#8d99ae";
-        if (n.Contains("آبی") || n.Contains("فیروزه")) return n.Contains("فیروزه") ? "#1b9aaa" : "#3a86ff";
-        if (n.Contains("سرمه")) return "#1d3557";
-        if (n.Contains("سبز") || n.Contains("یشمی")) return n.Contains("یشمی") ? "#2d6a4f" : "#40916c";
-        if (n.Contains("زرد") || n.Contains("خردلی")) return "#e9c46a";
-        if (n.Contains("نارنجی")) return "#f4a261";
-        if (n.Contains("طلایی")) return "#d4af37";
-        return "#d45d79";
-    }
+    var swatch = (Func<string, string>)ViewBag.Swatch;
+
+    var inGroup = ViewBag.GroupTitle != null;
+    var listUrl = Url.Action("ListProducts", "Product", new { id = (int?)null });
+    var trail = new List<(string, string)> { ("صفحه اصلی", "/"), ("محصولات", listUrl) };
+    if (inGroup) { trail.Add((groupTitle, Url.Action("ListProducts", "Product", new { id = currentGroupId }))); }
+}
+@section Seo {
+    <script type="application/ld+json">@Html.Raw(Satino.SatinoUtilities.SiteLinks.Breadcrumb(Context.Request, trail.ToArray()))</script>
 }
 <section class="store-home catalog" dir="rtl">
-    <nav aria-label="مسیر صفحه"><a href="/">صفحه اصلی</a> / @groupTitle</nav>
+    <nav aria-label="مسیر صفحه"><a href="/">صفحه اصلی</a> / @if (inGroup) { <a href="@listUrl">محصولات</a><text> / </text> }@groupTitle</nav>
     <h1>@groupTitle</h1>
 
     @if (groups.Count > 0)
     {
         <div class="catalog-chips" aria-label="دسته‌بندی‌ها">
-            <a class="catalog-chip @(!currentGroupId.HasValue || currentGroupId == 0 ? "is-active" : "")" href="@Url.Action("ListProducts", new { id = (int?)null })">همه</a>
+            <a class="catalog-chip @(!currentGroupId.HasValue || currentGroupId == 0 ? "is-active" : "")" href="@groupUrl(null)">همه</a>
             @foreach (var g in groups)
             {
-                <a class="catalog-chip @(currentGroupId == g.Id ? "is-active" : "")" href="@Url.Action("ListProducts", new { id = g.Id })">@g.GroupTitle</a>
+                <a class="catalog-chip @(currentGroupId == g.Id ? "is-active" : "")" href="@groupUrl(g.Id)">@g.GroupTitle</a>
             }
         </div>
     }
 
+    <button type="button" class="catalog-filter-toggle" aria-expanded="false" aria-controls="catalog-filters-form">
+        <i class="fa fa-sliders" aria-hidden="true"></i> فیلتر و مرتب‌سازی
+        @if (filterCount > 0)
+        {
+            <span class="catalog-filter-count">@filterCount<span class="sr-only"> فیلتر فعال</span></span>
+        }
+    </button>
     <form class="catalog-filters" id="catalog-filters-form" method="get" action="@Url.Action("ListProducts", new { id = ViewBag.GroupId })">
         @if (!string.IsNullOrEmpty(ViewBag.Query as string))
         {
             <label>عبارت جستجو<input name="query" value="@ViewBag.Query" type="search" /></label>
         }
-        <label>کد کالا<input name="code" value="@ViewBag.Code" type="search" dir="auto" placeholder="مثلاً 2369" /></label>
+        <label>کد کالا<input name="code" value="@ViewBag.Code" type="search" dir="auto" placeholder="مثلاً SR-102" /></label>
         <label for="colorId">رنگ
             @Html.DropDownList("colorId", (SelectList)ViewBag.Colors, "همهٔ رنگ‌ها")</label>
         <label for="occasion">مناسبت
@@ -127,6 +123,7 @@
             <input type="checkbox" name="onSale" value="true" checked="@onlyOnSale" />
             فروش ویژه
         </label>
+        <button type="submit">اعمال فیلترها</button>
         @if (hasFilter)
         {
             <a href="@Url.Action("ListProducts", new { id = ViewBag.GroupId })">پاک کردن فیلترها</a>
@@ -135,11 +132,11 @@
 
     @if (total == 0)
     {
-        <p class="store-message">محصولی با این فیلترها یافت نشد.</p>
+        <p class="store-message">@(string.IsNullOrEmpty(ViewBag.Query as string) ? "محصولی با این فیلترها یافت نشد." : $"محصولی برای «{ViewBag.Query}» یافت نشد.")</p>
     }
     else
     {
-        <p>@total محصول</p>
+        <p>@total محصول@(string.IsNullOrEmpty(ViewBag.Query as string) ? "" : $" برای «{ViewBag.Query}»")</p>
         <div class="store-product-grid">
             @foreach (var product in Model)
             {
@@ -159,25 +156,17 @@
                                 <div class="card-swatches" aria-label="رنگ‌بندی: @string.Join("، ", swatches)">
                                     @foreach (var sw in swatches)
                                     {
-                                        <span class="card-swatch-dot" style="background:@SwatchHex(sw)" title="@sw"></span>
+                                        <span class="card-swatch-dot" style="background:@swatch(sw)" title="@sw"></span>
                                     }
                                 </div>
                             }
                             <div class="store-product-meta">
-                                @if (prices.TryGetValue(product.Id, out var price) && price > 0)
-                                {
-                                    <span class="store-product-price">از @price.ToString("N0")<span class="store-product-currency">تومان</span></span>
-                                }
-                                else
-                                {
-                                    <span class="store-product-badge store-product-badge--out">ناموجود</span>
-                                }
+                                @await Html.PartialAsync("_CardPrice", prices.GetValueOrDefault(product.Id))
                             </div>
                         </div>
                     </a>
                     <button type="button" class="card-wish-btn @(isWished ? "is-active" : "")" data-wish-btn="@product.Id"
-                            aria-label="افزودن به علاقه‌مندی" aria-pressed="@(isWished ? "true" : "false")"
-                            style="position:absolute;top:10px;left:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(212,93,121,.22);background:rgba(255,255,255,.92);color:@(isWished ? "#d45d79" : "#8b727d");cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.08);">
+                            aria-label="افزودن به علاقه‌مندی" aria-pressed="@(isWished ? "true" : "false")">
                         <i class="fa @(isWished ? "fa-heart" : "fa-heart-o")" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -202,24 +191,20 @@
     <script>
         (function () {
             var form = document.getElementById("catalog-filters-form");
-            if (!form) return;
+            var toggle = document.querySelector(".catalog-filter-toggle");
 
-            var timer = null;
-            function applyNow() {
-                if (window.SatinoUI && window.SatinoUI.showLoader) {
-                    window.SatinoUI.showLoader("در حال اعمال فیلتر...");
-                }
-                form.submit();
-            }
-
-            form.querySelectorAll("select, input[type='checkbox']").forEach(function (el) {
-                el.addEventListener("change", applyNow);
+            toggle.addEventListener("click", function () {
+                toggle.setAttribute("aria-expanded", form.classList.toggle("is-open"));
             });
 
-            form.querySelectorAll("input[type='search'], input[type='number']").forEach(function (el) {
-                el.addEventListener("input", function () {
-                    clearTimeout(timer);
-                    timer = setTimeout(applyNow, 550);
+            form.addEventListener("submit", function () {
+                window.SatinoUI?.showLoader("در حال اعمال فیلتر...");
+            });
+
+            form.querySelectorAll("select, input[type='checkbox']").forEach(function (el) {
+                el.addEventListener("change", function () {
+                    // On a phone several filters are chosen first and applied together.
+                    if (!toggle.offsetParent) form.requestSubmit();
                 });
             });
 
@@ -238,7 +223,6 @@
                             var saved = !!(d.saved ?? d.Saved);
                             btn.classList.toggle("is-active", saved);
                             btn.setAttribute("aria-pressed", saved ? "true" : "false");
-                            btn.style.color = saved ? "#d45d79" : "#8b727d";
                             btn.innerHTML = '<i class="fa ' + (saved ? 'fa-heart' : 'fa-heart-o') + '" aria-hidden="true"></i>';
                         }
                     } catch { }

@@ -1,67 +1,77 @@
-@using Display
-@using Satino.Models
 @{
     bool monthly = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "ReportMonth", StringComparison.OrdinalIgnoreCase);
     string action = monthly ? "ReportMonth" : "ReportsDays";
-    var statuses = Enum.GetValues<StatusAllTypeFactorsEnum>();
+    string from = ViewBag.AsDate as string, to = ViewBag.ToDate as string, dateError = ViewBag.DateError as string;
+    int count = ViewBag.countFactorsToAsDate as int? ?? 0;
+    var selected = ViewBag.statusAllTypeFactorsEnum as StatusAllTypeFactorsEnum?;
+
+    var calendar = new System.Globalization.PersianCalendar();
+    string date(DateTime d) => $"{calendar.GetYear(d):0000}/{calendar.GetMonth(d):00}/{calendar.GetDayOfMonth(d):00}";
+    var today = DateTime.Today;
+    var monthStart = today.AddDays(1 - calendar.GetDayOfMonth(today));
+    var lastMonthEnd = monthStart.AddDays(-1);
+    var lastMonthStart = lastMonthEnd.AddDays(1 - calendar.GetDayOfMonth(lastMonthEnd));
+    var presets = new[] {
+        (Text: "امروز", Action: "ReportsDays", From: date(today), To: (string)null),
+        (Text: "دیروز", Action: "ReportsDays", From: date(today.AddDays(-1)), To: (string)null),
+        (Text: "۷ روز گذشته", Action: "ReportMonth", From: date(today.AddDays(-6)), To: date(today)),
+        (Text: "این ماه", Action: "ReportMonth", From: date(monthStart), To: date(today)),
+        (Text: "ماه گذشته", Action: "ReportMonth", From: date(lastMonthStart), To: date(lastMonthEnd))
+    };
 }
-<header class="dashboard-heading">
-    <h1>@(monthly ? "گزارش فروش ماهانه" : "گزارش فروش روزانه")</h1>
-    <a class="admin-action" target="_blank" rel="noopener" href="@Url.Action(action + "Print", "Report", new { area = "Admin", AsDate = ViewBag.AsDate, ToDate = ViewBag.ToDate, statusAllTypeFactorsEnum = ViewBag.statusAllTypeFactorsEnum, srch = ViewBag.Search })">
-        <i class="fa fa-print"></i> چاپ گزارش
-    </a>
-</header>
 <section class="box filter-panel" aria-label="فیلترهای گزارش">
-    <form method="get" action="@Url.Action(action,"Report",new { area = "Admin" })" class="report-filter">
-        <label>@(monthly ? "از تاریخ" : "تاریخ سفارش")
-            <input class="form-control" id="AsDate" name="AsDate" value="@ViewBag.AsDate" placeholder="سال/ماه/روز" dir="ltr" autocomplete="off" />
-        </label>
-        @if (monthly) {
-            <label>تا تاریخ<input class="form-control" id="ToDate" name="ToDate" value="@ViewBag.ToDate" placeholder="سال/ماه/روز" dir="ltr" autocomplete="off" /></label>
+    <nav class="fm-presets" aria-label="بازه‌های آماده">
+        @foreach (var preset in presets)
+        {
+            <a href="@Url.Action(preset.Action, "Report", new { area = "Admin", AsDate = preset.From, ToDate = preset.To })"
+               aria-current="@(preset.Action == action && preset.From == from && (!monthly || preset.To == to) ? "true" : null)">@preset.Text</a>
         }
-        <label>وضعیت سفارش<select class="form-control" name="statusAllTypeFactorsEnum">
-            <option value="0">همهٔ وضعیت‌ها</option>
-            @foreach (var status in statuses) {
-                <option value="@status" selected="@(Equals(status, ViewBag.statusAllTypeFactorsEnum))">@status.ToDisplay()</option>
-            }
-        </select></label>
-        <label>جستجوی فاکتور<input type="search" name="@(monthly ? "srch" : "strSrch")" value="@ViewBag.Search" class="form-control" /></label>
-        <button type="submit" class="btn btn-primary">اعمال فیلتر</button>
-        <a class="btn btn-default" href="@Url.Action(action)">پاک کردن فیلترها</a>
+    </nav>
+    <form method="get" action="@Url.Action(action, "Report", new { area = "Admin" })" class="report-filter">
+        <label>@(monthly ? "از تاریخ" : "تاریخ سفارش")
+            <input class="form-control" id="AsDate" name="AsDate" value="@from" placeholder="1405/01/05" dir="ltr" autocomplete="off" inputmode="numeric" data-persian-date
+                   aria-invalid="@(dateError != null ? "true" : null)" aria-describedby="@(dateError != null ? "date-error" : null)" />
+        </label>
+        @if (monthly)
+        {
+            <label>تا تاریخ
+                <input class="form-control" id="ToDate" name="ToDate" value="@to" placeholder="1405/01/31" dir="ltr" autocomplete="off" inputmode="numeric" data-persian-date
+                       aria-invalid="@(dateError != null ? "true" : null)" aria-describedby="@(dateError != null ? "date-error" : null)" />
+            </label>
+        }
+        <label>وضعیت سفارش
+            <select class="form-control" name="statusAllTypeFactorsEnum">
+                <option value="0">همهٔ وضعیت‌ها</option>
+                @foreach (var status in OrderStatusUi.All) { <option value="@status" selected="@(selected == status)">@OrderStatusUi.Label(status)</option> }
+            </select>
+        </label>
+        <label>جستجو
+            <input type="search" name="@(monthly ? "srch" : "strSrch")" value="@ViewBag.Search" class="form-control" placeholder="نام، موبایل یا شمارهٔ فاکتور" />
+        </label>
+        @if (dateError != null) { <p class="fm-field-error" id="date-error" role="alert"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> @dateError</p> }
+        <button type="submit" class="btn btn-primary">نمایش گزارش</button>
+        <a class="btn btn-default" href="@Url.Action(action, "Report", new { area = "Admin" })">پاک کردن فیلترها</a>
     </form>
-    @if (!monthly && ViewBag.statusAllTypeFactorsEnum != null && !string.IsNullOrWhiteSpace(ViewBag.AsDate as string)) {
-        <form method="post" action="@Url.Action(action, "Report", new { area = "Admin" })" class="report-filter bulk-status">
-            <input type="hidden" name="AsDate" value="@ViewBag.AsDate" />
+
+    @if (!monthly && selected != null && !string.IsNullOrWhiteSpace(from) && dateError == null && count > 0)
+    {
+        <form method="post" action="@Url.Action(action, "Report", new { area = "Admin" })" class="report-filter bulk-status" id="fm-day-status" data-count="@count" data-date="@from" data-current="@OrderStatusUi.Label(selected.Value)">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AsDate" value="@from" />
             <input type="hidden" name="srch" value="@ViewBag.Search" />
-            <input type="hidden" name="statusAllTypeFactorsEnum" value="@ViewBag.statusAllTypeFactorsEnum" />
-            <label>وضعیت جدید سفارش‌های این گزارش<select class="form-control" required name="change_statusAllTypeFactorsEnum">
-                <option value="">انتخاب وضعیت</option>
-                @foreach (var status in statuses) { <option value="@status">@status.ToDisplay()</option> }
-            </select></label>
-            <button class="btn btn-default" type="submit">تغییر وضعیت سفارش‌ها</button>
+            <input type="hidden" name="statusAllTypeFactorsEnum" value="@selected" />
+            <input type="hidden" name="expectedCount" value="@count" />
+            <label>وضعیت جدید برای هر @count.ToString("N0") سفارش این گزارش
+                <select class="form-control" required name="change_statusAllTypeFactorsEnum">
+                    <option value="">انتخاب وضعیت</option>
+                    @foreach (var status in OrderStatusUi.All.Where(s => s != selected)) { <option value="@status">@OrderStatusUi.Label(status)</option> }
+                </select>
+            </label>
+            <button class="btn btn-default" type="submit">تغییر وضعیت @count.ToString("N0") سفارش</button>
         </form>
-        <dialog id="confirm-status" aria-labelledby="confirm-status-title">
-            <h2 id="confirm-status-title">تأیید تغییر وضعیت سفارش‌ها</h2>
-            <p>وضعیت سفارش‌های فیلترشده به «<strong></strong>» تغییر کند؟</p>
-            <form method="dialog">
-                <button class="btn btn-default" value="cancel" autofocus>انصراف</button>
-                <button class="btn btn-primary" value="apply">تأیید تغییر</button>
-            </form>
-        </dialog>
-        <script>
-            (() => {
-                const dialog = document.getElementById("confirm-status");
-                const form = dialog.previousElementSibling;
-                form.addEventListener("submit", event => {
-                    event.preventDefault();
-                    dialog.querySelector("strong").textContent = form.elements.change_statusAllTypeFactorsEnum.selectedOptions[0].text;
-                    dialog.returnValue = "";
-                    dialog.showModal();
-                });
-                dialog.addEventListener("close", () => {
-                    if (dialog.returnValue === "apply") form.submit();
-                });
-            })();
-        </script>
+    }
+    else if (!monthly)
+    {
+        <p class="fm-hint">برای تغییر وضعیت همهٔ سفارش‌های یک روز، تاریخ و وضعیت فعلی را انتخاب کنید و گزارش را نمایش دهید.</p>
     }
 </section>

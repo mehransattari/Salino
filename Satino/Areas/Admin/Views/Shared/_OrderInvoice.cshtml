@@ -1,0 +1,66 @@
+@model Satino.Models.FactorMain
+@* One invoice: order page, single print, group print and the order modal (which loads it from the order page).
+   Needs FactorDetails loaded. ViewBag.ProductCodes and ViewBag.Store are optional. No queries here. *@
+@{
+    var codes = ViewBag.ProductCodes as Dictionary<int, string>;
+    var store = ViewBag.Store as Setting;
+    var lines = Model.FactorDetails ?? new List<FactorDetail>();
+    var totals = new OrderTotals(Model);
+    string text(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+    string place = string.Join("، ", new[] { Model.UserOstan, Model.UserCity, Model.AddressUser }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    int number = 0;
+}
+<article class="fm-invoice">
+    <table class="fm-inv-head"><tbody><tr>
+        <td>
+            <strong class="fm-inv-title">فروشگاه ساتینو</strong>
+            @if (!string.IsNullOrWhiteSpace(store?.Address)) { <div>@store.Address</div> }
+            @if (!string.IsNullOrWhiteSpace(store?.Tell)) { <div>تلفن: <bdi>@store.Tell</bdi></div> }
+        </td>
+        <td class="fm-inv-end">
+            <strong class="fm-inv-title">فاکتور <bdi>@Model.FactorNumber</bdi></strong>
+            <div>تاریخ: <bdi>@text(Model.DateCreate)</bdi> @if (!string.IsNullOrWhiteSpace(Model.Time)) { <bdi>@Model.Time</bdi> }</div>
+            <div class="@(Model.Paymentstatus == "100" ? "fm-inv-paid" : "fm-inv-unpaid")">@(Model.Paymentstatus == "100" ? "پرداخت‌شده" : "پرداخت‌نشده")</div>
+        </td>
+    </tr></tbody></table>
+
+    <div class="fm-inv-meta">
+        <div><b>خریدار:</b> @text(Model.Username) @if (!string.IsNullOrWhiteSpace(Model.UserMobile)) { <text>(<bdi>@Model.UserMobile</bdi>)</text> }</div>
+        <div><b>نشانی:</b> @text(place)</div>
+        <div><b>کد پستی:</b> <bdi>@text(Model.UserCodePosti)</bdi></div>
+        <div><b>روش ارسال:</b> @text(Model.TypeSendPostName)</div>
+        @if (!string.IsNullOrWhiteSpace(Model.PostNumber)) { <div><b>کد رهگیری پست:</b> <bdi>@Model.PostNumber</bdi></div> }
+        @if (!string.IsNullOrWhiteSpace(Model.RRN)) { <div><b>شماره مرجع بانکی:</b> <bdi>@Model.RRN</bdi></div> }
+    </div>
+
+    <table class="fm-inv-lines">
+        <thead><tr><th>#</th><th>شرح کالا</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead>
+        <tbody>
+            @foreach (var line in lines)
+            {
+                string code = null;
+                codes?.TryGetValue(line.ProductId, out code);
+                string type = !string.IsNullOrWhiteSpace(line.VariantSummary) ? line.VariantSummary : line.FarbicTypeName;
+                <tr>
+                    <td>@(++number)</td>
+                    <td>
+                        <b>@text(line.ProductName)</b>
+                        @if (!string.IsNullOrWhiteSpace(type)) { <div>@type</div> }
+                        @if (!string.IsNullOrWhiteSpace(code)) { <div class="fm-inv-code">کد <bdi>@code</bdi></div> }
+                    </td>
+                    <td>@line.DetailCount.ToString("N0")</td>
+                    <td>@line.DetailPrice.ToString("N0")</td>
+                    <td>@line.SumPrice.ToString("N0")</td>
+                </tr>
+            }
+            @if (number == 0) { <tr><td colspan="5">برای این سفارش کالایی ثبت نشده است.</td></tr> }
+        </tbody>
+    </table>
+
+    <table class="fm-inv-totals"><tbody>
+        <tr><th>جمع کالاها</th><td>@totals.ItemsTotal.ToString("N0") تومان</td></tr>
+        @if (totals.Discount > 0) { <tr><th>تخفیف</th><td><bdi>−@totals.Discount.ToString("N0")</bdi> تومان</td></tr> }
+        <tr><th>هزینهٔ ارسال</th><td>@(totals.Shipping > 0 ? totals.Shipping.ToString("N0") + " تومان" : "بدون هزینه")</td></tr>
+        <tr class="fm-inv-grand"><th>@(Model.Paymentstatus == "100" ? "مبلغ پرداخت‌شده" : "مبلغ قابل پرداخت")</th><td>@totals.Payable.ToString("N0") تومان</td></tr>
+    </tbody></table>
+</article>

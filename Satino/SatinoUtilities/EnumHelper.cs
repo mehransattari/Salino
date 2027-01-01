@@ -9,9 +9,11 @@ namespace Display
     {
         public static string ToDisplay(this Enum value, DisplayProperty property = DisplayProperty.Name)
         {
-           
+            // Orders can hold a status outside the enum, such as 0.
+            var field = value.GetType().GetField(value.ToString());
+            if (field == null) return "نامشخص";
 
-            var attribute = value.GetType().GetField(value.ToString())
+            var attribute = field
                 .GetCustomAttributes<DisplayAttribute>(false).FirstOrDefault();
 
             if (attribute == null)

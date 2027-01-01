@@ -1,68 +1,98 @@
-@model List<Satino.ViewModels.ShopCartItem>
-@using Satino.DataLayer
+@using Satino.SatinoUtilities
+@using Satino.ViewModels
+@model WholesalePage
 @{
-    ViewBag.Title = "خرید عمده";
-    using var db = new SatinoContext();
-    int minimum = Math.Max(1, (int?)ViewBag.Minimum ?? 1);
+    ViewBag.Title = "سبد عمده | ساتینو";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var group = Model.Wholesale?.Group;
+    long total = Model.Cart.Sum(l => (long)l.sumproduct);
+    int designs = Wholesale.Designs(Model.Cart);
+    var missing = (group?.MinOrderAmount ?? 0) - total;
 }
-<section class="store-home catalog" dir="rtl">
-    <nav aria-label="مسیر صفحه"><a href="/">صفحه اصلی</a> / خرید عمده</nav>
-    <h1>خرید عمده</h1>
-    @if (TempData["MajorMessage"] is string message) { <p class="store-message" role="alert">@message</p> }
-    @if (ViewBag.Minimum == null) { <p>خرید عمده در حال حاضر فعال نیست.</p> }
-    else {
-        <form class="catalog-filters" method="get">
-            <label for="groupId">گروه کالا
-                    @Html.DropDownList("groupId", (SelectList)ViewBag.Groups, "انتخاب گروه", new { required = "required" })</label>
-            <button>نمایش کالاهای گروه</button>
-        </form>
-        @if (ViewBag.Group != null) {
-            <form class="catalog-filters" method="get">
-                <input type="hidden" name="groupId" value="@ViewBag.Group" />
-                <label for="productId">کد کالا
-                    @Html.DropDownList("productId", (SelectList)ViewBag.Products, "انتخاب کالا", new { required = "required" })</label>
-                <button>نمایش رنگ و پارچه</button>
-            </form>
-        }
-        @if (ViewBag.Product != null) {
-            <form class="catalog-filters" method="post">
-                <input type="hidden" name="groupId" value="@ViewBag.Group" /><input type="hidden" name="productId" value="@ViewBag.Product" />
-                <label for="colorId">رنگ
-                    @Html.DropDownList("colorId", (SelectList)ViewBag.Colors, "انتخاب رنگ", new { required = "required" })</label>
-                <label for="FarbicId">پارچه
-                    @Html.DropDownList("FarbicId", (SelectList)ViewBag.Fabrics, "انتخاب پارچه", new { required = "required" })</label>
-                <label>تعداد (حداقل @minimum)<input type="number" name="countcart" min="@minimum" value="@minimum" required /></label>
-                <button>افزودن به سبد عمده</button>
-            </form>
-        }
+@section styles { <link rel="stylesheet" href="~/Content/css/wholesale.css" asp-append-version="true" /> }
+
+<div class="container satino-page ws-page">
+    <nav class="satino-breadcrumb" aria-label="مسیر صفحه">
+        <a href="/">صفحه اصلی</a><span class="sep">/</span><span class="current">خرید عمده و همکاری</span>
+    </nav>
+    <h1 class="ws-title">خرید با قیمت @(group?.Title ?? "عمده")</h1>
+    @await Html.PartialAsync("_WholesaleMessages")
+
+    @if (group == null)
+    {
+        <div class="satino-card"><p>خرید عمده برای حساب شما در حال حاضر فعال نیست. برای پیگیری از <a href="/Home/Contact">تماس با ما</a> کمک بگیرید.</p></div>
     }
-    <h2>سبد خرید عمده</h2>
-    @if (Model.Count == 0) { <p>سبد خرید عمده خالی است.</p> }
-    else {
-        @foreach (var line in Model) {
-            <article class="major-line">
-                <img src="~/Content/imgpro/@line.Imgpath" alt="" loading="lazy" />
-                <div><a href="/Product/DetailProduct/@line.ProductID"><bdi>@line.CodeKala</bdi></a>
-                    <p>@db.FarbicTypes.Find(line.FarbictypeId)?.tiltle · @db.Colors.Find(line.colorId)?.color</p>
-                    <p>هر عدد @line.Farbictypeprice.ToString("N0") تومان · جمع @line.sumproduct.ToString("N0") تومان</p>
-                </div>
-                <form method="post" action="/Product/RefreshMajor">
-                    <input type="hidden" name="FarbicTypeProductId" value="@line.FarbicTypeProductId" /><input type="hidden" name="colorId" value="@line.colorId" />
-                    <label>تعداد <input type="number" name="Count" value="@line.Count" min="@minimum" required /></label>
-                    <button>به‌روزرسانی</button>
+    else
+    {
+        <section class="satino-card" aria-labelledby="ws-find">
+            <h2 class="ws-subtitle" id="ws-find">افزودن کالا</h2>
+            <form method="get" action="/Product/Majorshopping" class="ws-search">
+                <label class="sr-only" for="ws-search">نام یا کد کالا</label>
+                <input id="ws-search" type="search" name="search" value="@Model.Search" placeholder="نام یا کد کالا" required />
+                <button class="ws-button">جستجو</button>
+                <a href="/Product/ListProducts">دیدن همهٔ محصول‌ها</a>
+            </form>
+            @if (!string.IsNullOrEmpty(Model.Search) && Model.Found.Count == 0) { <p>کالای موجودی با این نام یا کد پیدا نشد.</p> }
+            @foreach (var product in Model.Found)
+            {
+                <details class="ws-found" open="@(Model.Found.Count == 1)">
+                    <summary><img src="~/Content/imgpro/@(product.ImgMainMob ?? product.ImgMain)" alt="" loading="lazy" /> <span>@product.Name <small>کد <bdi>@product.CodeKala</bdi></small></span></summary>
+                    @await Html.PartialAsync("_WholesaleTable", new WholesaleTable(product, Model.Wholesale, Model.Search))
+                </details>
+            }
+        </section>
+
+        <section class="satino-card" id="cart" aria-labelledby="ws-cart">
+            <h2 class="ws-subtitle" id="ws-cart">سبد عمده</h2>
+            @if (Model.Cart.Count == 0) { <p>سبد عمدهٔ شما خالی است. کالا را جستجو کنید یا از صفحهٔ هر محصول تعداد بزنید.</p> }
+            else
+            {
+                <p class="ws-rule">@Model.Cart.Sum(l => l.Count).ToString("N0") عدد از @designs.ToString("N0") طرح</p>
+                <table class="ws-table ws-cart">
+                    <thead><tr><th>کالا</th><th>قیمت هر عدد</th><th>تعداد</th><th>جمع</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in Model.Cart)
+                        {
+                            var product = Model.Products[line.ProductID];
+                            var offer = Wholesale.OfferOf(Model.Offers, line);
+                            var next = Model.Wholesale.Steps(offer).Where(s => s.Price < line.Farbictypeprice).OrderBy(s => s.Designs).ThenBy(s => s.Quantity).FirstOrDefault();
+                            <tr data-event-item="@product.Id" data-name="@product.Name" data-unit="@line.Farbictypeprice" data-count="@line.Count">
+                                <td data-label="کالا">
+                                    <a class="ws-product" href="/Product/DetailProduct/@product.Id#wholesale"><img src="~/Content/imgpro/@line.Imgpath" alt="" loading="lazy" />
+                                        <span>@product.Name <small>@offer.Summary</small></span></a>
+                                </td>
+                                <td data-label="قیمت هر عدد">@line.Farbictypeprice.ToString("N0")
+                                    @if (next != null) { <small class="ws-next">@next.Price.ToString("N0") با @next.Quantity.ToString("N0") عدد@(next.Designs > 1 ? $" و {next.Designs:N0} طرح" : "")</small> }</td>
+                                <td data-label="تعداد">
+                                    <form method="post" action="/Wholesale/Update" class="ws-count">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="VariantId" value="@line.VariantId" /><input type="hidden" name="LinkId" value="@line.FarbicTypeProductId" /><input type="hidden" name="ColorId" value="@line.colorId" />
+                                        <input type="number" name="Count" value="@line.Count" min="@Model.Wholesale.Minimum(product.Id)" max="@(offer.Stock ?? 100000)" step="@Model.Wholesale.Pack(product.Id)" inputmode="numeric" aria-label="تعداد @product.Name @offer.Summary" />
+                                        <button>ثبت</button>
+                                        <button name="remove" value="true" formnovalidate aria-label="حذف @product.Name @offer.Summary">حذف</button>
+                                    </form>
+                                </td>
+                                <td data-label="جمع">@line.sumproduct.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <form method="post" action="/Payment/Payment" class="ws-checkout">
+                    <input type="hidden" name="cart" value="wholesale" />
+                    @if (Model.Shipping.Count > 0)
+                    {
+                        <label>روش ارسال
+                            <select name="sendtypeId" required>
+                                <option value="">انتخاب روش ارسال</option>
+                                @foreach (var method in Model.Shipping) { <option value="@method.Id">@method.NameHaml · @(int.TryParse(method.PriceHaml, out var cost) ? cost.ToString("N0") : method.PriceHaml) تومان</option> }
+                            </select></label>
+                    }
+                    <p class="ws-total">جمع کالاها <strong>@total.ToString("N0")</strong> تومان</p>
+                    @if (missing > 0) { <p class="ws-message" role="status">حداقل مبلغ سفارش @group.MinOrderAmount.Value.ToString("N0") تومان است؛ @missing.ToString("N0") تومان دیگر کالا اضافه کنید.</p> }
+                    else { <button class="ws-button">ادامه و تأیید نشانی</button> }
                 </form>
-                <form method="post" action="/Product/DeleteFromMajor/@line.FarbicTypeProductId">
-                    <input type="hidden" name="colorId" value="@line.colorId" /><button>حذف</button>
-                </form>
-            </article>
-        }
-        <p>جمع کالاها <strong>@Model.Sum(l => l.sumproduct).ToString("N0") تومان</strong></p>
-        <form class="catalog-filters" method="get" action="/Payment/Payment">
-            <input type="hidden" name="countProduct" value="@Model.Sum(l => l.Count)" />
-            <label>روش ارسال<select name="sendtypeId" required><option value="">انتخاب روش ارسال</option>
-                @foreach (var method in ViewBag.Shipping) { <option value="@method.Id">@method.NameHaml · @method.PriceHaml تومان</option> }
-            </select></label>
-            <button>ادامهٔ سفارش</button>
-        </form>
+            }
+        </section>
     }
-</section>
+</div>

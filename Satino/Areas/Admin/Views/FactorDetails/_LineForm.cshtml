@@ -1,0 +1,59 @@
+@model Satino.Models.FactorDetail
+@* Fields of Create and Edit. The admin picks a product and its type; admin-orders.js fills the hidden fields. *@
+@{
+    var order = ViewBag.Order as FactorMain;
+    var products = ViewBag.LineProducts as List<OrderLineProduct> ?? new List<OrderLineProduct>();
+    bool paid = order?.Paymentstatus == "100";
+    bool known = products.Any(p => p.Id == Model.ProductId);
+}
+@if (paid)
+{
+    <div class="box fm-form"><p class="fm-lock"><i class="fa fa-lock" aria-hidden="true"></i> این سفارش پرداخت شده است و اقلام آن قابل تغییر نیست.</p></div>
+    return;
+}
+<div class="box fm-form">
+    <form method="post" id="fm-line-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="FactorMainId" />
+        <input type="hidden" asp-for="ProductName" />
+        <input type="hidden" asp-for="FarbicTypeId" />
+        <input type="hidden" asp-for="FarbicTypeName" />
+        <input type="hidden" asp-for="VariantId" />
+        <input type="hidden" asp-for="VariantSummary" />
+        <input type="hidden" asp-for="SumPrice" />
+        <div asp-validation-summary="All" class="fm-field-error" role="alert"></div>
+
+        <div class="fm-field">
+            <label for="fm-line-search">جستجوی کالا</label>
+            <input class="form-control" type="search" id="fm-line-search" placeholder="نام یا کد کالا" autocomplete="off" />
+        </div>
+        <div class="fm-field">
+            <label asp-for="ProductId">کالا</label>
+            <select id="ProductId" name="ProductId" class="form-control" required>
+                <option value="">انتخاب کالا</option>
+                @if (Model.ProductId > 0 && !known) { <option value="@Model.ProductId" selected>@Model.ProductName (در فروشگاه نیست)</option> }
+                @foreach (var product in products) { <option value="@product.Id" selected="@(product.Id == Model.ProductId)">@product.Name (@product.Code)</option> }
+            </select>
+            <small id="fm-line-found" role="status"></small>
+        </div>
+        <div class="fm-field">
+            <label for="fm-line-type">جنس، اندازه و رنگ</label>
+            <select id="fm-line-type" class="form-control" required disabled><option value="">اول کالا را انتخاب کنید</option></select>
+        </div>
+        <div class="fm-field-row">
+            <div class="fm-field">
+                <label asp-for="DetailCount">تعداد</label>
+                <input asp-for="DetailCount" class="form-control" type="number" inputmode="numeric" dir="ltr" min="1" max="10000" required />
+            </div>
+            <div class="fm-field">
+                <label asp-for="DetailPrice">قیمت واحد (تومان)</label>
+                <input asp-for="DetailPrice" class="form-control" type="number" inputmode="numeric" dir="ltr" min="0" max="2000000000" required />
+            </div>
+        </div>
+        <p class="fm-form-total">جمع این ردیف <strong><output id="fm-line-sum">0</output> تومان</strong></p>
+        <button type="submit" class="btn btn-primary">@(Model.Id > 0 ? "ذخیرهٔ تغییرها" : "افزودن به سفارش")</button>
+        <a class="btn btn-default" href="/Admin/FactorDetails/Index/@Model.FactorMainId">انصراف</a>
+    </form>
+    <script type="application/json" id="fm-line-products">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(products))</script>
+</div>

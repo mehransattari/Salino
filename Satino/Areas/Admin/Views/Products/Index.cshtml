@@ -1,181 +1,205 @@
-  
-
-@model X.PagedList.IPagedList<Satino.Models.Product>
-@using X.PagedList.Mvc.Core
-@using Satino.DataLayer;
+@model IPagedList<ProductRow>
 @{
-    ViewBag.Title = "Index";
+    ViewBag.Title = "محصولات";
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
-    int counter = @ViewBag.counter;
-    SatinoContext db = new SatinoContext();
+    var filter = (ProductFilter)ViewBag.Filter;
+    var counts = (Dictionary<string, int>)ViewBag.Counts;
+    var groups = (List<GroupProduct>)ViewBag.Groups;
+    var occasions = (List<Monasebat>)ViewBag.Occasions;
+    int Count(string key) => counts.GetValueOrDefault(key);
+    var tabs = new[]
+    {
+        (Key: (string)null, Text: "همه", Number: Count("published") + Count("draft")), (Key: "published", Text: "منتشرشده", Number: Count("published")),
+        (Key: "draft", Text: "پیش‌نویس", Number: Count("draft")), (Key: "archived", Text: "بایگانی", Number: Count("archived"))
+    };
+    var current = tabs.Any(t => t.Key == filter.Status) ? filter.Status : null;
+    var filtered = filter.Search != null || filter.GroupId != null || filter.OccasionId != null || filter.Stock != null || filter.Missing != null;
 }
 
-<script src="~/Content/sweetalert/sweetalert.js"></script>
-
 <section class="content-header">
-    <h1>
-        محصولات
-        <a class="btn btn-app" href="/Admin/Products/Create">
-            <i class="fa fa-hand-pointer-o"></i> محصول جدید
-        </a>
-        <a class="btn btn-app" href="/Admin/Products/Index">
-            <i class="fa fa-repeat"></i> به روزرسانی
-        </a>
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="/Admin/Default/Index"><i class="fa fa-dashboard"></i> مدیریت</a></li>
-        <li class="active"><a href="/Admin/Products/Index"> محصولات</a></li>
-    </ol>
+    <h1>محصولات</h1>
+    <a class="btn btn-app" href="@Url.Action("Create", new { returnUrl = CurrentListUrl })"><i class="fa fa-plus" aria-hidden="true"></i> محصول تازه</a>
 </section>
 
-<section class="content  "id="applistMonasebat">
+<nav class="settings-tabs" aria-label="وضعیت محصول‌ها">
+    @foreach (var tab in tabs)
+    {
+        <a href="@Url.Action("Index", new { status = tab.Key })" aria-current="@(tab.Key == current ? "page" : null)">@tab.Text <span class="pc-count">@tab.Number.ToString("N0")</span></a>
+    }
+</nav>
 
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box box box-info">
-
-                <div class="box-header"><partial name="_ListFilters" /></div>
-                <!-- /.box-header -->
-                <div class="box-body table-responsive no-padding">
-                    <table class="table table-hover">
-                        <tbody>
-                            <tr>
-                                <th>انتخاب</th><th>تصویر</th><th>کد کالا</th><th>نام محصول</th><th>گروه</th><th>وضعیت نمایش</th><th>عملیات</th>
-                            </tr>
-                            @foreach (var item in Model)
-                            {
-                                <tr>
-                                    <td><input type="checkbox" aria-label="انتخاب @item.Name" value="@item.Id" v-model="checkedNames" /></td>
-                                    <td>
-                                        @if (!string.IsNullOrWhiteSpace(item.ImgMainMob))
-                                        {
-                                            <img class="list-thumbnail" src="~/Content/imgpro/@item.ImgMainMob" alt="تصویر @item.Name" onerror="this.hidden=true;this.nextElementSibling.hidden=false" />
-                                            <span hidden>بدون تصویر</span>
-                                        }
-                                        else { <span>بدون تصویر</span> }
-                                    </td>
-                                    <td>@item.CodeKala</td><td>@item.Name</td><td>@(item.GroupProduct?.GroupTitle)</td>
-                                    <td>@(item.IsShow ? "نمایان" : "پنهان")</td>
-                                    <td><details class="row-actions">
-                                            <summary>عملیات</summary>
-                                            <ul>
-                                               <li>@Html.ActionLink("ویرایش", "Edit", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-danger btn-flat", @style = "color:white" })</li>
-                                                <li>@Html.ActionLink("جزئیات", "Details", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-info btn-flat", @style = "color:white" })</li>
-                                                <li>
-                                                   @Html.ActionLink("حذف", "Delete", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-warning btn-flat", @style = "color:white" })
-                                                   
-                                                </li>
-                                                <li>
-                                                    @Html.ActionLink("گالری تصاویر", "Index", "Galleries", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-primary btn-flat", @style = "color:white" })
-
-                                                </li>
-
-                                            </ul>
-                                        </details>
-
-                                    </td>
-
-                                </tr>
-                                counter++;
-                            }
-
-                        </tbody>
-                    </table>
-
-                 
+<div class="box" id="fm-page">
+    <div class="box-header">
+        <form method="get" action="@Url.Action("Index")" class="admin-list-filters">
+            @if (current != null) { <input type="hidden" name="status" value="@current" /> }
+            <label>جستجو<input class="form-control" type="search" name="search" value="@filter.Search" placeholder="نام، کد یا SKU" /></label>
+            <details class="pc-more-filters" open="@(filtered && (filter.GroupId ?? filter.OccasionId) != null || filter.Stock != null || filter.Missing != null)">
+                <summary>فیلترهای بیشتر</summary>
+                <div>
+                    <label>دسته<select class="form-control" name="groupId">
+                        <option value="">همه</option>
+                        @foreach (var g in groups) { <option value="@g.Id" selected="@(g.Id == filter.GroupId)">@g.GroupTitle</option> }
+                    </select></label>
+                    <label>مناسبت<select class="form-control" name="occasionId">
+                        <option value="">همه</option>
+                        @foreach (var o in occasions) { <option value="@o.Id" selected="@(o.Id == filter.OccasionId)">@o.MonasebatTitle</option> }
+                    </select></label>
+                    <label>موجودی<select class="form-control" name="stock">
+                        <option value="">همه</option>
+                        <option value="in" selected="@(filter.Stock == "in")">قابل خرید</option>
+                        <option value="low" selected="@(filter.Stock == "low")">رو به اتمام</option>
+                        <option value="out" selected="@(filter.Stock == "out")">ناموجود</option>
+                    </select></label>
+                    <label>کمبود<select class="form-control" name="missing">
+                        <option value="">همه</option>
+                        <option value="image" selected="@(filter.Missing == "image")">بدون عکس</option>
+                        <option value="price" selected="@(filter.Missing == "price")">بدون قیمت</option>
+                    </select></label>
                 </div>
-
-                <div class="box-footer no-padding">
-                    <div class="mailbox-controls">
-                        <!-- Check all button -->
-                        <div class="pull-right">
-                            @if (db.Monasebats.Count() != 0)
-                            {
-                                foreach (var item in db.Monasebats)
-                                {
-                                    <button v-bind:disabled="isDisabled" v-on:click="AddToMonasebat(@item.Id)" type="button" class="btn btn-success btn-sm checkbox-toggle">
-                                        افزودن به مناسبت @item.MonasebatTitle  <i class="fa   fa-plus-square"></i>
-                                    </button>
-                                    <input hidden v-model="TitleMonasebat" value="@item.MonasebatTitle" />
-
-                                }
-                            }
-
-                   
-                        </div>
-                    </div>
-                </div>
-                <!-- /.box-body -->
-          <div class="container">
-              @Html.PagedListPager(Model, page => Url.Action("Index", ListPage(page)))
-          </div>
-                 
-           
-            </div>
-            <!-- /.box -->
-        </div>
+            </details>
+            <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+            @if (filtered) { <a class="btn btn-default" href="@Url.Action("Index", new { status = current })">پاک کردن فیلترها</a> }
+        </form>
     </div>
 
-</section>
+    <p class="fm-page-msg" id="fm-page-msg" role="status" hidden></p>
 
-@section scripts{
-    <script src="~/Scripts/vue.js"></script>
-    <script src="~/Scripts/jquery-1.10.2.min.js"></script>
-    <script>
-        var applist1 = new Vue({
-
-            el: "#applistMonasebat",
-
-            data: {
-                checkedNames: [],
-                
-            },
-            // متدها
-            methods: {
-                //____________________________________________________________________
-                AddToMonasebat(id) {
-                    vm = this;
-                    $.ajax({
-                        url: "/Admin/Products/AddToMonasebat",
-                        type: "Post",
-                        data:
-                        {
-                            checkedNames: vm.checkedNames,
-                            id: id
-                        }
-                    }).done(function () {
-                        swal("موفق", "کالاهای مورد نظر با موفقیت  ثبت شد.", "success");
-                    });
-
-                },
-                //____________________________________________________________________
-            
-            },
-
-            computed: {
-                //____________________________________________________________________
-                //خاموش کردن دکمه ها تا زمانی کهچک باکس انتخاب شود
-                   isDisabled: function () {
-                       debugger
-                    if(this.checkedNames=="")
-                    {
-                        return true
-                    }
-                    else {
-                        return false;
-                    }
-
-                    }
-
-
-                //____________________________________________________________________
-
-
+    <form class="fm-bulk-bar" id="pc-bulk" hidden>
+        <strong><span id="pc-bulk-num">0</span> محصول انتخاب شده</strong>
+        <label for="pc-bulk-job">کار گروهی</label>
+        <select class="form-control" id="pc-bulk-job" required>
+            <option value="">انتخاب کار</option>
+            <option value="publish">انتشار در فروشگاه</option>
+            <option value="hide">پنهان کردن</option>
+            <option value="percent" data-field="percent">تغییر درصدی قیمت</option>
+            <option value="group" data-field="group">بردن به دستهٔ دیگر</option>
+            @if (occasions.Count > 0)
+            {
+                <option value="occasion" data-field="occasion">افزودن به مناسبت</option>
+                <option value="unoccasion" data-field="occasion">برداشتن از مناسبت</option>
             }
+            <option value="archive">بایگانی</option>
+            <option value="restore">خروج از بایگانی</option>
+        </select>
+        <select class="form-control" data-value-for="group" aria-label="دستهٔ تازه" hidden>
+            @foreach (var g in groups) { <option value="@g.Id">@g.GroupTitle</option> }
+        </select>
+        <select class="form-control" data-value-for="occasion" aria-label="مناسبت" hidden>
+            @foreach (var o in occasions) { <option value="@o.Id">@o.MonasebatTitle</option> }
+        </select>
+        <span class="pc-percent" data-value-for="percent" hidden>
+            <select class="form-control" aria-label="جهت تغییر"><option value="1">افزایش</option><option value="-1">کاهش</option></select>
+            <input class="form-control" type="text" inputmode="numeric" data-number placeholder="درصد" aria-label="درصد تغییر" />
+        </span>
+        <button type="submit" class="btn btn-primary">انجام</button>
+        <button type="button" class="btn btn-default" id="pc-bulk-clear">لغو انتخاب</button>
+        <p class="fm-inline-msg" id="pc-bulk-msg" role="status"></p>
+    </form>
 
-        });
+    @if (Model.Count == 0)
+    {
+        <div class="fm-empty">
+            <strong>@(filtered ? "محصولی با این فیلترها پیدا نشد." : "محصولی در این بخش نیست.")</strong>
+        </div>
+    }
+    else
+    {
+        <div class="box-body no-padding">
+            <table class="table table-hover" id="pc-table">
+                <thead>
+                    <tr>
+                        <th><label class="fm-tick"><input type="checkbox" id="pc-select-all" aria-label="انتخاب همهٔ محصول‌های این صفحه" /></label></th>
+                        <th>محصول</th>
+                        <th>دسته</th>
+                        <th>قیمت</th>
+                        <th>موجودی</th>
+                        <th>تنوع</th>
+                        <th>وضعیت</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><label class="fm-tick"><input type="checkbox" class="fm-row-check" value="@item.Id" aria-label="انتخاب @item.Name" /></label></td>
+                            <td>
+                                <a class="pc-product" href="@Url.Action("Edit", new { id = item.Id, returnUrl = CurrentListUrl })">
+                                    @if (string.IsNullOrWhiteSpace(item.Image)) { <span class="pc-thumb pc-thumb--none"><i class="fa fa-picture-o" aria-hidden="true"></i><span class="sr-only">بدون عکس</span></span> }
+                                    else { <img class="pc-thumb" src="~/Content/imgpro/@item.Image" alt="" loading="lazy" /> }
+                                    <span><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.Code) ? "بدون کد" : "کد ")<bdi>@item.Code</bdi></small></span>
+                                </a>
+                            </td>
+                            <td>@item.Group</td>
+                            <td>
+                                @if (item.MinPrice == 0) { <span class="fm-pill fm-pill--warn">بدون قیمت</span> }
+                                else
+                                {
+                                    <span class="fm-money"><strong>@item.MinPrice.ToString("N0")</strong>@if (item.MaxPrice > item.MinPrice) { <text> تا <strong>@item.MaxPrice.ToString("N0")</strong></text> } <small>تومان</small></span>
+                                }
+                            </td>
+                            <td>
+                                @if (!item.Buyable) { <span class="fm-pill fm-pill--danger">ناموجود</span> }
+                                else if (item.Unlimited) { <span>نامحدود</span> }
+                                else { <span>@item.Stock.ToString("N0") عدد</span> }
+                            </td>
+                            <td>@item.VariantCount.ToString("N0")</td>
+                            <td>
+                                @if (item.Archived) { <span class="fm-pill fm-pill--muted">بایگانی</span> }
+                                else if (item.IsShow) { <span class="fm-pill fm-pill--ok">منتشرشده</span> }
+                                else { <span class="fm-pill fm-pill--warn">پیش‌نویس</span> }
+                            </td>
+                            <td>
+                                <div class="fm-row-actions">
+                                    <a class="fm-act-btn fm-act-btn--primary" href="@Url.Action("Edit", new { id = item.Id, returnUrl = CurrentListUrl })">ویرایش</a>
+                                    <button type="button" class="fm-act-btn" data-quick="@item.Id">قیمت و موجودی</button>
+                                    <button type="button" class="fm-act-btn" data-copy="@item.Id" data-name="@item.Name" aria-label="کپی @item.Name">کپی</button>
+                                    @if (item.IsShow) { <a class="fm-act-btn" href="/Product/DetailProduct/@item.Id" target="_blank" rel="noopener" title="دیدن در سایت" aria-label="دیدن @item.Name در سایت"><i class="fa fa-external-link" aria-hidden="true"></i></a> }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.PageCount > 1)
+        {
+            <div class="box-footer">@Html.PagedListPager(Model, page => Url.Action("Index", ListPage(page)))</div>
+        }
+    }
+</div>
 
-    </script>
+<dialog class="fm-modal" id="pc-quick" aria-labelledby="pc-quick-title">
+    <header class="fm-modal-head">
+        <h2 id="pc-quick-title" tabindex="-1" autofocus>ویرایش سریع</h2>
+        <button type="button" class="fm-modal-close" data-close aria-label="بستن پنجره">&times;</button>
+    </header>
+    <form class="pc-quick-form" id="pc-quick-form">
+        <div class="fm-modal-body">
+            <div class="pc-grid">
+                <div class="fm-field"><label for="pcq-name">نام محصول</label><input class="form-control" id="pcq-name" maxlength="100" required /></div>
+                <div class="fm-field"><label for="pcq-code">کد محصول</label><input class="form-control" id="pcq-code" maxlength="100" dir="ltr" /></div>
+                <div class="fm-field"><label for="pcq-group">دسته</label><select class="form-control" id="pcq-group">
+                    @foreach (var g in groups) { <option value="@g.Id">@g.GroupTitle</option> }
+                </select></div>
+                <label class="pc-switch"><input type="checkbox" id="pcq-publish" /> <span>در فروشگاه دیده شود</span></label>
+            </div>
+            <div id="pc-quick-rows"></div>
+        </div>
+        <footer class="fm-modal-foot">
+            <p class="fm-inline-msg" id="pc-quick-msg" role="status"></p>
+            <div class="fm-page-actions">
+                <button type="button" class="btn btn-default" data-close>انصراف</button>
+                <button type="submit" class="btn btn-primary">ذخیره</button>
+            </div>
+        </footer>
+    </form>
+</dialog>
 
+<partial name="_AdminDialogs" />
 
+@section styles { <link rel="stylesheet" href="~/Content/css/admin-catalog.css" asp-append-version="true" /> }
+@section scripts {
+    <script src="~/Content/js/admin-core.js" asp-append-version="true"></script>
+    <script src="~/Content/js/admin-catalog.js" asp-append-version="true"></script>
 }

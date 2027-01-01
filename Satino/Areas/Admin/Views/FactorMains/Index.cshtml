@@ -1,266 +1,134 @@
-
-
 @model X.PagedList.IPagedList<Satino.Models.FactorMain>
 @using X.PagedList.Mvc.Core
-@using Satino.DataLayer;
-@using Satino.ToShamsi
-@using Satino.Models;
-@using Display;
 @{
-    ViewBag.Title = "Index";
+    ViewBag.Title = "مدیریت سفارش‌ها";
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
 
-    SatinoContext db = new SatinoContext();
-    int counter = @ViewBag.counter;
-    int ShowOkpayment = (ViewBag.ShowOkpayment == null) ? 1 : Convert.ToInt32(ViewBag.ShowOkpayment);
-
+    int totalOrders = ViewBag.TotalOrders as int? ?? Model.TotalItemCount;
+    int paidCount = ViewBag.PaidCount as int? ?? 0;
+    int pendingCount = ViewBag.PendingCount as int? ?? 0;
+    long paidRevenue = ViewBag.PaidRevenue as long? ?? 0L;
+    long unpaidAmount = ViewBag.UnpaidAmount as long? ?? 0L;
+    long returnedAmount = ViewBag.ReturnedAmount as long? ?? 0L;
+    int payment = ViewBag.ShowOkpayment as int? ?? 1;
+    var itemCounts = ViewBag.ItemCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
 }
 
-<section class="content-header"><h1>سفارش‌ها <a class="btn btn-app" href="@Url.Action("Create")">ایجاد سفارش</a></h1></section>
-<div class="col-md-12" id="applist">
-    <div class="box box-primary">
-        <div class="box-header"><partial name="_ListFilters" /></div>
-                <!-- /.box-header -->
-        <div class="box-body no-padding">
+<section class="content-header">
+    <h1>سفارش‌ها</h1>
+    <a class="btn btn-app" href="@Url.Action("Create")"><i class="fa fa-plus" aria-hidden="true"></i> ثبت سفارش دستی</a>
+</section>
 
-            <div class="table-responsive mailbox-messages">
-                @*انتخاب همه :   <input type="checkbox" v-model="selectAll">*@
+@if (TempData["StatusMessage"] is string message) { <p class="alert alert-success" role="status">@message</p> }
 
-                <table class="table table-hover">
-                    <tbody>
-                        <tr>
-                            <th>انتخاب</th><th>شماره فاکتور</th><th>مشتری</th><th>مبلغ نهایی</th><th>وضعیت سفارش</th><th>پرداخت</th><th>تاریخ خرید</th><th>عملیات</th>
-                        </tr>
-                        @foreach (var item in Model)
-                        {
-                            <tr>
-                                <td><input type="checkbox" value="@item.Id" v-model="checkedNames" aria-label="انتخاب فاکتور @item.FactorNumber" /></td>
-                                <td>@item.FactorNumber</td><td>@item.Username <small>@item.UserMobile</small></td>
-                                <td>@item.SumAllPrice.ToString("N0") تومان</td><td>@item.StatusAll.ToDisplay()</td>
-                                <td>@(item.Paymentstatus == "100" ? "پرداخت شده" : "تأیید نشده") <small>@item.RRN</small></td>
-                                <td>@item.DateCreate <small>@item.Time</small></td>
-                                <td><details class="row-actions">
-                                            <summary>عملیات</summary>
-                                            <ul>
-                                           
-                                            <li>@Html.ActionLink("جزئیات", "Details", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-info btn-flat", @style = "color:white" })</li>
-                                     
-                                            <li>
-                                                @Html.ActionLink("زیرفاکتور ", "Index", "FactorDetails", new { returnUrl = CurrentListUrl, id = item.Id }, new { @class = "btn btn-block btn-primary btn-flat", @style = "color:white" })
-                                            </li>
-                                            <li>
-                                                @Html.ActionLink("چاپ سفارش ", "ReportFactors", new { returnUrl = CurrentListUrl, id = item.Id, typesend = item.TypeSendPostId, Discount = item.Discount }, new { @class = "btn btn-block btn-success btn-flat", @style = "color:white" })
-                                            </li>
-                                        </ul>
-                                        </details>
-
-                                </td>
-                            </tr>
-                            counter++;
-                        }
-                     
-                    </tbody>
-                </table>
-             
-                <!-- /.table -->
-
-                <div class="container">
-                    @Html.PagedListPager(Model, page => Url.Action("Index", ListPage(page)))
-                </div>
-
-            </div>
-            <!-- /.mail-box-messages -->
-        </div>
-        <!-- /.box-body -->
-        <div class="box-footer no-padding">
-            <div class="mailbox-controls">
-                <!-- Check all button -->
-                <div class="pull-right">
-                    <button v-bind:disabled="isDisabled" v-on:click="Pending()" type="button" class="btn btn-info btn-sm checkbox-toggle">
-                        درحال بررسی <i class="fa  fa-hourglass-o"></i>
-                    </button>
-                    <button v-bind:disabled="isDisabled" v-on:click="preparing()" type="button" class="btn btn-danger btn-sm checkbox-toggle">
-                        درحال آماده سازی <i class="fa  fa-hourglass-2 (alias)"></i>
-                    </button>
-                    <button v-bind:disabled="isDisabled" v-on:click="sending()" type="button" class="btn btn-primary btn-sm checkbox-toggle">
-                        درحال ارسال <i class="fa  fa-hourglass"></i>
-                    </button>
-                    <button v-bind:disabled="isDisabled" v-on:click="Sent()" type="button" class="btn btn-success btn-sm checkbox-toggle">
-                        ارسال شد <i class="fa fa-send"></i>
-                    </button>
-                    <button v-bind:disabled="isDisabled" v-on:click="error()" type="button" class="btn btn-warning btn-sm checkbox-toggle">
-                        ایراد فنی <i class="fa fa-eraser"></i>
-                    </button>
-                    <button v-bind:disabled="isDisabled" v-on:click="Returns()" type="button" class="btn btn-info btn-sm checkbox-toggle">
-                        مرجوعی <i class="fa fa-backward"></i>
-                    </button>
-                </div>
-
-            </div>
-        </div>
+<section class="metric-grid fm-metrics" aria-label="خلاصهٔ سفارش‌های این فیلتر">
+    <div class="metric-card">
+        <span>فروش پرداخت‌شده</span>
+        <strong>@paidRevenue.ToString("N0") <small>تومان</small></strong>
     </div>
-    <!-- /. box -->
+    <div class="metric-card">
+        <span>سفارش‌های این فیلتر</span>
+        <strong>@totalOrders.ToString("N0")</strong>
+        <small>@paidCount.ToString("N0") پرداخت‌شده</small>
+    </div>
+    <div class="metric-card">
+        <span>در انتظار بررسی یا آماده‌سازی</span>
+        <strong>@pendingCount.ToString("N0")</strong>
+    </div>
+    @if (payment != 1)
+    {
+        <div class="metric-card">
+            <span>پرداخت‌نشده (جزو فروش نیست)</span>
+            <strong>@unpaidAmount.ToString("N0") <small>تومان</small></strong>
+        </div>
+    }
+    @if (payment != 2)
+    {
+        <div class="metric-card">
+            <span>مرجوعی (جزو فروش نیست)</span>
+            <strong>@returnedAmount.ToString("N0") <small>تومان</small></strong>
+        </div>
+    }
+</section>
+
+<div class="box" id="fm-page">
+    <div class="box-header"><partial name="_ListFilters" /></div>
+
+    <p class="fm-page-msg" id="fm-page-msg" role="status" hidden></p>
+
+    <form class="fm-bulk-bar" id="fm-bulk-bar" hidden>
+        <strong><span id="fm-bulk-num">0</span> سفارش انتخاب شده</strong>
+        <label for="fm-bulk-status">وضعیت جدید</label>
+        <select class="form-control" id="fm-bulk-status" required>
+            <option value="">انتخاب وضعیت</option>
+            @foreach (var st in OrderStatusUi.All) { <option value="@((int)st)">@OrderStatusUi.Label(st)</option> }
+        </select>
+        <button type="submit" class="btn btn-primary">تغییر وضعیت</button>
+        <button type="button" class="btn btn-default" id="fm-bulk-clear">لغو انتخاب</button>
+        <p class="fm-inline-msg" id="fm-bulk-msg" role="status"></p>
+    </form>
+
+    @if (Model.Count == 0)
+    {
+        <div class="fm-empty">
+            <strong>سفارشی با این فیلترها پیدا نشد.</strong>
+            @if (payment == 1) { <p>این فهرست فقط سفارش‌های پرداخت‌شده را نشان می‌دهد. برای دیدن بقیه، فیلتر پرداخت را روی «همه» بگذارید.</p> }
+        </div>
+    }
+    else
+    {
+        <div class="box-body no-padding">
+            <table class="table table-hover" id="fm-table">
+                <thead>
+                    <tr>
+                        <th><label class="fm-tick"><input type="checkbox" id="fm-select-all" aria-label="انتخاب همهٔ سفارش‌های این صفحه" /></label></th>
+                        <th>فاکتور</th>
+                        <th>مشتری</th>
+                        <th>تعداد کالا</th>
+                        <th>مبلغ نهایی</th>
+                        <th>وضعیت</th>
+                        <th>پرداخت</th>
+                        <th>تاریخ خرید</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr data-order-row="@item.Id">
+                            <td><label class="fm-tick"><input type="checkbox" class="fm-row-check" value="@item.Id" data-paid="@(item.Paymentstatus == "100" ? "1" : "0")" aria-label="انتخاب فاکتور @item.FactorNumber" /></label></td>
+                            <td><strong><bdi>@item.FactorNumber</bdi></strong></td>
+                            <td>
+                                <div class="fm-customer">
+                                    <strong>@(string.IsNullOrWhiteSpace(item.Username) ? "بدون نام" : item.Username)</strong>
+                                    <small><bdi>@item.UserMobile</bdi></small>
+                                </div>
+                            </td>
+                            <td>@((itemCounts.TryGetValue(item.Id, out var qty) ? qty : 0).ToString("N0"))</td>
+                            <td><span class="fm-money"><strong>@item.SumAllPrice.ToString("N0")</strong> <small>تومان</small></span></td>
+                            <td><partial name="_OrderStatus" model="item" /></td>
+                            <td><partial name="_OrderPayment" model="item" /></td>
+                            <td><div class="fm-customer"><bdi>@item.DateCreate</bdi><small><bdi>@item.Time</bdi></small></div></td>
+                            <td>
+                                <div class="fm-row-actions">
+                                    <button type="button" class="fm-act-btn fm-act-btn--primary" data-open-order="@item.Id" data-tab="details">جزئیات</button>
+                                    <button type="button" class="fm-act-btn" data-open-order="@item.Id" data-tab="items">اقلام</button>
+                                    <button type="button" class="fm-act-btn" data-open-order="@item.Id" data-tab="invoice">فاکتور</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.PageCount > 1)
+        {
+            <div class="box-footer">@Html.PagedListPager(Model, page => Url.Action("Index", ListPage(page)))</div>
+        }
+    }
 </div>
-@section scripts{
 
-    <script src="~/Content/DateShamsi/MdBootstrapPersianDateTimePicker/jalaali.js"></script>
-    <script src="~/Content/DateShamsi/MdBootstrapPersianDateTimePicker/jquery.Bootstrap-PersianDateTimePicker.js"></script>
-    <script>
-        $("#AsDate").MdPersianDateTimePicker({
-            TargetSelector: '#AsDate',
-            EnglishNumber: true
-        });
-        $("#TaDate").MdPersianDateTimePicker({
-            TargetSelector: '#TaDate',
-            EnglishNumber: true
-        });
-    </script>
+<partial name="_OrderModal" />
 
-
-    <script src="~/Scripts/vue.js"></script>
-    <script src="~/Scripts/jquery-1.10.2.min.js"></script>
-
-    <script>
-        var applist = new Vue({
-            el: "#applist",
-            data: {
-                checkedNames: []
-          
-            },
-            // متدها
-            methods: {
-                //____________________________________________________________________
-                //getFactors() {
-                //    vm = this;
-                //    $.ajax({
-                //        url: " /api/FactorMainsApi",
-                //        type: "Get"
-                      
-                //    }).done(function (res) {
-                //        vm.factors = res
-                //    });
-
-                //},
-              
-                //____________________________________________________________________
-                Pending() {
-                    vm = this;
-                    $.ajax({
-                        url: "/FactorMains/Pending",
-                        type: "Post",
-                        data:
-                        {
-                            checkedNames: vm.checkedNames,
-
-                        }
-                    }).done(function () {
-                        window.location = "/Admin/FactorMains/Index";
-                    });
-
-                },
-                //____________________________________________________________________
-                preparing() {
-                    vm = this;
-                    $.ajax({
-                        url: "/FactorMains/preparing",
-                        type: "Post",
-                        data:
-                        {
-                            checkedNames: vm.checkedNames,
-
-                        }
-                    }).done(function () {
-                        window.location = "/Admin/FactorMains/Index";
-                    });
-                },
-                //____________________________________________________________________
-                sending() {
-                    vm = this;
-                    $.ajax({
-                        url: "/FactorMains/sending",
-                        type: "Post",
-                        data:
-                        {
-                            checkedNames: vm.checkedNames,
-
-                        }
-                    }).done(function () {
-                        
-                        window.location = "/Admin/FactorMains/Index";
-
-                    });
-                },
-                //____________________________________________________________________
-                Sent() {
-                    vm = this;
-                    $.ajax({
-                        url: "/FactorMains/Sent",
-                        type: "Post",
-                        data:
-                        {
-                            checkedNames: vm.checkedNames,
-
-                        }
-                    }).done(function () {
-                        window.location = "/Admin/FactorMains/Index";
-                    });
-                },
-                //____________________________________________________________________
-                  error() {
-                    vm = this;
-                    $.ajax({
-                        url: "/FactorMains/error",
-                        type: "Post",
-                        data:
-                        {
-                            checkedNames: vm.checkedNames,
-
-                        }
-                    }).done(function () {
-                        window.location = "/Admin/FactorMains/Index";
-                    });
-                },
-                //____________________________________________________________________
-                Returns() {
-                    vm = this;
-                    $.ajax({
-                        url: "/FactorMains/Returns",
-                        type: "Post",
-                        data:
-                        {
-                            checkedNames: vm.checkedNames,
-
-                        }
-                    }).done(function () {
-                        window.location = "/Admin/FactorMains/Index";
-                    });
-                }
-                //____________________________________________________________________
-            },
-
-            computed: {
-                //____________________________________________________________________
-                //خاموش کردن دکمه ها تا زمانی کهچک باکس انتخاب شود
-                isDisabled: function () {
-                    
-                    if (this.checkedNames == "") {
-                        return true
-                    }
-                    else {
-                        return false;
-                    }
-
-                },
-
-
-           
-
-            }
-
-        });
-
-    </script>
-
-
-}
-
+@section styles { <partial name="_OrderStyles" /> }
+@section scripts { <partial name="_OrderScripts" /> }

@@ -21,6 +21,7 @@ namespace Satino.Models
         //_________________________________________________________________________________
         [Display(Name = " وضعیت نمایش")]
         public bool  IsShow { get; set; }
+        public int SortOrder { get; set; }
         //_________________________________________________________________________________
         public virtual ICollection<Product> Products { get; set; }
     }

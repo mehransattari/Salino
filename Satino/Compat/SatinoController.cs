@@ -15,6 +15,12 @@ namespace Satino.Compat
 
         public ServerUtility Server => _server ??= new ServerUtility(HttpContext);
 
+        public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
+        {
+            base.OnActionExecuting(context);
+            if (RouteData.Values["area"] == null) SatinoUtilities.RetailCart.Restore(HttpContext);
+        }
+
         public override void OnActionExecuted(Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext context)
         {
             base.OnActionExecuted(context);
@@ -26,6 +32,10 @@ namespace Satino.Compat
                 @"^/Admin/[a-z0-9]+/Index(?:/\d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 context.Result = LocalRedirect(source);
         }
+
+        /// <summary>JSON with camelCase names, for pages whose script reads it; Json() keeps the C# names for the older ones.</summary>
+        protected ContentResult CamelJson(object value) =>
+            Content(System.Text.Json.JsonSerializer.Serialize(value, System.Text.Json.JsonSerializerOptions.Web), "application/json");
 
         protected NotFoundResult HttpNotFound() => NotFound();
 

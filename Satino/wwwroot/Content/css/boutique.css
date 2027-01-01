@@ -653,13 +653,13 @@
 }
 .store-brand > a:has(.satino-wordmark) { text-decoration: none; }
 .store-offer-overlay {
-    background: linear-gradient(270deg, rgba(59, 31, 46, .95) 0%, rgba(116, 46, 76, .78) 46%, rgba(212, 93, 121, .34) 100%) !important;
+    background: linear-gradient(270deg, color-mix(in srgb, var(--scrim) 95%, transparent) 0%, color-mix(in srgb, var(--scrim-2) 78%, transparent) 46%, color-mix(in srgb, var(--primary) 34%, transparent) 100%) !important;
 }
 @media (max-width: 680px) {
     .satino-wordmark strong { font-size: 20px; }
     .satino-wordmark small { font-size: 8.5px; letter-spacing: 0.22em; }
     .store-offer-overlay {
-        background: linear-gradient(0deg, rgba(59, 31, 46, .95) 0%, rgba(116, 46, 76, .72) 58%, rgba(212, 93, 121, .26) 100%) !important;
+        background: linear-gradient(0deg, color-mix(in srgb, var(--scrim) 95%, transparent) 0%, color-mix(in srgb, var(--scrim-2) 72%, transparent) 58%, color-mix(in srgb, var(--primary) 26%, transparent) 100%) !important;
     }
 }
 
@@ -843,8 +843,63 @@
     font-size: 12px;
     font-weight: 700;
 }
-.order-status-pill.is-paid { background: rgba(31, 107, 71, .12); color: #1f6b47; }
-html[data-theme="dark"] .order-status-pill.is-paid { background: rgba(126, 226, 184, .14); color: #7ee2b8; }
+.order-status-pill { white-space: nowrap; }
+.order-status-pill.is-paid { background: var(--success-soft); color: var(--success); }
+.order-status-pill.is-unpaid { background: var(--danger-soft); color: var(--danger); }
+/* legacy panel buttons and status chips: the framework colours were unreadable in both themes */
+.store-layout p.btn.checkbox-toggle { box-shadow: none; cursor: default; }
+.store-layout p.btn.checkbox-toggle.btn-success { background: var(--success-soft) !important; color: var(--success) !important; }
+.store-layout p.btn.checkbox-toggle.btn-warning { background: var(--warning-soft) !important; color: var(--warning) !important; }
+.store-layout p.btn.checkbox-toggle.btn-danger { background: var(--danger-soft) !important; color: var(--danger) !important; }
+.store-layout .personInfo a.btn.btn-social.btn-danger { background: var(--accent-soft) !important; border-color: var(--line) !important; color: var(--accent) !important; }
+.store-layout .personInfo .hero-widget.well { background: var(--surface-2); border-color: var(--line); box-shadow: none; }
+.store-layout .personInfo .hero-widget .icon i { color: var(--accent); }
+.store-layout .personInfo .content-header .breadcrumb { background: var(--surface-2); }
+.store-layout .personInfo .page-header small { color: var(--muted); }
+.store-layout .personInfo .text-muted { color: var(--muted) !important; }
+.store-layout .personInfo :is(.box-title, .breadcrumb-item) { overflow-wrap: anywhere; }
+.store-layout p.btn.checkbox-toggle:is(.btn-info, .btn-primary) { background: var(--accent-soft) !important; color: var(--accent) !important; }
+.store-layout .personInfo :is(a, button, input).btn:is(.btn-info, .btn-default) {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    border: 1px solid var(--line);
+    box-shadow: none;
+}
+.card-wish-btn {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+    color: var(--muted);
+    cursor: pointer;
+}
+.card-wish-btn.is-active { color: var(--primary); }
+.panel-order-link {
+    display: block;
+    width: 90px;
+    padding: 4px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    text-align: center;
+}
+html[data-theme] .dropdown-menu a.panel-order-link { color: var(--ink); }
+.store-layout .DetailProduct p.insertShopCard {
+    width: 131px;
+    margin-top: 6px;
+    margin-inline-start: 22px;
+    border-radius: 3px;
+    background: var(--primary) !important;
+    box-shadow: var(--shadow-sm) !important;
+    color: var(--primary-contrast);
+}
 .order-progress {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -942,7 +997,7 @@ html[data-theme="dark"] .order-status-pill.is-paid { background: rgba(126, 226, 
 .cmp-btn--primary {
     background: var(--primary);
     color: var(--primary-contrast) !important;
-    box-shadow: 0 6px 16px rgba(212, 93, 121, .24);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 24%, transparent);
 }
 .cmp-btn--primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
 .cmp-btn--outline {
@@ -1059,8 +1114,7 @@ html[data-theme="dark"] .order-status-pill.is-paid { background: rgba(126, 226, 
 .cmp-specs > div:last-child { border-bottom: 0; }
 .cmp-specs dt { color: var(--muted); font-weight: 500; margin: 0; }
 .cmp-specs dd { color: var(--ink); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
-.cmp-stock-ok { color: #1f6b47; font-weight: 700; }
-html[data-theme="dark"] .cmp-stock-ok { color: #7ee2b8; }
+.cmp-stock-ok { color: var(--success); font-weight: 700; }
 .cmp-stock-no { color: var(--muted); }
 .cmp-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .cmp-swatch {

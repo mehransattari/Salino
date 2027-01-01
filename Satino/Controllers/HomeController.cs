@@ -63,6 +63,63 @@ namespace Satino.Controllers
 
             return View(db.Mojavezs.FirstOrDefault());
         }
+
+        #region Wholesale
+        private const string WholesaleRequest = "درخواست خرید عمده", PartnerRequest = "درخواست همکاری (نمایندگی)";
+        private const int MaxRequestLength = 1000;
+
+        /// <summary>Explains the two account types; a signed-in retail customer can also ask for one here.</summary>
+        [HttpGet]
+        public ActionResult Wholesale() => WholesalePage(null);
+
+        /// <summary>Saves the request as a support ticket. Only an admin changes the account itself.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Wholesale(string kind, string text)
+        {
+            var user = SignedInUser();
+            if (user == null) return Redirect("/User/login?returnUrl=/Home/Wholesale");
+            // The browser counts a line break as one character but sends two.
+            text = text?.Replace("\r\n", "\n").Trim();
+            var title = kind switch { "wholesale" => WholesaleRequest, "partner" => PartnerRequest, _ => null };
+            if (user.RoleId != RetailRole || HasOpenRequest(user.Id)) return RedirectToAction(nameof(Wholesale));
+            if (title == null) ViewBag.Error = "نوع همکاری را انتخاب کنید.";
+            else if (string.IsNullOrEmpty(text)) ViewBag.Error = "توضیح درخواست را بنویسید.";
+            else if (text.Length > MaxRequestLength) ViewBag.Error = $"توضیح باید حداکثر {MaxRequestLength:N0} حرف باشد.";
+            if (ViewBag.Error != null)
+            {
+                ViewBag.Kind = kind;
+                return WholesalePage(text);
+            }
+
+            var ticket = new Ticket { UserId = user.Id, TitleTicket = title, TextTicket = text };
+            ticket.Createdate += "_" + DateTime.Now.ToString("HH:mm:ss");
+            db.Ticket.Add(ticket);
+            db.SaveChanges();
+            return RedirectToAction(nameof(Wholesale));
+        }
+
+        private const int RetailRole = 3;
+
+        private User SignedInUser() =>
+            User.Identity.IsAuthenticated ? db.users.AsNoTracking().FirstOrDefault(u => u.Mobile == User.Identity.Name && u.IsActive) : null;
+
+        private bool HasOpenRequest(int userId) => db.Ticket.Any(t => t.UserId == userId && t.ParentId == null
+            && (t.TitleTicket == WholesaleRequest || t.TitleTicket == PartnerRequest) && !t.OkAnswer);
+
+        private ActionResult WholesalePage(string text)
+        {
+            var user = SignedInUser();
+            ViewBag.Guest = user == null;
+            ViewBag.IsGroupMember = user?.RoleId is 4 or 5;
+            ViewBag.CanAsk = user?.RoleId == RetailRole;
+            ViewBag.HasRequest = user != null && HasOpenRequest(user.Id);
+            ViewBag.Text = text;
+            ViewBag.MaxLength = MaxRequestLength;
+            return View(nameof(Wholesale));
+        }
+        #endregion
+
         public ActionResult AddEntegadat()
         {
             return View();

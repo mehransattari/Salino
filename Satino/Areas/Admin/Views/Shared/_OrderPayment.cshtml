@@ -1,0 +1,9 @@
+@model Satino.Models.FactorMain
+@if (Model.Paymentstatus == "100")
+{
+    <span class="fm-pill fm-pill--ok"><i class="fa fa-check" aria-hidden="true"></i>پرداخت‌شده</span>
+}
+else
+{
+    <span class="fm-pill fm-pill--danger"><i class="fa fa-times" aria-hidden="true"></i>پرداخت‌نشده</span>
+}

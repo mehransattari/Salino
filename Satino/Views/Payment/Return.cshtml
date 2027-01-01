@@ -2,7 +2,7 @@
     ViewBag.Title = "نتیجه پرداخت | ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
     string msg = Convert.ToString(ViewBag.Message) ?? "نتیجه پرداخت در دسترس نیست.";
-    bool isSuccess = msg.Contains("موفق");
+    bool isSuccess = ViewBag.IsSuccess == true;
 }
 <main class="container satino-page" dir="rtl">
     <div class="receipt-shell">
@@ -11,23 +11,29 @@
                 <i class="fa @(isSuccess ? "fa-check" : "fa-info")" aria-hidden="true"></i>
             </div>
             <h1 style="font-size:22px;font-weight:800;margin:0 0 8px;">نتیجه پرداخت</h1>
-            <p role="status" style="color:var(--s-muted,#7d6771);margin:0;">@msg</p>
+            <p role="status" style="color:var(--muted);margin:0;">@msg</p>
 
             <dl class="receipt-dl">
                 @if (!string.IsNullOrWhiteSpace(Convert.ToString(ViewBag.PaymentNumber)))
                 {
                     <div class="receipt-row"><dt>شماره پیگیری</dt><dd><bdi>@ViewBag.PaymentNumber</bdi></dd></div>
                 }
-                @if (!string.IsNullOrWhiteSpace(Convert.ToString(ViewBag.SaleReferenceId)))
+                @if (!string.IsNullOrWhiteSpace(Convert.ToString(ViewBag.FactorNumber)))
                 {
-                    <div class="receipt-row"><dt>شماره مرجع</dt><dd><bdi>@ViewBag.SaleReferenceId</bdi></dd></div>
+                    <div class="receipt-row"><dt>شماره فاکتور</dt><dd><bdi>@ViewBag.FactorNumber</bdi></dd></div>
                 }
             </dl>
 
             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-                <a href="/PanelUser/Index" class="satino-btn satino-btn-primary">پیگیری سفارش‌ها</a>
+                @if (ViewBag.RetryUrl is string retry) { <a href="@retry" class="satino-btn satino-btn-primary">تلاش دوباره</a> }
+                <a href="/PanelUser/FactorMainShow" class="satino-btn @(ViewBag.RetryUrl == null ? "satino-btn-primary" : "satino-btn-outline")">پیگیری سفارش‌ها</a>
+                @if (!isSuccess) { <a href="/Home/Contact" class="satino-btn satino-btn-outline">تماس با فروشگاه</a> }
                 <a href="/" class="satino-btn satino-btn-outline">بازگشت به فروشگاه</a>
             </div>
         </div>
     </div>
 </main>
+@if (ViewBag.PurchaseOrder is FactorMain paid)
+{
+    @await Html.PartialAsync("_PurchaseEvent", (paid.FactorNumber.ToString(), (long)paid.SumAllPrice, (IEnumerable<FactorDetail>)paid.FactorDetails))
+}

@@ -30,6 +30,8 @@ namespace Satino.Models
 
         [Display(Name = "نوع مشتری")]
         public int RoleId { get; set; }
+        /// <summary>Set on a wholesale or partner order; null on a retail one.</summary>
+        public int? CustomerGroupId { get; set; }
         //==============================================================//
         [Display(Name = "کد مرسوله")]
         public long CodeGenerator { get; set; }

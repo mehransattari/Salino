@@ -50,7 +50,7 @@
                     </div>
                     <section class="content-header">
                         <h1 style="margin-bottom:15px;text-align:center;font-family: IRANSans;">
-                            مشخصات کاربر
+                            جزئیات سفارش
 
                         </h1>
                         <a class="btn btn-social btn-danger " style="font-size:12px;" href="/PanelUser/FactorMainShow/Create">
@@ -76,7 +76,7 @@
                             </div>
                             <div class="col-md-12">
                                 <p>
-                                    وضعیت پرداخت :
+                                    وضعیت سفارش :
                                     @if (@Model.StatusAll == StatusAllTypeFactorsEnum.Pending)
                                     {
                                     <p class="btn btn-info btn-sm checkbox-toggle">
@@ -127,20 +127,20 @@
                                 </div>
                                 <div class="col-md-12">
                                     <p>
-                                        وضعیت سفارش :
+                                        وضعیت پرداخت :
                                         @if (Model.Paymentstatus == "100" && db.FactorDetails.Where(x => x.FactorMainId == Model.Id).FirstOrDefault() != null)
                                         {
-                                        <p style="border: 1px solid; background: green;color: white; text-align: center; width: 75px;font-size:12px; margin: auto; border-radius: 6px; box-shadow: 0 0 5px 0 #333;">پرداخت شده</p>
+                                        <span class="order-status-pill is-paid">پرداخت شده</span>
                                     }
                                     else
                                     {
-                                        <p style="border: 1px solid; background: red;color: white; text-align: center; width: 75px;font-size:12px;margin: auto;border-radius: 6px; box-shadow: 0 0 5px 0 #333;">پرداخت نشده</p>
+                                        <span class="order-status-pill is-unpaid">پرداخت نشده</span>
                                     }
                                         </p>
                                     </div>
                                     <div class="col-md-12">
                                         <p>
-                                            مبلغ نهایی : @Model.SumAllPrice
+                                            مبلغ نهایی : @Model.SumAllPrice.ToString("N0") تومان
                                         </p>
                                     </div>
                                     <div class="col-md-12">
@@ -166,7 +166,12 @@
                                     </div>
                                     <div class="col-md-12">
                                         <p>
-                                            کد پستی : @Model.PostNumber
+                                            کد پستی : @(string.IsNullOrWhiteSpace(Model.UserCodePosti) ? "—" : Model.UserCodePosti)
+                                        </p>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <p>
+                                            کد رهگیری پست : @await Html.PartialAsync("_TrackingNumber", Model.PostNumber ?? "")
                                         </p>
                                     </div>
                                 </div>

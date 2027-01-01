@@ -1,24 +1,22 @@
 @model Satino.Models.Product
 @using Satino.DataLayer
 @using Satino.ViewModels
+@using Satino.SatinoUtilities
+@using Microsoft.EntityFrameworkCore
 @{
-    ViewBag.Title = $"{Model.Name} | فروشگاه ساتینو";
+    ViewBag.Title = string.IsNullOrWhiteSpace(Model.SeoTitle) ? $"{Model.Name} | فروشگاه ساتینو" : Model.SeoTitle;
     using var db = new SatinoContext();
-    var fabrics = db.FarbicTypeProducts.Where(v => v.ProductId == Model.Id && v.FarbicTypes.IsShow)
-        .OrderBy(v => v.Id).Select(v => new { v.FarbicTypeId, v.FarbicTypes.tiltle, v.FarbicTypes.PriceMain }).ToList();
-    var colors = db.ColorsProducts.Where(c => c.ProductId == Model.Id).OrderBy(c => c.Id)
-        .Select(c => new { c.ColorId, Name = c.color.color }).ToList();
-    var occasions = db.MonasebatProducts.Where(m => m.ProductId == Model.Id)
-        .Join(db.Monasebats, mp => mp.MonasebatId, m => m.Id, (mp, m) => m.MonasebatTitle)
-        .Distinct().ToList();
-    var gallery = db.Galleries.Where(g => g.ProductId == Model.Id && g.ImgPath != null && g.ImgPath != "")
-        .OrderBy(g => g.Id).Select(g => g.ImgPath).ToList();
-    var photos = new List<(string Full, string Mobile)>();
     var webRoot = Satino.Compat.WebImage.WebRootPath ?? "";
     var proDir = System.IO.Path.Combine(webRoot, "Content", "imgpro");
     var galDir = System.IO.Path.Combine(webRoot, "Content", "ImgGallery");
     bool ExistsIn(string dir, string name) => !string.IsNullOrWhiteSpace(name) && !string.IsNullOrEmpty(webRoot) && System.IO.File.Exists(System.IO.Path.Combine(dir, name));
-
+    var offers = ProductOffers.All(db).Where(o => o.ProductId == Model.Id).ToList();
+    // Fabric prices, in the order the owner added them; empty when the product is sold by variant.
+    var fabrics = offers.Where(o => o.VariantId == null).OrderBy(o => o.FabricLinkId).ToList();
+    // The gallery holds the main photo too, under the same name.
+    var gallery = db.Galleries.AsNoTracking().Where(g => g.ProductId == Model.Id && g.ImgPath != null && g.ImgPath != "")
+        .OrderBy(g => g.SortOrder).ThenBy(g => g.Id).ToList();
+    var photos = new List<(string Full, string Mobile, string Alt, int? ColorId)>();
     var candidates = new[] { Model.Imgdetail, Model.ImgMain, Model.ImgdetailMob, Model.ImgMainMob }
         .Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
     var main = candidates.FirstOrDefault(s => ExistsIn(proDir, s)) ?? candidates.FirstOrDefault();
@@ -26,20 +24,59 @@
     {
         var mobile = ExistsIn(proDir, Model.ImgdetailMob) ? Model.ImgdetailMob
             : (ExistsIn(proDir, Model.ImgMainMob) ? Model.ImgMainMob : main);
-        photos.Add((Url.Content("~/Content/imgpro/" + main), Url.Content("~/Content/imgpro/" + mobile)));
+        var row = gallery.Find(g => g.ImgPath == main);
+        photos.Add((Url.Content("~/Content/imgpro/" + main), Url.Content("~/Content/imgpro/" + mobile), row?.AltText, row?.ColorId));
     }
-    foreach (var file in gallery)
+    foreach (var item in gallery.Where(g => g.ImgPath != main))
     {
-        if (!string.IsNullOrEmpty(webRoot) && !ExistsIn(galDir, file)) continue;
-        var url = Url.Content("~/Content/ImgGallery/" + file);
-        photos.Add((url, url));
+        if (!string.IsNullOrEmpty(webRoot) && !ExistsIn(galDir, item.ImgPath)) continue;
+        var url = Url.Content("~/Content/ImgGallery/" + item.ImgPath);
+        photos.Add((url, url, item.AltText, item.ColorId));
     }
+    // Sold-out variants stay visible, so the customer can see that the choice exists.
+    var variants = db.ProductVariants.AsNoTracking().Include(v => v.Color)
+        .Where(v => v.ProductId == Model.Id && v.IsActive && v.ArchivedAt == null && v.Price > 0 && (v.FarbicType == null || v.FarbicType.IsShow))
+        .OrderBy(v => v.SortOrder).ThenBy(v => v.Id).AsEnumerable()
+        .Select(v => new
+        {
+            id = v.Id,
+            type = v.ProductType ?? "",
+            fabric = string.IsNullOrEmpty(v.FabricName) && string.IsNullOrEmpty(v.SizeLabel) ? v.CompositeLabel ?? "" : v.FabricName ?? "",
+            size = v.SizeLabel ?? "",
+            color = v.Color?.color ?? "",
+            price = v.EffectivePrice,
+            full = v.Price,
+            available = offers.Any(o => o.VariantId == v.Id),
+            stock = v.StockQty,
+            image = photos.Where(p => p.ColorId != null && p.ColorId == v.ColorId).Select(p => p.Full).FirstOrDefault()
+                ?? (ExistsIn(proDir, v.ImagePath) ? Url.Content("~/Content/imgpro/" + v.ImagePath) : "")
+        }).ToList();
+    var choices = new[]
+    {
+        (Key: "type", Title: "نوع", Values: variants.Select(v => v.type).Where(x => x != "").Distinct().ToList()),
+        (Key: "fabric", Title: "جنس پارچه", Values: variants.Select(v => v.fabric).Where(x => x != "").Distinct().ToList()),
+        (Key: "size", Title: "سایز (سانتی‌متر)", Values: variants.Select(v => v.size).Where(x => x != "").Distinct().ToList()),
+        (Key: "color", Title: "رنگ", Values: variants.Select(v => v.color).Where(x => x != "").Distinct().ToList())
+    }.Where(choice => choice.Values.Count > 0).ToList();
+    var buyable = offers.Count > 0;
+    // The page opens on the cheapest choice, the price the product cards show.
+    var firstVariant = variants.Where(v => v.available).MinBy(v => v.price);
+    var firstPrice = firstVariant?.price ?? (fabrics.Count > 0 ? fabrics[0].Price : 0);
+    var fabricNames = (variants.Count > 0 ? variants.Select(v => v.fabric) : fabrics.Select(f => f.Fabric)).Where(x => x != "").Distinct().ToList();
+    var colors = db.ColorsProducts.Where(c => c.ProductId == Model.Id).OrderBy(c => c.Id)
+        .Select(c => new { c.ColorId, Name = c.color.color }).ToList();
+    var colorNames = (variants.Any(v => v.color != "") ? variants.Select(v => v.color) : colors.Select(x => x.Name))
+        .Where(x => x != "").Distinct().ToList();
+    var occasions = db.MonasebatProducts.Where(m => m.ProductId == Model.Id)
+        .Join(db.Monasebats, mp => mp.MonasebatId, m => m.Id, (mp, m) => m.MonasebatTitle)
+        .Distinct().ToList();
     var compared = (Session["Copmare"] as List<AddCompare>)?.Any(c => c.ProductID == Model.Id) == true;
-    var wholesale = (User.IsInRole("User2") || User.IsInRole("User3")) && db.MajorShops.Any();
+    var wholesale = Wholesale.For(db, User.Identity.Name);
+    var wished = ViewBag.Wished == true;
 
     var rawSeoDesc = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(Model.Description ?? "", "<.*?>", " ", System.Text.RegularExpressions.RegexOptions.Singleline)).Trim();
     var cleanSeoDesc = rawSeoDesc.Length > 155 ? rawSeoDesc.Substring(0, 155) + "..." : rawSeoDesc;
-    ViewData["Des"] = string.IsNullOrWhiteSpace(cleanSeoDesc)
+    ViewData["Des"] = !string.IsNullOrWhiteSpace(Model.SeoDescription) ? Model.SeoDescription : string.IsNullOrWhiteSpace(cleanSeoDesc)
         ? $"خرید آنلاین {Model.Name} (کد {Model.CodeKala}) از بوتیک اینترنتی ساتینو."
         : cleanSeoDesc;
     ViewData["OgType"] = "product";
@@ -48,37 +85,17 @@
         ViewData["OgImage"] = $"https://{Context.Request.Host}{photos[0].Full}";
     }
 
-    string ColorSwatch(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return "#d45d79";
-        var n = name.Trim();
-        if (n.Contains("قرمز") || n.Contains("سرخ")) return "#d9384a";
-        if (n.Contains("زرشکی")) return "#8b1e3f";
-        if (n.Contains("بنفش") || n.Contains("ارغوانی")) return "#7c4aa8";
-        if (n.Contains("یاسی")) return "#b388eb";
-        if (n.Contains("صورتی") || n.Contains("رز")) return "#e87ea1";
-        if (n.Contains("گل‌بهی") || n.Contains("گلبهی") || n.Contains("مرجانی")) return "#f28482";
-        if (n.Contains("مشکی") || n.Contains("سیاه")) return "#222222";
-        if (n.Contains("سفید") || n.Contains("عاجی")) return "#ffffff";
-        if (n.Contains("کرم") || n.Contains("بژ")) return "#e8dcc8";
-        if (n.Contains("قهوه") || n.Contains("نسکافه")) return "#7f5539";
-        if (n.Contains("طوسی") || n.Contains("خاکستری")) return "#8d99ae";
-        if (n.Contains("آبی") || n.Contains("فیروزه")) return n.Contains("فیروزه") ? "#1b9aaa" : "#3a86ff";
-        if (n.Contains("سرمه")) return "#1d3557";
-        if (n.Contains("سبز") || n.Contains("یشمی")) return n.Contains("یشمی") ? "#2d6a4f" : "#40916c";
-        if (n.Contains("زرد") || n.Contains("خردلی")) return "#e9c46a";
-        if (n.Contains("نارنجی")) return "#f4a261";
-        if (n.Contains("طلایی")) return "#d4af37";
-        return "#d45d79";
-    }
+    var swatch = ColorSwatch.Read(db);
 }
 @section styles {
     <link rel="stylesheet" href="~/Content/css/product-detail.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Content/css/virtual-tryon.css" asp-append-version="true" />
+    @if (User.IsInRole("User2") || User.IsInRole("User3")) { <link rel="stylesheet" href="~/Content/css/wholesale.css" asp-append-version="true" /> }
 }
 @section Seo {
     @{
-        var minPrice = fabrics.Count > 0 ? fabrics.Min(f => f.PriceMain) : 0L;
+        // Sold out: the price Google shows is still the real one.
+        var prices = buyable ? offers.Select(o => o.Price).ToList() : variants.Select(v => v.price).ToList();
         var productSchema = new Dictionary<string, object>
         {
             ["@context"] = "https://schema.org",
@@ -88,17 +105,25 @@
             ["image"] = ViewData["OgImage"]?.ToString() ?? "",
             ["description"] = ViewData["Des"]?.ToString() ?? "",
             ["brand"] = new Dictionary<string, object> { ["@type"] = "Brand", ["name"] = "ساتینو" },
-            ["offers"] = new Dictionary<string, object>
+        };
+        if (prices.Count > 0)
+        {
+            productSchema["offers"] = new Dictionary<string, object>
             {
-                ["@type"] = "Offer",
+                ["@type"] = "AggregateOffer",
                 ["url"] = $"https://{Context.Request.Host}{Url.Action("DetailProduct", "Product", new { id = Model.Id })}",
                 ["priceCurrency"] = "IRR",
-                ["price"] = minPrice * 10,
-                ["availability"] = minPrice > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
-            }
-        };
+                ["lowPrice"] = prices.Min() * 10,
+                ["highPrice"] = prices.Max() * 10,
+                ["offerCount"] = prices.Count,
+                ["availability"] = buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
+            };
+        }
     }
     <script type="application/ld+json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(productSchema))</script>
+    <script type="application/ld+json">@Html.Raw(SiteLinks.Breadcrumb(Context.Request, ("صفحه اصلی", "/"),
+        (Model.GroupProduct?.GroupTitle ?? "محصولات", Url.Action("ListProducts", "Product", new { id = Model.GroupId })),
+        (Model.Name, Url.Action("DetailProduct", "Product", new { id = Model.Id }))))</script>
 }
 
 <main class="product-page" dir="rtl">
@@ -116,7 +141,7 @@
                 <a class="product-photo" href="@photos[0].Full" aria-label="نمایش تصویر اصلی در اندازه کامل">
                     <picture>
                         <source media="(max-width: 640px)" srcset="@photos[0].Mobile" />
-                        <img src="@photos[0].Full" alt="@Model.Name - کد @Model.CodeKala" fetchpriority="high" />
+                        <img src="@photos[0].Full" alt="@(photos[0].Alt ?? $"{Model.Name} - کد {Model.CodeKala}")" fetchpriority="high" />
                     </picture>
                     <span class="product-zoom" aria-hidden="true" title="بزرگ‌نمایی"><i class="fa fa-expand"></i></span>
                 </a>
@@ -127,7 +152,7 @@
                         {
                             <button type="button" aria-label="تصویر @(i + 1) از @photos.Count" aria-pressed="@(i == 0 ? "true" : "false")"
                                     data-full="@photos[i].Full" data-mobile="@photos[i].Mobile">
-                                <img src="@photos[i].Mobile" alt="@Model.Name - تصویر @(i + 1)" loading="lazy" />
+                                <img src="@photos[i].Mobile" alt="@(photos[i].Alt ?? $"{Model.Name} - تصویر {i + 1}")" loading="lazy" />
                             </button>
                         }
                     </div>
@@ -145,7 +170,7 @@
             {
                 <button type="button" class="tryon-trigger" data-tryon-open>
                     <i class="fa fa-magic" aria-hidden="true"></i>
-                    پرو مجازی با عکس من (رایگان و محلی)
+                    پرو مجازی با عکس من
                 </button>
             }
         </section>
@@ -153,9 +178,9 @@
         <section class="pdp-buy-col" id="pdp-buy-box" aria-labelledby="product-name">
             <div class="pdp-meta-row">
                 <span class="product-category-pill">@Model.GroupProduct?.GroupTitle · کد <bdi>@Model.CodeKala</bdi></span>
-                @if (fabrics.Count > 0)
+                @if (buyable)
                 {
-                    <span class="product-stock-pill"><i class="fa fa-check-circle" aria-hidden="true"></i> موجود و آماده ارسال</span>
+                    <span class="product-stock-pill"><i class="fa fa-check-circle" aria-hidden="true"></i> موجود</span>
                 }
                 else
                 {
@@ -165,63 +190,99 @@
 
             <h1 id="product-name">@Model.Name</h1>
 
-            @if (fabrics.Count > 0)
+            @if (buyable)
             {
                 <form method="post" action="/Product/AddShopCart" class="product-form" id="pdp-order-form">
                     <input type="hidden" name="id" value="@Model.Id" />
-                    <input type="hidden" name="proid" value="@Model.Id" />
 
+                    @if (wholesale != null)
+                    {
+                        <p class="ws-pointer"><a href="/Product/DetailProduct/@Model.Id#wholesale">قیمت @wholesale.Group.Title و سفارش چندتایی</a> پایین همین صفحه است. این بخش برای خرید تکی است.</p>
+                    }
                     <div class="pdp-price-box">
                         <div>
                             <span class="pdp-price-label">قیمت واحد</span>
                             <div class="pdp-price-row">
-                                <strong data-unit-price>@fabrics[0].PriceMain.ToString("N0")</strong>
+                                <strong data-unit-price>@firstPrice.ToString("N0")</strong>
                                 <small>تومان</small>
+                                <del data-full-price hidden></del>
                             </div>
                         </div>
                         <span class="pdp-total-badge" data-total-wrap hidden>
-                            جمع کل: <b data-total-price>@fabrics[0].PriceMain.ToString("N0")</b> تومان
+                            جمع کل: <b data-total-price>@firstPrice.ToString("N0")</b> تومان
                         </span>
                     </div>
 
-                    <fieldset>
-                        <legend>انتخاب جنس پارچه</legend>
-                        <div class="product-choices">
-                            @foreach (var fabric in fabrics)
-                            {
-                                <label>
-                                    <input type="radio" name="FarbictypeId" value="@fabric.FarbicTypeId"
-                                           data-price="@fabric.PriceMain.ToString("N0")"
-                                           data-price-raw="@fabric.PriceMain"
-                                           checked="@(fabric == fabrics[0])" />
-                                    <span class="fabric-pill">
-                                        <b>@fabric.tiltle</b>
-                                        <em>@fabric.PriceMain.ToString("N0") ت</em>
-                                    </span>
-                                </label>
-                            }
-                        </div>
-                    </fieldset>
-
-                    @if (colors.Count > 0)
+                    @if (variants.Count > 0)
+                    {
+                        @* product-detail.js fills variantId; the server refuses an order without it. *@
+                        <input type="hidden" name="variantId" value="" data-variant-id />
+                        <script type="application/json" data-variants>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(variants))</script>
+                        foreach (var choice in choices)
+                        {
+                            <fieldset data-choice="@choice.Key">
+                                <legend>@choice.Title</legend>
+                                <div class="product-choices">
+                                    @foreach (var value in choice.Values)
+                                    {
+                                        <label>
+                                            <input type="radio" name="choice-@choice.Key" value="@value" />
+                                            <span class="color-pill">
+                                                @if (choice.Key == "color")
+                                                {
+                                                    <i class="color-dot" style="--swatch:@swatch(value)" aria-hidden="true"></i>
+                                                }
+                                                @value
+                                            </span>
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
+                    }
+                    else
                     {
                         <fieldset>
-                            <legend>انتخاب رنگ</legend>
+                            <legend>انتخاب جنس پارچه</legend>
                             <div class="product-choices">
-                                @foreach (var color in colors)
+                                @foreach (var fabric in fabrics)
                                 {
-                                    var hex = ColorSwatch(color.Name);
                                     <label>
-                                        <input type="radio" name="selectedColor" value="@color.ColorId" checked="@(color == colors[0])" />
-                                        <span class="color-pill">
-                                            <i class="color-dot" style="--swatch:@hex" aria-hidden="true"></i>
-                                            @color.Name
+                                        <input type="radio" name="FarbictypeId" value="@fabric.FabricId"
+                                               data-price="@fabric.Price.ToString("N0")"
+                                               data-price-raw="@fabric.Price"
+                                               checked="@(fabric == fabrics[0])" />
+                                        <span class="fabric-pill">
+                                            <b>@fabric.Fabric</b>
+                                            <em>@fabric.Price.ToString("N0") ت</em>
                                         </span>
                                     </label>
                                 }
                             </div>
                         </fieldset>
+
+                        @if (colors.Count > 0)
+                        {
+                            <fieldset>
+                                <legend>انتخاب رنگ</legend>
+                                <div class="product-choices">
+                                    @foreach (var color in colors)
+                                    {
+                                        var hex = swatch(color.Name);
+                                        <label>
+                                            <input type="radio" name="selectedColor" value="@color.ColorId" checked="@(color == colors[0])" />
+                                            <span class="color-pill">
+                                                <i class="color-dot" style="--swatch:@hex" aria-hidden="true"></i>
+                                                @color.Name
+                                            </span>
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
                     }
+
+                    <p class="pdp-buy-status" data-buy-status role="status">@(TempData["BuyMessage"] ?? TempData["BuyDone"])</p>
 
                     <div class="pdp-action-row">
                         <div class="product-stepper">
@@ -229,60 +290,47 @@
                             <input id="product-count" name="countproduct" type="number" min="1" value="1" required inputmode="numeric" aria-label="تعداد" />
                             <button type="button" data-step="-1" aria-label="کاهش تعداد"><i class="fa fa-minus" aria-hidden="true"></i></button>
                         </div>
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <button type="submit" class="product-buy">
-                                <i class="fa fa-shopping-bag" aria-hidden="true"></i>
-                                افزودن به سبد خرید
-                            </button>
-                        }
-                        else
-                        {
-                            <a class="product-buy" href="/User/login">
-                                <i class="fa fa-user" aria-hidden="true"></i>
-                                ورود برای خرید
-                            </a>
-                        }
+                        <button type="submit" class="product-buy">
+                            <i class="fa fa-shopping-bag" aria-hidden="true"></i>
+                            افزودن به سبد خرید
+                        </button>
                     </div>
                 </form>
             }
             else
             {
-                <div class="product-unavailable">این محصول در حال حاضر موجود نیست.</div>
+                <div class="product-unavailable">@(TempData["BuyMessage"] ?? "این محصول در حال حاضر موجود نیست.")</div>
             }
 
             <div class="product-links">
                 <a class="product-link-pill" href="/Product/ShopCart"><i class="fa fa-shopping-bag" aria-hidden="true"></i> سبد خرید</a>
+                <button class="product-link-pill" type="button" data-wish-btn="@Model.Id" aria-pressed="@(wished ? "true" : "false")">
+                    <i class="fa @(wished ? "fa-heart" : "fa-heart-o")" aria-hidden="true"></i> علاقه‌مندی
+                </button>
                 @if (!compared)
                 {
                     <button class="product-link-pill" type="button" data-compare="/Product/AddToCompare/@Model.Id"><i class="fa fa-balance-scale" aria-hidden="true"></i> مقایسه</button>
                 }
                 <a class="product-link-pill" href="/Product/ShowCompare" data-comparison-link hidden="@(!compared)"><i class="fa fa-balance-scale" aria-hidden="true"></i> مشاهده مقایسه</a>
-                @if (wholesale)
+                @if (wholesale != null)
                 {
-                    <a class="product-link-pill" href="/Product/Majorshopping"><i class="fa fa-cubes" aria-hidden="true"></i> عمده</a>
+                    <a class="product-link-pill" href="/Product/Majorshopping"><i class="fa fa-cubes" aria-hidden="true"></i> سبد عمده</a>
                 }
             </div>
             <span class="product-compare-status" data-compare-status role="status"></span>
 
-            <div class="product-trust-mini" aria-label="مزیت‌های خرید از ساتینو">
-                <span><i class="fa fa-gift" aria-hidden="true"></i> بسته‌بندی شکیل هدیه</span>
-                <span><i class="fa fa-truck" aria-hidden="true"></i> ارسال سریع سراسری</span>
-                <span><i class="fa fa-shield" aria-hidden="true"></i> ضمانت کیفیت پارچه</span>
-                <span><i class="fa fa-lock" aria-hidden="true"></i> پرداخت امن بانکی</span>
-            </div>
+            @await Component.InvokeAsync("DeliveryTerms", new { forWholesale = wholesale != null })
         </section>
     </div>
 
-    <!-- Stacked Always-Visible Sections: 1) Trust & Shipping  2) Specs  3) Description -->
-    <section class="pdp-tabs-section" aria-label="بسته‌بندی هدیه و ارسال">
-        <div class="pdp-ship-grid">
-            <div><i class="fa fa-gift" aria-hidden="true"></i><strong>بسته‌بندی هدیه‌پسند</strong><span>مرتب، تمیز و مناسب هدیه‌دادن در مناسبت‌ها</span></div>
-            <div><i class="fa fa-truck" aria-hidden="true"></i><strong>ارسال مطمئن سراسری</strong><span>ارسال سریع به سراسر کشور</span></div>
-            <div><i class="fa fa-shield" aria-hidden="true"></i><strong>بررسی کیفیت</strong><span>کنترل پارچه و دوخت پیش از ارسال</span></div>
-            <div><i class="fa fa-lock" aria-hidden="true"></i><strong>پرداخت امن</strong><span>تسویه از طریق درگاه رسمی بانکی</span></div>
-        </div>
-    </section>
+    @if (wholesale != null && buyable)
+    {
+        <section class="pdp-tabs-section" id="wholesale" aria-label="خرید عمده">
+            <h2 class="ws-title">خرید با قیمت @wholesale.Group.Title</h2>
+            @await Html.PartialAsync("_WholesaleMessages")
+            @await Html.PartialAsync("_WholesaleTable", new WholesaleTable(Model, wholesale, "product"))
+        </section>
+    }
 
     <section class="pdp-tabs-section" aria-label="مشخصات و ویژگی‌ها">
         <h2 class="pdp-section-heading" style="margin:0 0 14px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;">
@@ -292,19 +340,23 @@
         <dl class="product-specs">
             <div><dt>دسته‌بندی</dt><dd>@Model.GroupProduct?.GroupTitle</dd></div>
             <div><dt>کد کالا</dt><dd><bdi>@Model.CodeKala</bdi></dd></div>
-            @if (fabrics.Count > 0)
+            @if (fabricNames.Count > 0)
             {
-                <div><dt>انواع پارچه</dt><dd>@string.Join(" · ", fabrics.Select(f => f.tiltle))</dd></div>
+                <div><dt>انواع پارچه</dt><dd>@string.Join(" · ", fabricNames)</dd></div>
             }
-            @if (colors.Count > 0)
+            @foreach (var choice in choices.Where(x => x.Key is "type" or "size"))
             {
-                <div><dt>رنگ‌بندی</dt><dd>@string.Join(" · ", colors.Select(c => c.Name))</dd></div>
+                <div><dt>@choice.Title</dt><dd>@string.Join(" · ", choice.Values)</dd></div>
+            }
+            @if (colorNames.Count > 0)
+            {
+                <div><dt>رنگ‌بندی</dt><dd>@string.Join(" · ", colorNames)</dd></div>
             }
             @if (occasions.Count > 0)
             {
                 <div><dt>مناسب برای</dt><dd>@string.Join(" · ", occasions)</dd></div>
             }
-            <div><dt>وضعیت موجودی</dt><dd>@(fabrics.Count > 0 ? "موجود و آماده ارسال" : "ناموجود")</dd></div>
+            <div><dt>وضعیت موجودی</dt><dd>@(buyable ? "موجود" : "ناموجود")</dd></div>
         </dl>
     </section>
 
@@ -328,117 +380,15 @@
         @await Component.InvokeAsync("Comment", new { id = Model.Id })
     </div>
 
-    <!-- Dependent Variant Selector Script (activates automatically when ProductVariants exist for this product) -->
-    <script>
-        (function () {
-            var productId = @Model.Id;
-            fetch("/Product/GetVariants?productId=" + productId)
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (res) {
-                    var list = (res && (res.items || res.Items)) || [];
-                    if (!list.length) return;
-                    var buyBox = document.getElementById("pdp-buy-box");
-                    if (!buyBox) return;
-
-                    var wrap = document.createElement("div");
-                    wrap.className = "pdp-variant-box";
-                    wrap.style.cssText = "margin:14px 0;padding:14px;border-radius:14px;border:1px solid var(--line,#f0d7df);background:var(--accent-soft,#fff5f7);text-align:right;";
-                    wrap.innerHTML =
-                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-                            '<strong style="font-size:13.5px;">انتخاب ترکیب معتبر (نوع / جنس و سایز / رنگ)</strong>' +
-                            '<button type="button" id="pdp-var-reset" style="display:none;background:none;border:0;color:#d45d79;font-size:12px;font-weight:700;cursor:pointer;">پاک کردن انتخاب</button>' +
-                        '</div>' +
-                        '<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));">' +
-                            '<label style="font-size:12px;font-weight:700;">نوع<select id="pdp-var-type" style="display:block;width:100%;margin-top:4px;border-radius:10px;border:1px solid #e2cdd5;padding:7px;"></select></label>' +
-                            '<label style="font-size:12px;font-weight:700;">جنس و سایز<select id="pdp-var-comp" style="display:block;width:100%;margin-top:4px;border-radius:10px;border:1px solid #e2cdd5;padding:7px;"></select></label>' +
-                            '<label id="pdp-var-color-wrap" style="font-size:12px;font-weight:700;">رنگ<select id="pdp-var-color" style="display:block;width:100%;margin-top:4px;border-radius:10px;border:1px solid #e2cdd5;padding:7px;"></select></label>' +
-                        '</div>' +
-                        '<div id="pdp-var-info" style="margin-top:10px;font-size:13px;font-weight:700;"></div>';
-
-                    var form = document.getElementById("pdp-order-form");
-                    if (form) form.insertBefore(wrap, form.querySelector(".pdp-action-row"));
-                    else buyBox.appendChild(wrap);
-
-                    var selType = document.getElementById("pdp-var-type");
-                    var selComp = document.getElementById("pdp-var-comp");
-                    var selColor = document.getElementById("pdp-var-color");
-                    var colorWrap = document.getElementById("pdp-var-color-wrap");
-                    var info = document.getElementById("pdp-var-info");
-                    var resetBtn = document.getElementById("pdp-var-reset");
-                    var hasColors = list.some(function (v) { return !!v.colorName; });
-                    if (!hasColors) colorWrap.style.display = "none";
-
-                    var hiddenVar = document.createElement("input");
-                    hiddenVar.type = "hidden";
-                    hiddenVar.name = "variantId";
-                    if (form) form.appendChild(hiddenVar);
-
-                    function uniq(arr) { return Array.from(new Set(arr.filter(Boolean))); }
-                    function fill(sel, vals, placeholder, current) {
-                        sel.innerHTML = '<option value="">' + placeholder + '</option>' +
-                            vals.map(function (v) { return '<option value="' + v + '"' + (v === current ? ' selected' : '') + '>' + v + '</option>'; }).join("");
-                    }
-
-                    function refresh() {
-                        var t = selType.value, c = selComp.value, cl = selColor.value;
-                        var forType = list.filter(function (v) { return (!c || (v.compositeLabel || v.fabricName) === c) && (!cl || v.colorName === cl); });
-                        var forComp = list.filter(function (v) { return (!t || v.productType === t) && (!cl || v.colorName === cl); });
-                        var forColor = list.filter(function (v) { return (!t || v.productType === t) && (!c || (v.compositeLabel || v.fabricName) === c); });
-
-                        fill(selType, uniq(forType.map(function (v) { return v.productType; })), "انتخاب نوع...", t);
-                        fill(selComp, uniq(forComp.map(function (v) { return v.compositeLabel || v.fabricName; })), "انتخاب جنس و سایز...", c);
-                        if (hasColors) fill(selColor, uniq(forColor.map(function (v) { return v.colorName; })), "انتخاب رنگ...", cl);
-
-                        resetBtn.style.display = (t || c || cl) ? "inline" : "none";
-
-                        var matched = list.filter(function (v) {
-                            return (!t || v.productType === t) &&
-                                   (!c || (v.compositeLabel || v.fabricName) === c) &&
-                                   (!hasColors || !cl || v.colorName === cl);
-                        });
-
-                        if (matched.length === 1) {
-                            var v = matched[0];
-                            hiddenVar.value = v.id;
-                            var eff = Number(v.effectivePrice || v.price || 0);
-                            var unitEl = document.querySelector("[data-unit-price]");
-                            var mobEl = document.querySelector("[data-mobile-price]");
-                            if (unitEl) unitEl.textContent = eff.toLocaleString("en-US");
-                            if (mobEl) mobEl.textContent = eff.toLocaleString("en-US");
-                            var stockTxt = v.inStock ? (v.stockQty ? (v.stockQty + " عدد موجود") : "موجود") : "ناموجود";
-                            info.innerHTML = '<span style="color:' + (v.inStock ? '#146c43' : '#b02a37') + ';">' + stockTxt + '</span>' +
-                                (v.hasDiscount ? ' · <span style="text-decoration:line-through;opacity:.6;">' + Number(v.price).toLocaleString("en-US") + '</span> <span style="color:#d45d79;">' + eff.toLocaleString("en-US") + ' تومان</span>' : '') +
-                                (v.sku ? ' · <bdi style="opacity:.75;">SKU: ' + v.sku + '</bdi>' : '');
-                            if (v.imagePath) {
-                                var mainImg = document.querySelector(".product-stage img, .pdp-gallery img");
-                                if (mainImg) mainImg.src = "/Content/imgpro/" + v.imagePath;
-                            }
-                        } else {
-                            hiddenVar.value = "";
-                            info.innerHTML = matched.length > 1 ? '<span style="color:#7d6771;">لطفاً گزینه‌های باقیمانده را انتخاب کنید (' + matched.length + ' ترکیب سازگار).</span>' : '<span style="color:#b02a37;">ترکیب انتخاب‌شده نامعتبر است.</span>';
-                        }
-                    }
-
-                    selType.addEventListener("change", refresh);
-                    selComp.addEventListener("change", refresh);
-                    selColor.addEventListener("change", refresh);
-                    resetBtn.addEventListener("click", function () {
-                        selType.value = ""; selComp.value = ""; selColor.value = "";
-                        refresh();
-                    });
-                    refresh();
-                })
-                .catch(function () { });
-        })();
-    </script>
+    @await Component.InvokeAsync("RelatedProducts", new { product = Model })
 
     <!-- Sticky Mobile Bottom Purchase Bar -->
-    @if (fabrics.Count > 0)
+    @if (buyable)
     {
         <div class="pdp-mobile-bar" aria-label="خرید سریع محصول">
             <div>
                 <small>قیمت</small>
-                <strong><bdi data-mobile-price>@fabrics[0].PriceMain.ToString("N0")</bdi> تومان</strong>
+                <strong><bdi data-mobile-price>@firstPrice.ToString("N0")</bdi> تومان</strong>
             </div>
             <a class="pdp-mobile-cta" href="#pdp-buy-box">انتخاب و خرید</a>
         </div>
@@ -451,6 +401,6 @@
 }
 @if (photos.Count > 0)
 {
-    var tryOnColors = colors.Select(c => (c.Name, ColorSwatch(c.Name))).ToList();
+    var tryOnColors = colorNames.Select(name => (name, swatch(name))).ToList();
     @await Html.PartialAsync("_VirtualTryOnModal", (Model.Name ?? "", photos[0].Full, tryOnColors))
 }

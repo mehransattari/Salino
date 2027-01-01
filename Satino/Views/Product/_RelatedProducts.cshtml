@@ -1,0 +1,39 @@
+@model Satino.ViewComponents.RelatedProducts
+<section class="pdp-tabs-section" aria-labelledby="related-heading">
+    <h2 class="pdp-related-title" id="related-heading">محصول‌های مرتبط</h2>
+    <div class="store-product-grid">
+        @foreach (var product in Model.Items)
+        {
+            var title = string.IsNullOrWhiteSpace(product.Name) ? product.GroupProduct?.GroupTitle : product.Name;
+            var colors = Model.Colors.GetValueOrDefault(product.Id);
+            var wished = Model.Wished.Contains(product.Id);
+            <div class="store-product-card pdp-related-card">
+                <a href="@Url.Action("DetailProduct", "Product", new { id = product.Id })">
+                    <div class="store-product-media">
+                        <img src="~/Content/imgpro/@(string.IsNullOrEmpty(product.ImgMain) ? product.ImgMainMob : product.ImgMain)" loading="lazy" alt="@title - کد @product.CodeKala" />
+                    </div>
+                    <div class="store-product-body">
+                        <strong class="store-product-title">@title</strong>
+                        <bdi class="store-product-code">@product.CodeKala</bdi>
+                        @if (colors != null)
+                        {
+                            <div class="card-swatches" aria-label="رنگ‌بندی: @string.Join("، ", colors)">
+                                @foreach (var color in colors)
+                                {
+                                    <span class="card-swatch-dot" style="background:@Model.Swatch(color)" title="@color"></span>
+                                }
+                            </div>
+                        }
+                        <div class="store-product-meta">
+                            @await Html.PartialAsync("_CardPrice", Model.Prices.GetValueOrDefault(product.Id))
+                        </div>
+                    </div>
+                </a>
+                <button type="button" class="card-wish-btn @(wished ? "is-active" : "")" data-wish-btn="@product.Id"
+                        aria-label="علاقه‌مندی: @title" aria-pressed="@(wished ? "true" : "false")">
+                    <i class="fa @(wished ? "fa-heart" : "fa-heart-o")" aria-hidden="true"></i>
+                </button>
+            </div>
+        }
+    </div>
+</section>

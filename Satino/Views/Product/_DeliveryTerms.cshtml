@@ -1,0 +1,25 @@
+@model Satino.ViewComponents.DeliveryTerms
+<section class="pdp-delivery" aria-labelledby="delivery-heading">
+    <h2 id="delivery-heading"><i class="fa fa-truck" aria-hidden="true"></i> ارسال و بازگشت</h2>
+    @if (Model.Methods.Count > 0)
+    {
+        <dl>
+            @foreach (var (name, cost) in Model.Methods)
+            {
+                <div><dt>@name</dt><dd>@(cost > 0 ? $"{cost:N0} تومان" : "رایگان")</dd></div>
+            }
+        </dl>
+    }
+    @if (Model.FreeFrom > 0)
+    {
+        <p class="pdp-delivery-free">ارسال سفارش‌های @Model.FreeFrom عدد و بیشتر رایگان است.</p>
+    }
+    @if (Model.ForWholesale)
+    {
+        <p>این هزینه‌ها برای خرید تکی است. هزینهٔ ارسال عمده را در سبد عمده می‌بینید.</p>
+    }
+    <p>سفارش‌ها ۳ تا ۵ روز کاری پس از پرداخت ارسال می‌شوند.</p>
+    <p>تا ۷ روز پس از تحویل می‌توانید کالای استفاده‌نشده را با بسته‌بندی سالم برگردانید.</p>
+    <p>کیفیت پارچه ضمانت دارد و پرداخت از درگاه بانکی انجام می‌شود.</p>
+    <p class="pdp-delivery-links"><a href="/Home/Qustion">سوالات متداول</a><a href="/Home/Gavanin">قوانین و مقررات</a></p>
+</section>

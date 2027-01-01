@@ -1,202 +1,49 @@
-﻿@model Satino.Models.FactorMain
-@using Satino.ToShamsi
-@using Satino.DataLayer;
+@model Satino.Models.FactorMain
 @{
-    ViewBag.Title = "Details";
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
-    SatinoContext db = new SatinoContext();
-    int currentPage = Convert.ToInt32(ViewBag.currentPage);
+    ViewBag.Title = $"سفارش {Model.FactorNumber}";
+    var totals = new OrderTotals(Model);
+    string text(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+    string place = string.Join("، ", new[] { Model.UserOstan, Model.UserCity }.Where(x => !string.IsNullOrWhiteSpace(x)));
 }
 <section class="content-header">
-    <h1 style="margin-bottom:15px">
-        فاکتوراصلی
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="/Admin/Default/Index"><i class="fa fa-dashboard"></i> مدیریت</a></li>
-        <li class="active"> <a href="/Admin/FactorMains/Index"> فاکتوراصلی</a></li>
-        <li class="active">جزئیات فاکتوراصلی @Model.PaymentNumber _  @Model.UserMobile</li>
-    </ol>
-</section>
-
-<div class="box box-info container">
-    <div>
-        <h4>جزئیات فاکتوراصلی @Model.PaymentNumber _  @Model.UserMobile</h4>
-        <hr />
-        <dl class="dl-horizontal">
-            <dt>
-                @Html.DisplayNameFor(model => model.FactorNumber)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.FactorNumber)
-            </dd>
-         
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.CodeGenerator)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.CodeGenerator)
-            </dd>
-            <hr />
-        
-   
-            <dt>
-                @Html.DisplayNameFor(model => model.PaymentNumber)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.PaymentNumber)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.Paymentstatus)
-            </dt>
-
-            <dd>
-                @if (Model.Paymentstatus == "100")
-                {
-                    <p>پرداخت شده</p>
-                }
-                else
-                {
-                    <p>پرداخت نشده</p>
-                }
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.RRN)
-
-            </dt>
-
-            <dd>
-      
-                @Model.RRN
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.Amount)
-            </dt>
-
-            <dd>
-             @Model.Amount.ToString("#,0تومان")
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.TypeSendPostName)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.TypeSendPostName)
-            </dd>
-            <hr />
-            <dt>
-          @*مبلغ ارسال      
-            </dt>
-
-            <dd>
-                @if (db.roles.Find(Model.RoleId).Id == 4 || db.roles.Find(Model.RoleId).Id == 5)
-                {
-                    @Convert.ToUInt32(db.SendForMajors.Find(Model.TypeSendPostId).PriceHaml).ToString("#,0تومان")
-                }
-                else
-                {
-                    @Convert.ToUInt32(db.TypeSendPosts.Find(Model.TypeSendPostId).PriceHaml).ToString("#,0تومان")
-                }            
-            </dd>
-            <hr />*@
-
-            <dt>
-                @Html.DisplayNameFor(model => model.Discount)
-            </dt>
-
-            <dd>            
-                @Model.Discount.ToString("#,0تومان")
-            </dd>
-            <hr />
-
-            <dt>
-                @Html.DisplayNameFor(model => model.SumAllPrice)
-            </dt>
-
-            <dd>
-                @*@Html.DisplayFor(model => model.SumAllPrice)*@
-                @Model.SumAllPrice.ToString("#,0تومان")
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.IsPay)
-            </dt>
-
-            <dd>
-                @if(Model.IsPay==true)
-                {
-                    <p>بله</p>
-                }
-                else
-                {    <p>خیر</p>
-
-                }
-      
-            </dd>
-            <hr />
-         
-            <dt>
-                @Html.DisplayNameFor(model => model.Username)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.Username)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.UserMobile)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.UserMobile)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.AddressUser)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.AddressUser)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.DateCreate)
-            </dt>
-
-            <dd>
-                @Model.DateCreate
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.Time)
-            </dt>
-
-            <dd>
-                @Model.Time
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.Deliverytime)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.Deliverytime)
-            </dd>
-           
-            <hr />
-        </dl>
+    <h1>سفارش <bdi>@Model.FactorNumber</bdi> <partial name="_OrderStatus" /></h1>
+    <div class="fm-page-actions">
+        <button type="button" class="btn btn-primary" data-open-order="@Model.Id" data-tab="details">تغییر وضعیت و کد رهگیری</button>
+        <a class="btn btn-default" href="/Admin/FactorDetails/Index/@Model.Id">اقلام</a>
+        <a class="btn btn-default" href="/Admin/FactorMains/ReportFactors/@Model.Id">فاکتور</a>
+        <a class="btn btn-default" href="/Admin/FactorMains/Index">بازگشت به سفارش‌ها</a>
     </div>
-    <p>
-       
-        <a class="btn btn-social btn-pinterest" href="/Admin/FactorMains/index?page=@currentPage">
-            <i class="fa fa-backward"></i> بازگشت
-        </a>
-    </p>
+</section>
+<div class="fm-info-grid">
+    <section class="fm-info-card">
+        <h2>خریدار و ارسال</h2>
+        <dl>
+            <dt>نام</dt><dd>@text(Model.Username)</dd>
+            <dt>موبایل</dt><dd><bdi>@text(Model.UserMobile)</bdi></dd>
+            <dt>استان و شهر</dt><dd>@text(place)</dd>
+            <dt>نشانی</dt><dd>@text(Model.AddressUser)</dd>
+            <dt>کد پستی</dt><dd><bdi>@text(Model.UserCodePosti)</bdi></dd>
+            <dt>روش ارسال</dt><dd>@text(Model.TypeSendPostName)</dd>
+            <dt>کد رهگیری پست</dt><dd><bdi>@text(Model.PostNumber)</bdi></dd>
+            <dt>زمان تحویل</dt><dd>@text(Model.Deliverytime)</dd>
+        </dl>
+    </section>
+    <section class="fm-info-card">
+        <h2>مبلغ و پرداخت</h2>
+        <dl>
+            <dt>جمع کالاها</dt><dd>@totals.ItemsTotal.ToString("N0") تومان</dd>
+            <dt>تخفیف</dt><dd>@totals.Discount.ToString("N0") تومان</dd>
+            <dt>هزینهٔ ارسال</dt><dd>@totals.Shipping.ToString("N0") تومان</dd>
+            <dt>مبلغ نهایی</dt><dd><strong class="fm-total">@totals.Payable.ToString("N0") تومان</strong></dd>
+            <dt>پرداخت</dt><dd><partial name="_OrderPayment" /></dd>
+            <dt>شماره پرداخت</dt><dd><bdi>@text(Model.PaymentNumber)</bdi></dd>
+            <dt>شماره مرجع بانکی</dt><dd><bdi>@text(Model.RRN)</bdi></dd>
+            <dt>تاریخ خرید</dt><dd><bdi>@text(Model.DateCreate)</bdi> <bdi>@Model.Time</bdi></dd>
+        </dl>
+    </section>
 </div>
+<partial name="_OrderModal" />
+
+@section styles { <partial name="_OrderStyles" /> }
+@section scripts { <partial name="_OrderScripts" /> }

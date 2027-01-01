@@ -23,6 +23,17 @@
     --focus-ring: #a63755;
     --img-filter: none;
     --radius: 16px;
+    /* states: fixed meaning, never follow the brand colour */
+    --success: #1f6b47;
+    --success-soft: rgba(31, 107, 71, .11);
+    --warning: #7a4d00;
+    --warning-soft: rgba(214, 143, 0, .15);
+    --danger: #b02a37;
+    --danger-soft: rgba(220, 53, 69, .10);
+    /* deep brand tones for overlays on photos, and the text on them */
+    --scrim: #331c28;
+    --scrim-2: #742e4c;
+    --on-scrim: #fff9fa;
 }
 html[data-theme="dark"] {
     color-scheme: dark;
@@ -43,6 +54,24 @@ html[data-theme="dark"] {
     --overlay: rgba(0, 0, 0, .58);
     --focus-ring: #ffa8bc;
     --img-filter: brightness(.95);
+    --success: #7ee2b8;
+    --success-soft: rgba(126, 226, 184, .13);
+    --warning: #f3c66b;
+    --warning-soft: rgba(243, 198, 107, .14);
+    --danger: #f1949e;
+    --danger-soft: rgba(241, 148, 158, .14);
+}
+/* The deep tones take their hue from --primary, so a new brand colour reaches the photo overlays too.
+   Lightness stays fixed: the light text on them is always readable. */
+@supports (color: oklch(from red l c h)) {
+    html[data-theme] {
+        --scrim: oklch(from var(--primary) .262 calc(c * .27) calc(h - 20));
+        --scrim-2: oklch(from var(--primary) .409 calc(c * .68) calc(h - 12));
+    }
+}
+/* Browsers without color-mix() still need a dark layer behind the hero text. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+    .store-hero-overlay, .store-offer-overlay { background: rgba(51, 28, 40, .7) !important; }
 }
 
 /* ---------- base ---------- */
@@ -51,6 +80,8 @@ html[data-theme] .body { background-color: var(--page); color: var(--ink); }
 html[data-theme] body { transition: background-color .2s ease, color .2s ease; }
 html[data-theme] a { color: var(--accent); }
 html[data-theme] hr { border-color: var(--line); }
+html[data-theme] .text-danger { color: var(--danger) !important; }
+html[data-theme="dark"] .alert-info { background: var(--accent-soft); border-color: var(--line); color: var(--ink); }
 html[data-theme] :is(h1, h2, h3, h4, h5, h6, label, legend, .box-title) { color: var(--ink); }
 html[data-theme] :is(p, .text-muted, .product-price) { color: var(--muted); }
 html[data-theme] :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

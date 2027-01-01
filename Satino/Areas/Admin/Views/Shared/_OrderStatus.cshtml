@@ -1,0 +1,3 @@
+@model Satino.Models.FactorMain
+@* Order status label. data-row-status lets admin-orders.js update it after a change in the order modal. *@
+<span class="fm-pill fm-pill--@OrderStatusUi.Tone(Model.StatusAll)" data-row-status="@Model.Id"><i class="fa fa-@OrderStatusUi.Icon(Model.StatusAll)" aria-hidden="true"></i><span>@OrderStatusUi.Label(Model.StatusAll)</span></span>

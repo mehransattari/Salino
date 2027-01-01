@@ -5,74 +5,92 @@
     var logs = TempData["ImportLogs"] as string;
 }
 
-<div style="direction:rtl;font-family:IRANSans,Tahoma,sans-serif;">
-    <div style="background:#fff;border:1px solid #f0dce3;border-radius:16px;padding:20px;margin-bottom:18px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-            <div>
-                <h1 style="margin:0 0 6px;font-size:20px;font-weight:800;"><i class="fa fa-download" style="color:#d45d79"></i> ورود امن و تکرارپذیر از salinotbz.ir</h1>
-                <p style="margin:0;color:#7d6771;font-size:13px;">منبع: <code>@ViewBag.SourceFile</code> — تشخیص خودکار موارد تکراری، بدون بازنویسی محصولات قدیمی و بدون جعل مقادیر نامعلوم.</p>
-            </div>
-            <form method="post" action="/Admin/SalinoImport/Apply">
+<section class="content-header">
+    <h1><i class="fa fa-download" style="color:var(--accent)"></i> ورود امن و تکرارپذیر از salinotbz.ir</h1>
+    <ol class="breadcrumb">
+        <li><a href="/Admin/Default/Index"><i class="fa fa-dashboard"></i> مدیریت</a></li>
+        <li class="active">ورود از سالینو</li>
+    </ol>
+</section>
+
+<div class="box">
+    <div class="box-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <p style="margin:0;color:var(--muted);font-size:13.5px;">
+                منبع: <code>@ViewBag.SourceFile</code> — <strong style="color:var(--ink);">نمونه ۷ محصولی تأییدشده (نه کل کاتالوگ ~۸۶۰ محصولی مبدأ)</strong>. محصول تازه پیش‌نویس می‌شود. اجرای دوباره چیزی را تکراری نمی‌سازد و محصول موجود فقط با انتخاب شما به‌روز می‌شود.
+            </p>
+            <form method="post" action="/Admin/SalinoImport/Apply" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
                 @Html.AntiForgeryToken()
-                <button type="submit" style="border:0;border-radius:12px;background:#d45d79;color:#fff;padding:10px 20px;font-weight:700;cursor:pointer;">
-                    اجرای ورود (بدون تکرار)
+                <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;">
+                    <input type="checkbox" name="downloadImages" value="true" checked />
+                    دانلود ایمن تصاویر گالری (سقف ۵ مگابایت، دامنه سالینو)
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;">
+                    <input type="checkbox" name="updateChanged" value="true" />
+                    قیمت و تنوع محصول‌های تغییرکرده هم به‌روز شود
+                </label>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa fa-play"></i> اجرای ورود (بدون تکرار)
                 </button>
             </form>
         </div>
 
         @if (TempData["ImportSummary"] != null)
         {
-            <div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#e8f7ef;color:#146c43;font-weight:700;">
+            <div class="alert alert-success" style="margin-top:14px;font-weight:700;">
                 @TempData["ImportSummary"]
             </div>
         }
         @if (!string.IsNullOrWhiteSpace(logs))
         {
-            <pre style="margin-top:10px;padding:12px;border-radius:12px;background:#f8f3f5;font-size:12px;direction:rtl;white-space:pre-wrap;">@logs</pre>
+            <pre style="margin-top:10px;padding:12px;border-radius:12px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);font-size:12px;direction:rtl;white-space:pre-wrap;font-family:inherit;">@logs</pre>
         }
     </div>
+</div>
 
-    <div style="background:#fff;border:1px solid #f0dce3;border-radius:16px;padding:20px;">
-        <h2 style="margin:0 0 12px;font-size:16px;font-weight:800;">پیش‌نمایش رکوردهای عمومی استخراج‌شده (@preview.Count محصول)</h2>
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
+<div class="box">
+    <div class="box-header">
+        <h2 class="box-title">پیش‌نمایش نمونه ۷ محصولی تأییدشده (@preview.Count رکورد در فایل نمونه)</h2>
+    </div>
+    <div class="box-body table-responsive no-padding">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>کد</th>
+                    <th>نام محصول</th>
+                    <th>گروه</th>
+                    <th>کالکشن</th>
+                    <th>تعداد تنوع</th>
+                    <th>تعداد تصویر</th>
+                    <th>وضعیت</th>
+                    <th>یادداشت / هشدار</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in preview)
+                {
                     <tr>
-                        <th>کد</th>
-                        <th>نام محصول</th>
-                        <th>گروه</th>
-                        <th>کالکشن</th>
-                        <th>تعداد تنوع</th>
-                        <th>تعداد تصویر</th>
-                        <th>وضعیت تشخیص تکراری</th>
-                        <th>یادداشت / هشدار</th>
+                        <td><bdi>@r.Code</bdi></td>
+                        <td>@r.Title</td>
+                        <td>@r.Group</td>
+                        <td>@(string.IsNullOrEmpty(r.Collection) ? "—" : r.Collection)</td>
+                        <td>@r.VariantCount</td>
+                        <td>@r.ImageCount</td>
+                        <td>
+                            @if (r.Error != null) { <span class="fm-pill fm-pill--danger">خطا</span> }
+                            else if (r.Kind == Satino.Areas.Admin.Models.TransferItem.New) { <span class="fm-pill fm-pill--ok">تازه</span> }
+                            else if (r.Kind == Satino.Areas.Admin.Models.TransferItem.Changed) { <span class="fm-pill fm-pill--accent">تغییر</span> }
+                            else { <span class="fm-pill fm-pill--muted">بی‌تغییر</span> }
+                        </td>
+                        <td style="font-size:12px;color:var(--muted);white-space:normal;">
+                            @if (r.Error != null) { <p style="color:var(--danger);font-weight:700;">@r.Error</p> }
+                            @if (r.NeedsPhotos && r.Kind != Satino.Areas.Admin.Models.TransferItem.New) { <p>هنوز عکس ندارد؛ با دانلود تصاویر کامل می‌شود.</p> }
+                            @foreach (var change in r.Changes) { <p>@change</p> }
+                            @(r.Warning ?? (r.Changes.Count == 0 && r.Error == null ? "—" : null))
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach (var r in preview)
-                    {
-                        <tr>
-                            <td><bdi>@r.Code</bdi></td>
-                            <td>@r.Title</td>
-                            <td>@r.Group</td>
-                            <td>@(string.IsNullOrEmpty(r.Collection) ? "—" : r.Collection)</td>
-                            <td>@r.VariantCount</td>
-                            <td>@r.ImageCount</td>
-                            <td>
-                                @if (r.Exists)
-                                {
-                                    <span style="padding:3px 10px;border-radius:999px;background:#fff3cd;color:#856404;font-weight:700;font-size:12px;">تکراری (رد می‌شود)</span>
-                                }
-                                else
-                                {
-                                    <span style="padding:3px 10px;border-radius:999px;background:#e8f7ef;color:#146c43;font-weight:700;font-size:12px;">جدید (آماده درج)</span>
-                                }
-                            </td>
-                            <td style="font-size:12px;color:#7d6771;">@(r.Warning ?? "—")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                }
+            </tbody>
+        </table>
     </div>
 </div>

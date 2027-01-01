@@ -27,11 +27,12 @@
             }
         </div>
         <form method="post" action="/Product/Comment">
+            @Html.AntiForgeryToken()
             <input type="hidden" name="ProductId" value="@productId" />
             <label for="review-name">نام شما</label>
             <input id="review-name" name="Name" autocomplete="name" required maxlength="20" />
             <label for="review-body">نظر شما</label>
-            <textarea id="review-body" name="TextComment" rows="3" required></textarea>
+            <textarea id="review-body" name="TextComment" rows="3" required maxlength="@Satino.Controllers.ProductController.MaxCommentLength"></textarea>
             <button type="submit">ارسال نظر</button>
             @if (feedback != null) { <p role="status">@feedback</p> }
         </form>

@@ -1,0 +1,19 @@
+@model Satino.SatinoUtilities.CardPrice
+@if (Model == null)
+{
+    <span class="store-product-badge store-product-badge--out">ناموجود</span>
+}
+else
+{
+    <span class="store-product-price">
+        @if (Model.Percent > 0)
+        {
+            <del class="store-product-old"><span class="sr-only">قیمت قبل: </span>@Model.FullPrice.ToString("N0")</del>
+        }
+        از @Model.Price.ToString("N0")<span class="store-product-currency">تومان</span>
+    </span>
+    @if (Model.Percent > 0)
+    {
+        <span class="store-product-badge store-product-badge--sale">@Model.Percent٪ تخفیف</span>
+    }
+}

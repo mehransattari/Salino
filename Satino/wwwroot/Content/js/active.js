@@ -88,7 +88,8 @@
 
     // :: Nice Select Active Code
     if ($.fn.niceSelect) {
-        $('select').not('.catalog-filters select').niceSelect();
+        // Inside a label the click reaches the replaced list twice and closes it, so those stay native.
+        $('select').not('label select').niceSelect();
     }
 
     // :: Slider Range Price Active Code

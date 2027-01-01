@@ -4,5 +4,9 @@
 }
 <main class="store-message" dir="rtl">
     <h1>@Model</h1>
+    @if (TempData["CartMessage"] is string message)
+    {
+        <p role="status">@message</p>
+    }
     <a href="/#latest-products">مشاهده محصولات فروشگاه</a>
 </main>

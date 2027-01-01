@@ -1,0 +1,119 @@
+@model WholesalePrices
+@{
+    ViewBag.Title = "قیمت عمده و همکاری";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var product = Model.Product;
+}
+
+<section class="content-header">
+    <h1>@ViewBag.Title</h1>
+    @if (product != null)
+    {
+        <div class="fm-page-actions">
+            <a class="btn btn-default" href="/Admin/Products/Edit/@product.Id">ویرایش محصول</a>
+            <a class="btn btn-default" href="/Admin/Wholesale/Index">همهٔ قیمت‌ها</a>
+        </div>
+    }
+</section>
+<p class="fm-page-msg" id="fm-page-msg" role="status" hidden></p>
+
+@if (product == null)
+{
+    <section class="box pc-section" aria-labelledby="h-groups">
+        <h2 id="h-groups">گروه‌های مشتری</h2>
+        <p class="fm-hint">درصد پایه وقتی حساب می‌شود که هیچ قیمتی از فهرست پایین به کالا نرسد. قیمت گروه هیچ‌وقت از قیمت خردهٔ همان لحظه بیشتر نمی‌شود.</p>
+        @foreach (var group in Model.Groups)
+        {
+            <form class="pc-inline" data-save="SaveGroup">
+                <input type="hidden" name="id" value="@group.Id" />
+                <label><span>نام</span><input class="form-control" name="title" value="@group.Title" maxlength="100" required /></label>
+                <label><span>درصد پایهٔ تخفیف</span><input class="form-control" type="number" name="percent" value="@group.DefaultPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" min="0" max="99.99" step="0.01" /></label>
+                <label><span>حداقل هر ردیف</span><input class="form-control" name="minLine" value="@group.MinLineQty" data-number inputmode="numeric" required /></label>
+                <label><span>حداقل مبلغ سفارش (تومان)</span><input class="form-control" name="minOrder" value="@group.MinOrderAmount?.ToString("N0")" data-number inputmode="numeric" placeholder="ندارد" /></label>
+                <label class="pc-switch"><input type="checkbox" name="isActive" value="true" checked="@group.IsActive" /> <span>فعال</span></label>
+                <span class="fm-row-actions"><button class="fm-act-btn fm-act-btn--primary">ذخیره</button></span>
+                <p class="fm-inline-msg" role="status"></p>
+            </form>
+        }
+    </section>
+}
+
+<section class="box pc-section" aria-labelledby="h-rules">
+    <h2 id="h-rules">@(product == null ? "قیمت‌ها" : $"قیمت‌های «{product.Name}»")</h2>
+    <p class="fm-hint">ترتیب: قیمت تنوع، بعد محصول، بعد جنس، بعد دسته. در هر سطح بزرگ‌ترین پله‌ای که سبد به آن رسیده حساب می‌شود. «طرح» یعنی یک محصول با یک جنس در سبد مشتری.</p>
+    @if (product == null)
+    {
+        <form method="get" action="@Url.Action("Index")" class="admin-list-filters">
+            <label>قیمت برای یک محصول یا تنوع<input class="form-control" name="code" placeholder="کد محصول" required /></label>
+            <button class="btn btn-default">باز کردن محصول</button>
+        </form>
+        @if (ViewBag.NotFound) { <p class="fm-inline-msg" data-tone="danger" role="alert">محصولی با این کد پیدا نشد.</p> }
+    }
+
+    <form class="pc-inline pc-inline--new" data-save="AddRule" data-reload>
+        <fieldset class="pc-inline-groups"><legend>برای</legend>
+            @foreach (var group in Model.Groups) { <label class="pc-chip"><input type="checkbox" name="groups" value="@group.Id" checked /><span>@group.Title</span></label> }
+        </fieldset>
+        <label><span>روی</span><select class="form-control" name="scope" required>
+            @if (product != null)
+            {
+                <option value="product-@product.Id">همهٔ تنوع‌های این محصول</option>
+                foreach (var v in Model.Variants) { <option value="variant-@v.Id">@Satino.SatinoUtilities.ProductOffers.Describe(v.ProductType, v.SizeLabel, string.IsNullOrEmpty(v.FabricName) && string.IsNullOrEmpty(v.SizeLabel) ? v.CompositeLabel : v.FabricName, v.Color?.color)</option> }
+            }
+            else
+            {
+                <optgroup label="جنس">@foreach (var f in Model.Fabrics) { <option value="fabric-@f.Id">@f.tiltle</option> }</optgroup>
+                <optgroup label="دسته">@foreach (var g in Model.Categories) { <option value="group-@g.Id">@g.GroupTitle</option> }</optgroup>
+            }
+        </select></label>
+        <label><span>از تعداد در ردیف</span><input class="form-control" name="minQty" value="1" data-number inputmode="numeric" required /></label>
+        <label><span>از طرح در سبد</span><input class="form-control" name="minDesigns" value="1" data-number inputmode="numeric" required /></label>
+        <label><span>نوع</span><select class="form-control" name="kind"><option value="fixed">تومان</option><option value="percent">درصد تخفیف</option></select></label>
+        <label><span>مقدار</span><input class="form-control" name="value" inputmode="decimal" autocomplete="off" required /></label>
+        <span class="fm-row-actions"><button class="fm-act-btn fm-act-btn--primary">افزودن</button></span>
+        <p class="fm-inline-msg" role="status"></p>
+    </form>
+
+    @if (Model.Rules.Count == 0) { <div class="fm-empty"><strong>@(product == null ? "هنوز قیمتی ثبت نشده است." : "این محصول قیمت جداگانه‌ای ندارد و از قیمت جنس، دسته یا درصد گروه استفاده می‌کند.")</strong></div> }
+    @foreach (var rule in Model.Rules)
+    {
+        var percent = rule.Percent != null;
+        <form class="pc-inline" data-save="SaveRule">
+            <input type="hidden" name="id" value="@rule.Id" />
+            <p class="pc-inline-name"><strong>@if (rule.ProductId != null && product == null) { <a href="@Url.Action("Index", new { productId = rule.ProductId })">@rule.Scope</a> } else { @rule.Scope }</strong><small>@rule.Group</small></p>
+            <label><span>از تعداد</span><input class="form-control" name="minQty" value="@rule.MinQty" data-number inputmode="numeric" required /></label>
+            <label><span>از طرح</span><input class="form-control" name="minDesigns" value="@rule.MinDesigns" data-number inputmode="numeric" required /></label>
+            <label><span>نوع</span><select class="form-control" name="kind"><option value="fixed">تومان</option><option value="percent" selected="@percent">درصد تخفیف</option></select></label>
+            <label><span>مقدار</span><input class="form-control" name="value" value="@(percent ? rule.Percent.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : rule.Fixed.Value.ToString("N0"))" inputmode="decimal" required /></label>
+            <label class="pc-switch"><input type="checkbox" name="isActive" value="true" checked="@rule.IsActive" /> <span>فعال</span></label>
+            <span class="fm-row-actions"><button class="fm-act-btn fm-act-btn--primary">ذخیره</button><button type="button" class="fm-act-btn fm-act-btn--danger" data-remove="rule" data-name="@rule.Scope، @rule.Group">حذف</button></span>
+            <p class="fm-inline-msg" role="status"></p>
+        </form>
+    }
+</section>
+
+@if (product == null)
+{
+    <section class="box pc-section" aria-labelledby="h-shipping">
+        <h2 id="h-shipping">روش‌های ارسال عمده</h2>
+        @foreach (var method in Model.Shipping.Prepend(new SendForMajor()))
+        {
+            var isNew = method.Id == 0;
+            <form class="pc-inline @(isNew ? "pc-inline--new" : null)" data-save="SaveShipping" data-reload="@(isNew ? "" : null)">
+                <input type="hidden" name="id" value="@method.Id" />
+                <label><span>@(isNew ? "روش تازه" : "نام")</span><input class="form-control" name="title" value="@method.NameHaml" maxlength="100" required /></label>
+                <label><span>هزینه (تومان)</span><input class="form-control" name="price" value="@(int.TryParse(method.PriceHaml, out var cost) ? cost.ToString("N0") : method.PriceHaml)" data-number inputmode="numeric" required /></label>
+                <span class="fm-row-actions"><button class="fm-act-btn fm-act-btn--primary">@(isNew ? "افزودن" : "ذخیره")</button>
+                    @if (!isNew) { <button type="button" class="fm-act-btn fm-act-btn--danger" data-remove="shipping" data-name="@method.NameHaml">حذف</button> }</span>
+                <p class="fm-inline-msg" role="status"></p>
+            </form>
+        }
+    </section>
+}
+
+<partial name="_AdminDialogs" />
+@section styles { <link rel="stylesheet" href="~/Content/css/admin-catalog.css" asp-append-version="true" /> }
+@section scripts {
+    <script src="~/Content/js/admin-core.js" asp-append-version="true"></script>
+    <script src="~/Content/js/admin-wholesale.js" asp-append-version="true"></script>
+}

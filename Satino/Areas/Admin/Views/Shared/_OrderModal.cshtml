@@ -1,0 +1,66 @@
+@* Order window shared by orders, reports and dashboard. Any element with data-open-order="id" opens it
+   (data-tab = details | items | invoice). Needs admin-core.js and admin-orders.js. *@
+<partial name="_AdminDialogs" />
+
+<dialog class="fm-modal" id="fm-modal" aria-labelledby="fm-modal-title">
+    <header class="fm-modal-head">
+        <div>
+            <h2 id="fm-modal-title" tabindex="-1" autofocus>جزئیات سفارش</h2>
+            <small id="fm-modal-sub"></small>
+        </div>
+        <button type="button" class="fm-modal-close" data-close-modal aria-label="بستن پنجره">&times;</button>
+    </header>
+
+    <div class="fm-modal-tabs" role="tablist" aria-label="بخش‌های سفارش">
+        <button type="button" class="fm-tab" role="tab" id="fm-tab-details" aria-controls="fm-pane-details" data-modal-tab="details">وضعیت و جزئیات</button>
+        <button type="button" class="fm-tab" role="tab" id="fm-tab-items" aria-controls="fm-pane-items" data-modal-tab="items">اقلام</button>
+        <button type="button" class="fm-tab" role="tab" id="fm-tab-invoice" aria-controls="fm-pane-invoice" data-modal-tab="invoice">فاکتور</button>
+    </div>
+
+    <div class="fm-modal-body">
+        <p class="fm-modal-loading" id="fm-modal-loading" role="status">در حال دریافت اطلاعات سفارش…</p>
+        <p class="fm-modal-error" id="fm-modal-error" role="alert" hidden></p>
+
+        <section role="tabpanel" id="fm-pane-details" aria-labelledby="fm-tab-details" data-modal-pane="details" hidden>
+            <div class="fm-editors">
+                <form class="fm-editor" id="fm-status-form">
+                    <label for="fm-status-select">وضعیت سفارش</label>
+                    <div>
+                        <select id="fm-status-select" class="form-control" required>
+                            <option value="" hidden>نامشخص</option>
+                            @foreach (var st in OrderStatusUi.All)
+                            {
+                                <option value="@((int)st)" data-tone="@OrderStatusUi.Tone(st)" data-icon="@OrderStatusUi.Icon(st)">@OrderStatusUi.Label(st)</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-primary">ذخیرهٔ وضعیت</button>
+                    </div>
+                    <p class="fm-inline-msg" role="status"></p>
+                </form>
+                <form class="fm-editor" id="fm-tracking-form">
+                    <label for="fm-tracking-input">کد رهگیری پست</label>
+                    <div>
+                        <input id="fm-tracking-input" class="form-control" type="text" maxlength="150" dir="ltr" autocomplete="off" />
+                        <button type="submit" class="btn btn-primary">ذخیرهٔ کد</button>
+                    </div>
+                    <p class="fm-inline-msg" role="status"></p>
+                </form>
+            </div>
+            <div class="fm-info-grid" id="fm-details-grid"></div>
+        </section>
+
+        <section role="tabpanel" id="fm-pane-items" aria-labelledby="fm-tab-items" data-modal-pane="items" hidden>
+            <ul class="fm-lines" id="fm-items-list"></ul>
+            <p class="fm-lines-note" id="fm-items-note"></p>
+        </section>
+
+        <section role="tabpanel" id="fm-pane-invoice" aria-labelledby="fm-tab-invoice" data-modal-pane="invoice" hidden>
+            <div id="fm-invoice-preview" aria-live="polite"></div>
+        </section>
+    </div>
+
+    <footer class="fm-modal-foot">
+        <a href="#" id="fm-print-direct" target="_blank" rel="noopener" class="btn btn-primary"><i class="fa fa-print" aria-hidden="true"></i> چاپ فاکتور</a>
+        <button type="button" class="btn btn-default" data-close-modal>بستن</button>
+    </footer>
+</dialog>

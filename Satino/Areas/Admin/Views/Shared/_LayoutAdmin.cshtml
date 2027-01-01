@@ -1,159 +1,75 @@
+@using Satino.Areas.Admin.Models
 @using Satino.DataLayer
+@inject Satino.SatinoUtilities.ThemeStore Themes
 @{
     using var db = new SatinoContext();
-    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-    var groups = new[] {
-        ("فروش", new[] { ("داشبورد","Default","Index","dashboard"), ("سفارش‌ها","FactorMains","Index","shopping-bag"), ("فروش روزانه","Report","ReportsDays","calendar"), ("فروش ماهانه","Report","ReportMonth","bar-chart") }),
-        ("کاتالوگ", new[] { ("محصولات","Products","Index","tags"), ("تنوع‌های محصول","ProductVariants","Index","sitemap"), ("گروه‌های محصول","GroupProducts","Index","th-large"), ("پارچه‌ها","FarbicTypes","Index","th"), ("رنگ‌ها","Colors","Index","tint"), ("مناسبت‌ها","Monasebats","Index","diamond"), ("ورود از سالینو","SalinoImport","Index","download") }),
-        ("مشتریان", new[] { ("کاربران","Users","Index","users"), ("تیکت‌ها","Tickets","Index","ticket"), ("نظرها","Comments","Index","comments-o"), ("پیشنهادها و انتقادها","Entegadats","Index","envelope-o") }),
-        ("تخفیف و ارسال", new[] { ("کدهای تخفیف","giftcards","Index","gift"), ("کدهای زمان‌دار","gifcardDates","Index","clock-o"), ("تخفیف خرید","OfferPrices","Index","tag"), ("اولین خرید","OfferFirstShops","Index","gift"), ("مشتریان وفادار","OfferNumberShops","Index","star-o"), ("ارسال رایگان","SendPrices","Index","truck"), ("روش‌های ارسال","TypeSendPosts","Index","archive") }),
-        ("فروشگاه", new[] { ("تصاویر اصلی","ImageMains","Index","picture-o"), ("تصاویر تبلیغاتی","ImageAdvers","Index","image"), ("تصاویر تخفیف","ImageOffers","Index","ticket"), ("شبکه‌های اجتماعی","Socials","Index","share-alt"), ("مجوزها","Mojavezs","Index","certificate"), ("پرو مجازی AI","TryOnSettings","Index","magic"), ("تنظیمات","Settings","Index","sliders"), ("راهنمای مدیریت","Default","Help","question-circle") })
+    var nav = new AdminNav(ViewContext.RouteData.Values["controller"]?.ToString(), action)
+    {
+        UserName = db.users.Where(u => u.Mobile == User.Identity.Name).Select(u => u.UserName).FirstOrDefault(),
     };
-    var section = controller switch { "Galleries" or "FarbicTypeProducts" => "Products", "FactorDetails" => "FactorMains", "MonasebatProducts" => "Monasebats", _ => controller };
-    bool active(string c,string a) => c == section && (c is "Report" or "Default" ? a == action : true);
-    var pageTitle = groups.SelectMany(g => g.Item2).FirstOrDefault(i => active(i.Item2,i.Item3)).Item1 ?? "پنل مدیریت";
-    var adminName = db.users.Where(u => u.Mobile == User.Identity.Name).Select(u => u.UserName).FirstOrDefault();
+    var theme = Themes.Get();
 }
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme-default="@theme.DefaultMode">
 <head>
     <meta charset="utf-8">
-    <title>@pageTitle | مدیریت ساتینو</title>
+    <title>@nav.Title(ViewBag.Title as string) | مدیریت ساتینو</title>
     <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="@theme.Admin.Light["--surface"]" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="@theme.Admin.Dark["--surface"]" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
 
-    <!-- Tell the browser to be responsive to screen width -->
-    <!-- Bootstrap 3.3.7 -->
+    <!-- Bootstrap 3.3.7 & RTL -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/bootstrap-theme.css">
-    <!-- Bootstrap rtl -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/rtl.css">
-    <!-- Font Awesome -->
+    <!-- Font Awesome & Ionicons -->
     <link rel="stylesheet" href="~/Areas/Admin/content/bower_components/font-awesome/css/font-awesome.min.css">
-    <!-- Ionicons -->
     <link rel="stylesheet" href="~/Areas/Admin/content/bower_components/Ionicons/css/ionicons.min.css">
-    <!-- jvectormap -->
-    <link rel="stylesheet" href="~/Areas/Admin/content/bower_components/jvectormap/jquery-jvectormap.css">
-
-    <!-- Theme style -->
+    <!-- Legacy AdminLTE base -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/AdminLTE.css">
-    <!-- AdminLTE Skins. Choose a skin from the css/skins
-         folder instead of downloading all of them to reduce the load. -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/skins/_all-skins.min.css">
     <link href="~/Content/alertifyjs/alertify.rtl.min.css" rel="stylesheet" />
-
-    <!-- customize adminlte -->
     <link rel="stylesheet" href="~/Areas/Admin/content/dist/css/customize-adminlte.css">
 
-    <script src="@Url.Content("~/Content/js/site-theme.js")"></script>
-    <link rel="stylesheet" href="@Url.Content("~/Content/css/site-theme.css")" />
+    @RenderSection("styles", false)
+
+    <!-- Storefront theme + cache-busted Admin Palette & Redesigned Admin Layout -->
+    <script src="@Url.Content("~/Content/js/site-theme.js")" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/Content/css/site-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/admin-palette.css" asp-append-version="true" />
+    <partial name="~/Views/Shared/_ThemeVars.cshtml" model='"admin"' />
     <link rel="stylesheet" href="~/Content/css/admin-pages.css" asp-append-version="true" />
 </head>
 <body class="admin-workspace">
-    <a class="skip-admin" href="#admin-main">رفتن به محتوای صفحه</a>
+    @* The full address is needed: with the base tag above, a bare "#admin-main" opens the storefront. *@
+    <a class="skip-admin" href="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)#admin-main">رفتن به محتوای صفحه</a>
+    <div class="rail-backdrop" id="rail-backdrop"></div>
     <div class="admin-shell">
-        <aside class="admin-rail">
-            <div class="rail-brand"><a href="/Admin"><img src="~/Content/img/satni.svg" alt="ساتینو" /></a><span>مدیریت فروشگاه</span>
-                <button class="rail-toggle" aria-controls="admin-navigation" aria-expanded="false" type="button"><i class="fa fa-bars"></i> منو</button>
-            </div>
-            <nav id="admin-navigation" aria-label="بخش‌های مدیریت">
-                @foreach (var (label, items) in groups) {
-                    <details class="rail-group" open="@(items.Any(i => active(i.Item2,i.Item3)) || label == "فروش")">
-                        <summary>@label</summary>
-                        @foreach (var (name,c,a,icon) in items) {
-                            <a href="@Url.Action(a,c,new { area = "Admin" })" aria-current="@(active(c,a) ? "page" : null)"><i class="fa fa-@icon" aria-hidden="true"></i>@name</a>
-                        }
-                    </details>
-                }
-                <div class="rail-account"><a href="/Admin/Default/ChangePassword"><i class="fa fa-key"></i> تغییر رمز عبور</a><a href="/User/Signout"><i class="fa fa-sign-out"></i> خروج از حساب</a></div>
-            </nav>
-        </aside>
-        <div class="admin-stage">
-            <header class="admin-top"><span><i class="fa fa-user-circle-o"></i> @adminName</span><div>
-                <a href="/"><i class="fa fa-external-link"></i> مشاهدهٔ فروشگاه</a>
-                <button type="button" data-theme-toggle aria-label="تغییر حالت روشن و تیره"><i class="fa fa-adjust"></i></button>
-            </div></header>
-            <main id="admin-main" class="content-wrapper" tabindex="-1"><div class="content">@RenderBody()</div></main>
+        <partial name="_AdminNav" model="nav" />
+        @* Not deferred: it opens the remembered groups before the menu is painted. *@
+        <script src="~/Content/js/admin-shell.js" asp-append-version="true"></script>
+        <div class="admin-stage" id="admin-stage">
+            <partial name="_AdminHeader" model="nav" />
+            <main id="admin-main" class="content-wrapper" tabindex="-1" data-action="@action">
+                <div class="content">
+                    @if (nav.Group?.Id == "settings")
+                    {
+                        <partial name="_SettingsTabs" model="nav" />
+                    }
+                    @RenderBody()
+                </div>
+            </main>
         </div>
     </div>
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const workspace = document.querySelector("#admin-main");
-            const originList = new URLSearchParams(location.search).get("returnUrl");
-            if (workspace && originList && /^\/Admin\/[a-z0-9]+\/Index(?:\/\d+)?(?:\?|$)/i.test(originList)) {
-                const source = new URL(originList, location.origin);
-                const currentModule = location.pathname.split("/")[2];
-                const isRecordPage = !/^index$/i.test("@ViewContext.RouteData.Values["action"]");
-                const listPath = new RegExp("^/Admin/" + currentModule + "(?:/Index)?/?$", "i");
-                for (const link of workspace.querySelectorAll("a[href]")) {
-                    const target = new URL(link.href, location.origin);
-                    if (target.origin !== location.origin) continue;
-                    if (target.pathname.toLowerCase() === source.pathname.toLowerCase() || (isRecordPage && listPath.test(target.pathname))) link.href = source.href;
-                    else if (!target.searchParams.has("returnUrl") && /^\/Admin\/[^/]+\/(Edit|Details|Delete)\//i.test(target.pathname)) {
-                        target.searchParams.set("returnUrl", originList);
-                        link.href = target.href;
-                    }
-                }
-                for (const form of workspace.querySelectorAll('form[method="post" i]')) {
-                    const target = new URL(form.action, location.origin);
-                    if (target.origin === location.origin) {
-                        target.searchParams.set("returnUrl", originList);
-                        form.action = target.href;
-                    }
-                }
-            }
-            for (const table of document.querySelectorAll(".box-body table.table-hover")) {
-                const header = table.rows[0];
-                if (!header || !Array.from(header.cells).every(cell => cell.tagName === "TH" && cell.colSpan === 1)) continue;
-                const dataRows = Array.from(table.rows).slice(1);
-                if (!dataRows.length) {
-                    const cell = table.insertRow().insertCell();
-                    cell.colSpan = header.cells.length;
-                    cell.textContent = "موردی یافت نشد.";
-                    continue;
-                }
-                if (table.classList.contains("financial-list") || dataRows.some(row => Array.from(row.cells).some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1))) continue;
-                for (const row of dataRows) {
-                    for (const cell of row.cells) {
-                        const name = header.cells[cell.cellIndex]?.textContent.trim();
-                        cell.dataset.label = name || (cell.querySelector("input[type=checkbox]") ? "انتخاب" : "");
-                    }
-                }
-                header.classList.add("record-head");
-                table.classList.add("record-table");
-            }
-        });
-        const toggle = document.querySelector(".rail-toggle");
-        toggle.addEventListener("click", () => toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true")));
-        document.addEventListener("keydown", event => {
-            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
-                toggle.setAttribute("aria-expanded", "false");
-                toggle.focus();
-            }
-        });
-    </script>
-    <!-- jQuery 3 -->
     <script src="~/Areas/Admin/content/bower_components/jquery/dist/jquery.min.js"></script>
-    <!-- Bootstrap 3.3.7 -->
     <script src="~/Areas/Admin/content/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
-
-    <!-- FastClick -->
     <script src="~/Areas/Admin/content/bower_components/fastclick/lib/fastclick.js"></script>
-    <!-- AdminLTE App -->
     <script src="~/Areas/Admin/content/dist/js/adminlte.min.js"></script>
-    <!-- Sparkline -->
-    <script src="~/Areas/Admin/content/bower_components/jquery-sparkline/dist/jquery.sparkline.min.js"></script>
-    <!-- jvectormap  -->
-    <script src="~/Areas/Admin/content/plugins/jvectormap/jquery-jvectormap-1.2.2.min.js"></script>
-    <script src="~/Areas/Admin/content/plugins/jvectormap/jquery-jvectormap-world-mill-en.js"></script>
-    <!-- SlimScroll -->
     <script src="~/Areas/Admin/content/bower_components/jquery-slimscroll/jquery.slimscroll.min.js"></script>
-    <!-- ChartJS -->
-    <script src="~/Areas/Admin/content/bower_components/Chart.js/Chart.js"></script>
     <script src="~/Scripts/alertify.min.js"></script>
 
     @RenderSection("scripts", false)
-
 </body>
 </html>

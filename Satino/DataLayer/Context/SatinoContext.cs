@@ -56,6 +56,7 @@ namespace Satino.DataLayer
         #region Others
         public DbSet<Setting> Settings { get; set; }
         public DbSet<TryOnSetting> TryOnSettings { get; set; }
+        public DbSet<ThemeSetting> ThemeSettings { get; set; }
         public DbSet<Social> Socials { get; set; }
         public DbSet<Comments> Comments { get; set; }
         public DbSet<Ostan> Ostans { get; set; }
@@ -73,6 +74,9 @@ namespace Satino.DataLayer
         public DbSet<gifcardDate> gifcardDates { get; set; }
         public DbSet<OfferPrice> OfferPrices { get; set; }
         public DbSet<MajorShop> MajorShops { get; set; }
+        public DbSet<StockMovement> StockMovements { get; set; }
+        public DbSet<CustomerGroup> CustomerGroups { get; set; }
+        public DbSet<PriceRule> PriceRules { get; set; }
         public DbSet<SendForMajor> SendForMajors { get; set; }
         public DbSet<OfferFirstShop> OfferFirstShops { get; set; }
         public DbSet<OfferNumberShop> OfferNumberShops { get; set; }
@@ -102,6 +106,7 @@ namespace Satino.DataLayer
             modelBuilder.Entity<FactorDetail>().ToTable("FactorDetails");
             modelBuilder.Entity<Setting>().ToTable("Settings");
             modelBuilder.Entity<TryOnSetting>().ToTable("TryOnSettings");
+            modelBuilder.Entity<ThemeSetting>().ToTable("ThemeSettings");
             modelBuilder.Entity<Social>().ToTable("Socials");
             modelBuilder.Entity<Comments>().ToTable("Comments");
             modelBuilder.Entity<Ostan>().ToTable("Ostans");
@@ -113,6 +118,9 @@ namespace Satino.DataLayer
             modelBuilder.Entity<gifcardDate>().ToTable("gifcardDates");
             modelBuilder.Entity<OfferPrice>().ToTable("OfferPrices");
             modelBuilder.Entity<MajorShop>().ToTable("MajorShops");
+            modelBuilder.Entity<StockMovement>().ToTable("StockMovements");
+            modelBuilder.Entity<CustomerGroup>().ToTable("CustomerGroups");
+            modelBuilder.Entity<PriceRule>().ToTable("PriceRules");
             modelBuilder.Entity<SendForMajor>().ToTable("SendForMajors");
             modelBuilder.Entity<OfferFirstShop>().ToTable("OfferFirstShops");
             modelBuilder.Entity<OfferNumberShop>().ToTable("OfferNumberShops");
@@ -167,6 +175,14 @@ namespace Satino.DataLayer
 
             modelBuilder.Entity<Gallery>().HasOne(x => x.Product).WithMany()
                 .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+
+            // The default lets SeedData leave the order out.
+            modelBuilder.Entity<Color>().Property(x => x.SortOrder).HasDefaultValue(0);
+            modelBuilder.Entity<FarbicType>().Property(x => x.SortOrder).HasDefaultValue(0);
+            modelBuilder.Entity<GroupProduct>().Property(x => x.SortOrder).HasDefaultValue(0);
+
+            modelBuilder.Entity<Gallery>().HasOne<Color>().WithMany()
+                .HasForeignKey(x => x.ColorId).OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<MajorShop>().HasOne(x => x.FarbicType).WithMany()
                 .HasForeignKey(x => x.FarbicId).OnDelete(DeleteBehavior.Cascade);

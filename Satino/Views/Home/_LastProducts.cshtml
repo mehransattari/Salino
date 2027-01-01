@@ -4,14 +4,7 @@
     using var db = new SatinoContext();
     var products = db.Products.AsNoTracking().Where(p => p.IsShow).OrderByDescending(p => p.CreateDateEnglish).Take(12)
         .Select(p => new { p.Id, p.Name, p.CodeKala, p.ImgMain, p.GroupProduct.GroupTitle }).ToList();
-    var ids = products.Select(p => p.Id).ToList();
-    var prices = ids.Count == 0
-        ? new Dictionary<int, long>()
-        : db.FarbicTypeProducts.AsNoTracking()
-            .Where(v => ids.Contains(v.ProductId) && v.FarbicTypes.IsShow)
-            .GroupBy(v => v.ProductId)
-            .Select(g => new { Id = g.Key, Price = g.Min(v => v.FarbicTypes.PriceMain) })
-            .ToDictionary(v => v.Id, v => v.Price);
+    var prices = Satino.SatinoUtilities.ProductOffers.LowestPrices(db, products.Select(p => p.Id));
 }
 <section id="latest-products" class="store-products">
     <h2>آخرین محصولات</h2>
@@ -23,7 +16,6 @@
         @foreach (var product in products)
         {
             var title = string.IsNullOrWhiteSpace(product.Name) ? product.GroupTitle : product.Name;
-            var hasPrice = prices.TryGetValue(product.Id, out var price) && price > 0;
             <a class="store-product-card" href="/Product/DetailProduct/@product.Id">
                 <div class="store-product-media">
                     <img src="~/Content/imgpro/@product.ImgMain" alt="@title - کد @product.CodeKala" loading="lazy" />
@@ -32,14 +24,7 @@
                     <strong class="store-product-title">@title</strong>
                     <bdi class="store-product-code">@product.GroupTitle · @product.CodeKala</bdi>
                     <div class="store-product-meta">
-                        @if (hasPrice)
-                        {
-                            <span class="store-product-price">از @price.ToString("N0")<span class="store-product-currency">تومان</span></span>
-                        }
-                        else
-                        {
-                            <span class="store-product-badge store-product-badge--out">ناموجود</span>
-                        }
+                        @await Html.PartialAsync("_CardPrice", prices.GetValueOrDefault(product.Id))
                     </div>
                 </div>
             </a>

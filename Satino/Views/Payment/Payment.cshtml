@@ -19,7 +19,10 @@
     int totalDiscount = ViewBag.TotalDiscount != null ? Convert.ToInt32(ViewBag.TotalDiscount) : 0;
     int finalTotal = ViewBag.FinalTotal != null ? Convert.ToInt32(ViewBag.FinalTotal) : 0;
     int itemCount = ViewBag.countProduct != null ? Convert.ToInt32(ViewBag.countProduct) : items.Sum(x => x.Count);
-    bool isUserComplete = ViewBag.NotCompleteUser != null && Convert.ToInt32(ViewBag.NotCompleteUser) == 1;
+    bool isUserComplete = ViewBag.AddressComplete == true;
+    // name, province, city, street, postal code
+    var address = TempData["AddressDraft"] as string[] ?? new[] { Model?.UserName, isUserComplete ? Model.OstanId.ToString() : "", Model?.cityname == "0" ? "" : Model?.cityname, Model?.StreetAddress, Model?.PostalCode };
+    var addressError = TempData["AddressError"] as string;
     string ostanName = Model?.Ostans?.ostanname ?? (Model != null ? db.Ostans.FirstOrDefault(x => x.Id == Model.OstanId)?.ostanname : null) ?? "ثبت نشده";
     string backCartUrl = isWholesale ? "/Product/Majorshopping" : "/Product/ShopCart";
 }
@@ -41,6 +44,13 @@
         <span class="satino-step">۳. پرداخت امن</span>
     </nav>
 
+    @if (ViewBag.GiftMessage is string giftMessage)
+    {
+        <div class="satino-alert satino-alert-warning" role="alert">
+            <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+            <span>@giftMessage <a href="@backCartUrl">برگشت به سبد خرید</a></span>
+        </div>
+    }
     @if (ViewBag.OfferFirstShop != null)
     {
         <div class="satino-alert satino-alert-success">
@@ -65,23 +75,10 @@
                         <i class="fa fa-map-marker" aria-hidden="true"></i>
                         اطلاعات گیرنده و آدرس ارسال
                     </h1>
-                    @if (Model != null)
-                    {
-                        <a href="/PanelUser/EditPersonalInformation?Id=@Model.Id&typePage=1" class="satino-btn satino-btn-outline" style="min-height:38px;padding:6px 14px;font-size:13px;">
-                            <i class="fa fa-pencil" aria-hidden="true"></i>
-                            ویرایش اطلاعات
-                        </a>
-                    }
                 </div>
 
-                @if (!isUserComplete)
+                @if (isUserComplete)
                 {
-                    <div class="satino-alert satino-alert-warning" style="margin-bottom:14px;">
-                        <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
-                        <span>برای ادامه و ثبت سفارش، لطفاً نام، آدرس دقیق، شهر و کد پستی خود را تکمیل کنید.</span>
-                    </div>
-                }
-
                 <div class="info-grid">
                     <div class="info-tile">
                         <div class="info-tile-label"><i class="fa fa-user" aria-hidden="true"></i> نام و نام خانوادگی</div>
@@ -104,6 +101,31 @@
                         <div class="info-tile-value">@(!string.IsNullOrWhiteSpace(Model?.StreetAddress) ? Model.StreetAddress : "ثبت نشده")</div>
                     </div>
                 </div>
+                }
+                @if (!isUserComplete)
+                {
+                    <div class="satino-alert satino-alert-warning" style="margin-bottom:14px;">
+                        <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                        <span>برای ادامه و ثبت سفارش، نشانی گیرنده را کامل کنید.</span>
+                    </div>
+                }
+
+                <details class="checkout-address" open="@(!isUserComplete || addressError != null)">
+                    <summary>@(isUserComplete ? "ویرایش نشانی" : "نشانی گیرنده")</summary>
+                    <form action="/Payment/Address" method="post">
+                        @Html.AntiForgeryToken()
+                        @if (addressError != null) { <p class="satino-alert satino-alert-danger" role="alert">@addressError</p> }
+                        <label>نام و نام خانوادگی گیرنده<input class="form-control" name="name" value="@address[0]" maxlength="50" autocomplete="name" required /></label>
+                        <label>استان<select class="form-control" name="province" required>
+                            <option value="">انتخاب استان</option>
+                            @foreach (var province in db.Ostans.OrderBy(o => o.ostanname)) { <option value="@province.Id" selected="@(address[1] == province.Id.ToString())">@province.ostanname</option> }
+                        </select></label>
+                        <label>شهر<input class="form-control" name="city" value="@address[2]" maxlength="50" autocomplete="address-level2" required /></label>
+                        <label>کد پستی ۱۰ رقمی<input class="form-control" name="postalCode" value="@address[4]" inputmode="numeric" maxlength="10" autocomplete="postal-code" dir="ltr" required /></label>
+                        <label class="is-full">نشانی دقیق<textarea class="form-control" name="street" rows="2" maxlength="400" autocomplete="street-address" required>@address[3]</textarea></label>
+                        <button class="satino-btn satino-btn-primary">ذخیرهٔ نشانی</button>
+                    </form>
+                </details>
             </section>
 
             <!-- Order Items Card -->
@@ -115,13 +137,15 @@
 
                 @if (items.Any())
                 {
-                    foreach (var item in items)
+                    // One order line per cart row, in the same order.
+                    foreach (var (item, line) in items.Zip((List<FactorDetail>)ViewBag.Lines))
                     {
                         var product = db.Products.Find(item.ProductID);
                         var group = db.groupProducts.Find(item.GroupId);
                         var fabric = db.FarbicTypes.Find(item.FarbictypeId);
-                        var unitPrice = !isWholesale && fabric != null ? Convert.ToInt32(fabric.PriceMain) : (item.Count > 0 ? item.sumproduct / item.Count : 0);
-                        var lineTotal = unitPrice * item.Count;
+                        var colorName = item.colorId > 0 && item.VariantId == null ? db.Colors.Find(item.colorId)?.color : null;
+                        var unitPrice = line.DetailPrice;
+                        var lineTotal = line.SumPrice;
                         <article class="checkout-item">
                             <img src="~/Content/imgpro/@item.Imgpath" alt="@(product?.Name ?? "محصول ساتینو")" class="checkout-item-img" />
                             <div>
@@ -135,11 +159,16 @@
                                     {
                                         <span class="checkout-chip">کد: @product.CodeKala</span>
                                     }
-                                    @if (fabric != null)
+                                    @if (item.VariantId != null)
+                                    {
+                                        <span class="checkout-chip">@item.VariantSummary</span>
+                                    }
+                                    else if (fabric != null)
                                     {
                                         <span class="checkout-chip">جنس: @fabric.tiltle</span>
                                     }
                                     <span class="checkout-chip">@item.Count عدد</span>
+                                    @if (!string.IsNullOrWhiteSpace(colorName)) { <span class="checkout-chip">رنگ @colorName</span> }
                                 </div>
                             </div>
                             <div class="checkout-item-prices">
@@ -151,7 +180,7 @@
                 }
                 else
                 {
-                    <p style="margin:0;color:var(--s-muted,#7d6771);">اقلام سبد خرید یافت نشد.</p>
+                    <p style="margin:0;color:var(--muted);">اقلام سبد خرید یافت نشد.</p>
                 }
             </section>
         </div>
@@ -173,6 +202,13 @@
                         <span>روش ارسال (@shippingName)</span>
                         <strong>@(shippingCost > 0 ? shippingCost.ToString("#,0") + " تومان" : "رایگان")</strong>
                     </div>
+                    @if (ViewBag.QuantityDiscount is int quantityDiscount && quantityDiscount > 0)
+                    {
+                        <div class="summary-row is-discount">
+                            <span>تخفیف تعداد</span>
+                            <strong>@quantityDiscount.ToString("#,0")- تومان</strong>
+                        </div>
+                    }
                     @if (giftDiscount > 0)
                     {
                         <div class="summary-row is-discount">
@@ -203,10 +239,7 @@
 
                 @if (!isUserComplete)
                 {
-                    <a href="/PanelUser/EditPersonalInformation?Id=@Model?.Id&typePage=1" class="satino-btn satino-btn-primary satino-btn-block">
-                        <i class="fa fa-user-circle" aria-hidden="true"></i>
-                        تکمیل اطلاعات و آدرس
-                    </a>
+                    <p class="satino-alert satino-alert-warning">اول نشانی گیرنده را ذخیره کنید.</p>
                 }
                 else
                 {

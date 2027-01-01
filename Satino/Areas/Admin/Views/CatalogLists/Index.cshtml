@@ -1,0 +1,109 @@
+@model List<ListRow>
+@{
+    var tab = (string)ViewBag.Tab;
+    var isCategory = tab is "group" or "occasion";
+    ViewBag.Title = isCategory ? "دسته‌ها و مناسبت‌ها" : "جنس، رنگ و سایز";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var tabs = isCategory
+        ? new[] { ("group", "دسته‌ها"), ("occasion", "مناسبت‌ها") }
+        : new[] { ("fabric", "جنس"), ("color", "رنگ"), ("size", "سایز"), ("type", "نوع") };
+    var (single, hint) = tab switch
+    {
+        "fabric" => ("جنس", "قیمت پایه پیشنهاد اولیه برای تنوع‌های تازه است. تغییرش قیمت محصول‌های موجود را عوض نمی‌کند، مگر دکمهٔ «اعمال روی تنوع‌ها» را بزنید. جنس پنهان در فروشگاه فروخته نمی‌شود."),
+        "color" => ("رنگ", "رنگ دایرهٔ کنار نام در فروشگاه را انتخاب کنید. اگر انتخاب نکنید، از روی نام حدس زده می‌شود."),
+        "size" => ("سایز", "سایز تازه در صفحهٔ محصول ساخته می‌شود. اینجا می‌توانید نام یک سایز را در همهٔ محصول‌ها یکجا درست کنید."),
+        "type" => ("نوع", "نوع تازه، مثل شال یا روسری، در صفحهٔ محصول ساخته می‌شود. اینجا می‌توانید نام آن را در همهٔ محصول‌ها یکجا درست کنید."),
+        "group" => ("دسته", "ترتیب این فهرست، ترتیب منوی فروشگاه است."),
+        _ => ("مناسبت", "محصول‌ها را از صفحهٔ محصول یا با کار گروهی در فهرست محصول‌ها به مناسبت اضافه کنید.")
+    };
+    var isText = tab is "size" or "type";
+    var sortable = tab is "fabric" or "color" or "group";
+    var rows = isText ? Model : Model.Prepend(new ListRow { IsShow = true }).ToList();
+    string ProductsUrl(ListRow row) => tab switch
+    {
+        "group" => Url.Action("Index", "Products", new { groupId = row.Id }),
+        "occasion" => Url.Action("Index", "Products", new { occasionId = row.Id }),
+        _ => null
+    };
+}
+
+<section class="content-header"><h1>@ViewBag.Title</h1></section>
+
+<nav class="settings-tabs" aria-label="@ViewBag.Title">
+    @foreach (var (key, text) in tabs)
+    {
+        <a href="@Url.Action(isCategory ? "Categories" : "Attributes", new { tab = key })" aria-current="@(key == tab ? "page" : null)">@text</a>
+    }
+</nav>
+
+<div class="box" id="fm-page">
+    <p class="fm-hint pc-list-hint">@hint</p>
+    <p class="fm-page-msg" id="fm-page-msg" role="status" hidden></p>
+
+    <ul class="pc-list" id="pc-list" data-kind="@tab">
+        @foreach (var row in rows)
+        {
+            var isNew = !isText && row.Id == 0;
+            var label = isNew ? $"{single} تازه" : row.Title;
+            <li class="@(isNew ? "pc-list-new" : null)" data-id="@row.Id" data-old="@row.Title">
+                @if (sortable && !isNew)
+                {
+                    <span class="pc-move">
+                        <button type="button" data-move="-1" aria-label="بالا بردن @label"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>
+                        <button type="button" data-move="1" aria-label="پایین بردن @label"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+                    </span>
+                }
+                <form>
+                    @if (tab == "group")
+                    {
+                        <label class="pc-group-image" title="انتخاب عکس">
+                            <input type="file" name="file" accept="image/jpeg,image/png,image/webp" class="sr-only" aria-label="عکس @label" />
+                            @if (string.IsNullOrWhiteSpace(row.Image)) { <span class="pc-thumb pc-thumb--none"><i class="fa fa-camera" aria-hidden="true"></i></span> }
+                            else { <img class="pc-thumb" src="~/Content/imggroup/@row.Image" alt="" /> }
+                        </label>
+                    }
+                    @if (tab == "color")
+                    {
+                        <label class="pc-hex">
+                            <input type="color" value="@(row.Hex ?? Satino.SatinoUtilities.ColorSwatch.Guess(row.Title))" aria-label="رنگ @label" />
+                            <input type="hidden" name="hex" value="@row.Hex" />
+                            <small>@(row.Hex == null ? "حدس از نام" : row.Hex)</small>
+                        </label>
+                    }
+                    <label class="pc-list-title"><span>@(isNew ? $"{single} تازه" : "نام")</span>
+                        <input class="form-control" name="title" value="@row.Title" maxlength="@(tab is "group" or "occasion" ? 50 : isText ? 80 : 100)" required /></label>
+                    @if (tab == "fabric")
+                    {
+                        <label><span>قیمت پایه (تومان)</span><input class="form-control" name="price" value="@(isNew ? "" : row.Price.ToString("N0"))" inputmode="numeric" data-number required /></label>
+                        <label class="pc-switch"><input type="checkbox" name="isShow" value="true" checked="@row.IsShow" /> <span>نمایش</span></label>
+                    }
+                    <span class="fm-row-actions">
+                        <button type="submit" class="fm-act-btn fm-act-btn--primary">@(isNew ? "افزودن" : "ذخیره")</button>
+                        @if (!isNew)
+                        {
+                            if (tab == "fabric" && row.Used > 0) { <button type="button" class="fm-act-btn" data-apply-price>اعمال روی تنوع‌ها</button> }
+                            if (!isText) { <button type="button" class="fm-act-btn fm-act-btn--danger" data-delete>حذف</button> }
+                        }
+                    </span>
+                    @if (!isNew)
+                    {
+                        <small class="pc-used">
+                            @if (ProductsUrl(row) is { } url && row.Used > 0) { <a href="@url">@row.Used.ToString("N0") محصول</a> }
+                            else { <text>@(row.Used == 0 ? "بدون محصول" : $"{row.Used:N0} محصول")</text> }
+                        </small>
+                    }
+                    <p class="fm-inline-msg" role="status"></p>
+                </form>
+            </li>
+        }
+    </ul>
+    @if (Model.Count == 0) { <div class="fm-empty"><strong>هنوز @single ثبت نشده است.</strong></div> }
+</div>
+
+<partial name="_AdminDialogs" />
+
+@section styles { <link rel="stylesheet" href="~/Content/css/admin-catalog.css" asp-append-version="true" /> }
+@section scripts {
+    <script src="~/Content/js/admin-core.js" asp-append-version="true"></script>
+    <script src="~/Content/js/admin-catalog.js" asp-append-version="true"></script>
+}

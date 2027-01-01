@@ -4,12 +4,22 @@
     const key = "satni-theme";
     let preference;
     try { preference = localStorage.getItem(key); } catch {}
+    // Browser bar colours come from the page's own light and dark theme-color tags.
+    const barColor = {};
+    document.querySelectorAll('meta[name="theme-color"][media]').forEach(m => {
+        barColor[m.media.includes("dark") ? "dark" : "light"] = m.content;
+    });
+    // The visitor's saved choice wins; otherwise the shop's default mode is used.
+    function isDark() {
+        const mode = preference === "dark" || preference === "light" ? preference : root.dataset.themeDefault;
+        return mode === "dark" || (mode === "system" && system.matches);
+    }
     function render() {
-        const dark = preference === "dark";
+        const dark = isDark();
         root.dataset.theme = dark ? "dark" : "light";
         const metas = document.querySelectorAll('meta[name="theme-color"]');
         metas.forEach((m, i) => {
-            if (i === 0) { m.removeAttribute("media"); m.content = dark ? "#1b1418" : "#fff9fa"; }
+            if (i === 0) { m.removeAttribute("media"); m.content = barColor[root.dataset.theme] || m.content; }
             else m.remove();
         });
         document.querySelectorAll("[data-theme-toggle]").forEach(button => {

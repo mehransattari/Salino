@@ -1,0 +1,26 @@
+@model string
+@if (string.IsNullOrWhiteSpace(Model))
+{
+    <text>هنوز ثبت نشده است</text>
+}
+else
+{
+    <span class="tracking-number">
+        <bdi>@Model</bdi>
+        <button type="button" data-copy="@Model">کپی</button>
+        <span role="status"></span>
+    </span>
+    <script>
+        document.querySelector("[data-copy]").addEventListener("click", async function () {
+            const status = this.nextElementSibling;
+            try {
+                await navigator.clipboard.writeText(this.dataset.copy);
+                status.textContent = "کپی شد";
+            } catch {
+                // No clipboard access: select the number, so the customer can copy it by hand.
+                getSelection().selectAllChildren(this.previousElementSibling);
+                status.textContent = "شماره انتخاب شد؛ آن را کپی کنید";
+            }
+        });
+    </script>
+}

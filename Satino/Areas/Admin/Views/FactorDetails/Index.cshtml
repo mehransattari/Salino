@@ -1,156 +1,60 @@
 @model IEnumerable<Satino.Models.FactorDetail>
-@using Satino.DataLayer;
 @{
-
-    SatinoContext db = new SatinoContext();
-
-    ViewBag.Title = "Index";
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
-    int counter = 1;
+    var order = ViewBag.Order as FactorMain;
+    var codes = ViewBag.ProductCodes as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var lines = Model.ToList();
+    bool paid = order?.Paymentstatus == "100";
+    ViewBag.Title = $"اقلام سفارش {order?.FactorNumber}";
 }
-
-
-
 <section class="content-header">
-    <h1>
-        جزئیات فاکتور
-
-        <a class="btn btn-app" href="@Url.Action("Create", new { factorMainId = ViewContext.RouteData.Values["id"], returnUrl = CurrentListUrl })">ایجاد ردیف فاکتور</a>
-        <a class="btn btn-app" href="/Admin/FactorMains/Index">
-            <i class="fa fa-backward"></i>   بازگشت به فاکتورها
-        </a>
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="/Admin/Default/Index"><i class="fa fa-dashboard"></i> مدیریت</a></li>
-        <li><a href="/Admin/FactorMains/Index"></i> فاکتوراصلی</a></li>
-        <li class="active"> <a href="/Admin/FactorMains/Index">  جزئیات فاکتور @ViewBag.ShomareFactor  </a> </li>
-    </ol>
-</section>
-
-<section class="content  ">
-
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box box box-info">
-                <div class="box-header">
-                    <h3 class="box-title">     جزئیات فاکتور @ViewBag.ShomareFactor </h3>
-
-                    @*<div class="box-tools">
-                        @using (Html.BeginForm("Index", "FactorMains"))
-                        {
-                            <div class="input-group input-group-sm" style="width: 150px;">
-
-                                <input type="text" name="search" class="form-control pull-right" placeholder="جستجو">
-
-                                <div class="input-group-btn">
-                                    <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
-                                </div>
-
-                            </div>
-                        }
-                    </div>*@
-
-                </div>
-                <!-- /.box-header -->
-                <div class="box-body table-responsive no-padding">
-                    <table class="table table-hover financial-list">
-                        <tbody>
-                            <tr>
-                                <th>شماره</th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.FactorMain.Paymentstatus)
-                                </th>
-                                <th>
-                                    کدکالا
-                                </th>
-                                <th>
-                               گروه
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.ProductName)
-                                </th>
-
-                                <th>
-                                    @Html.DisplayNameFor(model => model.FarbicTypeName)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.DetailCount)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.DetailPrice)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.SumPrice)
-                                </th><th>عملیات</th>
-                            </tr>
-                            @foreach (var item in Model)
-                            {
-                        <tr role="row" class="table-striped table-hover">
-                            <td class="sorting_1">@counter</td>
-                            <td>
-                                @if (item.FactorMain.Paymentstatus == "100")
-                                {
-                                    <p class="payment-state paid">پرداخت شده</p>
-                                }
-                                else
-                                {
-                                    <p class="payment-state unpaid">پرداخت نشده</p>
-                                }
-                            </td>
-                            <td>
-                                @if (@db.Products.Find(item.ProductId) != null)
-                                {
-                                    @db.Products.Find(item.ProductId).CodeKala
-                                }
-
-                            </td>
-                            <td class="sorting_1">
-                                @{
-                                    int productId = item.ProductId;
-                                    var product = db.Products.Find(productId);
-                                    var group = db.groupProducts.Find(product.GroupId);
-                                }
-
-                                @(group?.GroupTitle??"")
-                            </td>
-
-                            <td>
-                                @Html.DisplayFor(modelItem => item.ProductName)
-                            </td>
-
-                            <td>
-                                @Html.DisplayFor(modelItem => item.FarbicTypeName)
-                            </td>
-                            <td>
-                                @Html.DisplayFor(modelItem => item.DetailCount)
-                            </td>
-                            <td>
-                                @item.DetailPrice.ToString("#,0تومان")
-                            </td>
-                            <td>
-                                @item.SumPrice.ToString("#,0تومان")
-                            </td>
-                            <td>
-                                <details class="row-actions">
-                                    <summary>عملیات</summary><ul>
-                                        <li>@Html.ActionLink("جزئیات", "Details", new { id = item.Id, returnUrl = CurrentListUrl })</li>
-                                        <li>@Html.ActionLink("ویرایش", "Edit", new { id = item.Id, returnUrl = CurrentListUrl })</li>
-                                        <li>@Html.ActionLink("حذف", "Delete", new { id = item.Id, returnUrl = CurrentListUrl })</li>
-                                    </ul>
-                                </details>
-                            </td>
-
-                        </tr>
-                                counter++;
-                            }
-
-                        </tbody>
-                    </table>
-                </div>
-                <!-- /.box-body -->
-            </div>
-            <!-- /.box -->
-        </div>
+    <h1>اقلام سفارش <bdi>@order?.FactorNumber</bdi> @if (order != null) { <partial name="_OrderPayment" model="order" /> }</h1>
+    <div class="fm-page-actions">
+        @if (order != null && !paid) { <a class="btn btn-primary" href="@Url.Action("Create", new { factorMainId = order.Id })"><i class="fa fa-plus" aria-hidden="true"></i> افزودن کالا</a> }
+        <a class="btn btn-default" href="/Admin/FactorMains/Index">بازگشت به سفارش‌ها</a>
     </div>
-
 </section>
+
+@if (TempData["StatusMessage"] is string message) { <p class="alert alert-@(TempData["StatusTone"] ?? "success")" role="status">@message</p> }
+@if (paid) { <p class="fm-lock"><i class="fa fa-lock" aria-hidden="true"></i> این سفارش پرداخت شده است و اقلام آن قابل تغییر نیست.</p> }
+
+<div class="box">
+    @if (lines.Count == 0)
+    {
+        <div class="fm-empty">
+            <strong>هنوز کالایی در این سفارش نیست.</strong>
+            @if (order != null && !paid) { <p><a class="btn btn-primary" href="@Url.Action("Create", new { factorMainId = order.Id })">افزودن اولین کالا</a></p> }
+        </div>
+    }
+    else
+    {
+        <div class="box-body no-padding">
+            <table class="table table-hover">
+                <thead><tr><th>کالا</th><th>نوع</th><th>کد</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th>@if (!paid) { <th>عملیات</th> }</tr></thead>
+                <tbody>
+                    @foreach (var line in lines)
+                    {
+                        <tr>
+                            <td><strong>@line.ProductName</strong></td>
+                            <td>@(!string.IsNullOrWhiteSpace(line.VariantSummary) ? line.VariantSummary : string.IsNullOrWhiteSpace(line.FarbicTypeName) ? "—" : line.FarbicTypeName)</td>
+                            <td><bdi>@(codes.TryGetValue(line.ProductId, out var code) && !string.IsNullOrWhiteSpace(code) ? code : "—")</bdi></td>
+                            <td>@line.DetailCount.ToString("N0")</td>
+                            <td><span class="fm-money">@line.DetailPrice.ToString("N0") <small>تومان</small></span></td>
+                            <td><span class="fm-money"><strong>@line.SumPrice.ToString("N0")</strong> <small>تومان</small></span></td>
+                            @if (!paid)
+                            {
+                                <td>
+                                    <div class="fm-row-actions">
+                                        <a class="fm-act-btn" href="@Url.Action("Edit", new { id = line.Id })">ویرایش</a>
+                                        <a class="fm-act-btn fm-act-btn--danger" href="@Url.Action("Delete", new { id = line.Id })">حذف</a>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="box-footer fm-lines-sum"><span>@lines.Sum(x => x.DetailCount).ToString("N0") عدد کالا</span><strong>@lines.Sum(x => (long)x.SumPrice).ToString("N0") تومان</strong></div>
+    }
+</div>

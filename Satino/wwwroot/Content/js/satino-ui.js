@@ -62,6 +62,30 @@
         toastTimer = setTimeout(hideMiniCart, 8500);
     }
 
+    // Google tag events: products and amounts only, in rial because toman has no currency code.
+    function trackCart(name, items) {
+        window.gtag?.('event', name, {
+            currency: 'IRR',
+            value: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+            items
+        });
+    }
+
+    // The rows of the retail or the wholesale cart.
+    function cartItems() {
+        const retail = [...document.querySelectorAll('[data-sc-item]')].map(row => {
+            const link = row.querySelector('.sc-item-title');
+            return {
+                item_id: link.pathname.split('/').pop(), item_name: link.textContent.trim(),
+                price: Number(row.dataset.unit) * 10, quantity: Number(row.querySelector('[data-sc-qty]').textContent)
+            };
+        });
+        const wholesale = [...document.querySelectorAll('[data-event-item]')].map(({ dataset }) => ({
+            item_id: dataset.eventItem, item_name: dataset.name, price: Number(dataset.unit) * 10, quantity: Number(dataset.count)
+        }));
+        return [...retail, ...wholesale];
+    }
+
     function init() {
         const toast = getToast();
         if (toast) {
@@ -87,8 +111,15 @@
                     const formData = new FormData(pdpForm);
                     const res = await fetch(pdpForm.action || '/Product/AddShopCart', {
                         method: 'POST',
+                        headers: { 'X-Requested-With': 'fetch' },
                         body: formData
                     });
+                    if (res.status === 400) {
+                        // Refused by the shop (sold out, too many…): say why instead of sending the form again.
+                        hideLoader();
+                        pdpForm.querySelector('[data-buy-status]').textContent = await res.text();
+                        return;
+                    }
                     if (!res.ok) throw new Error();
 
                     // Read authoritative totals from server
@@ -108,16 +139,23 @@
                             }
                         }
                     } catch { /* fallback quietly */ }
+                    document.querySelectorAll('[data-cart-count]').forEach(count => { count.textContent = countAll; });
 
                     const title = document.getElementById('product-name')?.textContent?.trim() || 'محصول';
                     const image = document.querySelector('.product-photo img')?.getAttribute('src') || '';
                     const fabric = pdpForm.querySelector('input[name="FarbictypeId"]:checked')?.closest('label')?.querySelector('b')?.textContent?.trim() || '';
                     const color = pdpForm.querySelector('input[name="selectedColor"]:checked')?.closest('label')?.textContent?.trim() || '';
                     const qty = formData.get('countproduct') || '1';
-                    const meta = [fabric, color, `${qty} عدد`].filter(Boolean).join(' · ');
+                    const choices = [...pdpForm.querySelectorAll('[data-choice] input:checked')].map(input => input.value);
+                    const meta = [...choices, fabric, color, `${qty} عدد`].filter(Boolean).join(' · ');
 
                     hideLoader();
                     showMiniCart({ title, image, meta, countAll, subtotal });
+                    const unitPrice = Number(pdpForm.querySelector('[data-unit-price]').textContent.replace(/\D/g, ''));
+                    trackCart('add_to_cart', [{
+                        item_id: formData.get('id'), item_name: title, item_variant: [...choices, fabric, color].filter(Boolean).join(' · '),
+                        price: unitPrice * 10, quantity: Number(qty)
+                    }]);
                 } catch {
                     hideLoader();
                     // Fallback to normal form post if fetch fails
@@ -125,6 +163,13 @@
                 }
             });
         }
+
+        document.querySelectorAll('form[action="/Payment/Payment"]').forEach(form => {
+            form.addEventListener('submit', () => {
+                const items = cartItems();
+                if (items.length) trackCart('begin_checkout', items);
+            });
+        });
 
         // Show Satino loader on checkout / payment / major form navigations
         document.querySelectorAll('form.sc-summary-form, form[action*="/Payment/"]').forEach(form => {
@@ -177,6 +222,8 @@
                 var group = it.group ?? it.Group ?? "";
                 var img = it.img ?? it.Img ?? "";
                 var price = it.price ?? it.Price ?? 0;
+                var percent = it.percent ?? it.Percent ?? 0;
+                var full = it.fullPrice ?? it.FullPrice ?? 0;
                 var url = it.url ?? it.Url ?? ("/Product/DetailProduct/" + (it.id ?? it.Id));
                 var imgSrc = img ? "/Content/imgpro/" + encodeURIComponent(img) : "/Content/img/satni.svg";
                 var meta = [group, code ? "کد " + code : ""].filter(Boolean).join(" · ");
@@ -186,7 +233,11 @@
                         '<span class="satino-search-name">' + escapeHtml(name) + '</span>' +
                         (meta ? '<span class="satino-search-meta">' + escapeHtml(meta) + '</span>' : '') +
                     '</span>' +
-                    (price > 0 ? '<span class="satino-search-price">' + formatToman(price) + '</span>' : '') +
+                    (price > 0 ? '<span class="satino-search-price">' +
+                        (percent > 0 ? '<del><span class="sr-only">قیمت قبل: </span>' + formatToman(full) + '</del>' : '') +
+                        formatToman(price) +
+                        (percent > 0 ? ' <span class="store-product-badge store-product-badge--sale">' + percent + '٪ تخفیف</span>' : '') +
+                    '</span>' : '') +
                 '</a>';
             }).join("");
             if (total > items.length) {

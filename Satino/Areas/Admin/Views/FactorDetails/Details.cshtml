@@ -1,98 +1,15 @@
-﻿@model Satino.Models.FactorDetail
-
+@model Satino.Models.FactorDetail
 @{
-    ViewBag.Title = "Details";
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Title = "جزئیات کالای سفارش";
+    bool paid = Model.FactorMain?.Paymentstatus == "100";
 }
 <section class="content-header">
-    <h1 style="margin-bottom:15px">
-        جزئیات فاکتور @ViewBag.ShomareFactor
-
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="/Admin/Default/Index"><i class="fa fa-dashboard"></i> مدیریت</a></li>
-        <li class="active"> <a href="/Admin/FactorDetails/Index">     جزئیات فاکتور @ViewBag.ShomareFactor</a></li>
-        <li class="active">  جزئیات فاکتور @ViewBag.ShomareFactor</li>
-    </ol>
+    <h1>جزئیات کالای سفارش <bdi>@Model.FactorMain?.FactorNumber</bdi></h1>
+    <a class="btn btn-default" href="/Admin/FactorDetails/Index/@Model.FactorMainId">بازگشت به اقلام</a>
 </section>
-
-<div class="box box-info container">
-    <div>
-        <h4>جزئیات فاکتور @ViewBag.ShomareFactor</h4>
-        <hr />
-        <dl class="dl-horizontal">
-            <dt>
-                @Html.DisplayNameFor(model => model.FactorMain.Paymentstatus)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.FactorMain.Paymentstatus)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.ProductId)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.ProductId)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.ProductName)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.ProductName)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.FarbicTypeId)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.FarbicTypeId)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.FarbicTypeName)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.FarbicTypeName)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.DetailCount)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.DetailCount)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.DetailPrice)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.DetailPrice)
-            </dd>
-            <hr />
-            <dt>
-                @Html.DisplayNameFor(model => model.SumPrice)
-            </dt>
-
-            <dd>
-                @Html.DisplayFor(model => model.SumPrice)
-            </dd>
-            <hr />
-        </dl>
-    </div>
-    <p>
-        <a class="btn btn-social btn-danger" href="/Admin/FactorDetails/Edit/@Model.Id">
-            <i class="fa fa-backward"></i> ویرایش
-        </a>
-        <a class="btn btn-social btn-pinterest" href="/Admin/FactorDetails/index/?Id=@Model.FactorMainId">
-            <i class="fa fa-backward"></i> بازگشت
-        </a>
-    </p>
+<div class="box fm-form">
+    <partial name="_Line" />
+    @if (paid) { <p class="fm-lock"><i class="fa fa-lock" aria-hidden="true"></i> این سفارش پرداخت شده است و اقلام آن قابل تغییر نیست.</p> }
+    else { <a class="btn btn-primary" href="@Url.Action("Edit", new { id = Model.Id })">ویرایش</a> }
 </div>

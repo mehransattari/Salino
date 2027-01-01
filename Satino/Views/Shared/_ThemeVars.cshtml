@@ -1,0 +1,17 @@
+@* Model: "site" or "admin". Load it after the palette stylesheet. The rose theme prints nothing. *@
+@model string
+@inject Satino.SatinoUtilities.ThemeStore Themes
+@{
+    var theme = Themes.Get();
+    var admin = Model == "admin";
+    var preset = admin ? theme.AdminPreset : theme.SitePreset;
+    var colors = admin ? theme.Admin : theme.Site;
+}
+@if (preset != Satino.SatinoUtilities.ThemePalette.DefaultPreset)
+{
+    var scope = admin ? " :is(.admin-workspace, .admin-login)" : "";
+<style id="theme-vars-@(admin ? "admin" : "site")">
+html[data-theme="light"]@(scope) { @foreach (var v in colors.Light) {<text>@v.Key: @v.Value; </text>}}
+html[data-theme="dark"]@(scope) { @foreach (var v in colors.Dark) {<text>@v.Key: @v.Value; </text>}}
+</style>
+}

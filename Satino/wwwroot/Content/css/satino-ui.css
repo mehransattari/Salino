@@ -10,16 +10,13 @@
     z-index: 9999;
     display: grid;
     place-items: center;
-    background: rgba(255, 249, 250, .78);
+    background: color-mix(in srgb, var(--page) 78%, transparent);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transition: opacity .22s ease, visibility .22s ease;
-}
-html[data-theme="dark"] .satino-loader {
-    background: rgba(27, 20, 24, .78);
 }
 .satino-loader.is-open {
     opacity: 1;
@@ -35,7 +32,7 @@ html[data-theme="dark"] .satino-loader {
     border-radius: 26px;
     background: var(--surface);
     border: 1px solid var(--line);
-    box-shadow: 0 20px 56px rgba(51, 28, 40, .18);
+    box-shadow: 0 20px 56px color-mix(in srgb, var(--scrim) 18%, transparent);
 }
 .satino-loader-ring {
     position: relative;
@@ -51,7 +48,7 @@ html[data-theme="dark"] .satino-loader {
     border-radius: 50%;
     border: 3px solid var(--accent-soft);
     border-top-color: var(--primary);
-    border-right-color: #eb7c96;
+    border-right-color: color-mix(in srgb, var(--primary) 72%, var(--surface));
     animation: satinoSpin .85s linear infinite;
 }
 .satino-loader-mark {
@@ -99,7 +96,7 @@ html[data-theme="dark"] .satino-loader {
     border-radius: 22px;
     background: var(--surface);
     border: 1px solid var(--line);
-    box-shadow: 0 22px 54px rgba(51, 28, 40, .24);
+    box-shadow: 0 22px 54px color-mix(in srgb, var(--scrim) 24%, transparent);
     transform: translateY(-20px) scale(.97);
     opacity: 0;
     visibility: hidden;
@@ -127,9 +124,8 @@ html[data-theme="dark"] .satino-loader {
     gap: 7px;
     font-size: 13.5px;
     font-weight: 700;
-    color: #1f6b47;
+    color: var(--success);
 }
-html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
 .satino-mc-close {
     width: 30px;
     height: 30px;
@@ -226,10 +222,10 @@ html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
     top: calc(100% + 8px);
     inset-inline: 0;
     z-index: 9999;
-    background: var(--s-surface, #ffffff);
-    border: 1px solid var(--s-border, #f0d7df);
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: 18px;
-    box-shadow: 0 18px 44px rgba(51, 28, 40, 0.14);
+    box-shadow: 0 18px 44px color-mix(in srgb, var(--scrim) 14%, transparent);
     overflow: hidden;
     text-align: right;
     direction: rtl;
@@ -244,7 +240,7 @@ html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
     padding: 16px;
     text-align: center;
     font-size: 13px;
-    color: var(--s-muted, #7d6771);
+    color: var(--muted);
 }
 
 .satino-search-item {
@@ -252,14 +248,14 @@ html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
-    border-bottom: 1px solid var(--s-border, #f5e5ea);
+    border-bottom: 1px solid var(--line);
     text-decoration: none !important;
-    color: var(--s-text, #2d1f26) !important;
+    color: var(--ink) !important;
     transition: background-color 0.15s ease;
 }
 
 .satino-search-item:hover {
-    background: var(--s-soft, #fff3f6);
+    background: var(--surface-2);
 }
 
 .satino-search-item img {
@@ -267,8 +263,8 @@ html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
     height: 48px;
     border-radius: 12px;
     object-fit: cover;
-    background: var(--s-soft, #fff3f6);
-    border: 1px solid var(--s-border, #f0d7df);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
     flex-shrink: 0;
 }
 
@@ -281,7 +277,7 @@ html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
     display: block;
     font-size: 13.5px;
     font-weight: 700;
-    color: var(--s-text, #2d1f26);
+    color: var(--ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -290,15 +286,26 @@ html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
 .satino-search-meta {
     display: block;
     font-size: 11.5px;
-    color: var(--s-muted, #7d6771);
+    color: var(--muted);
     margin-top: 2px;
 }
 
 .satino-search-price {
     font-size: 13px;
     font-weight: 800;
-    color: var(--s-primary, #d45d79);
+    color: var(--accent);
     white-space: nowrap;
+}
+
+.satino-search-price del {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+@media (max-width: 480px) {
+    .satino-search-price .store-product-badge { display: table; }
 }
 
 .satino-search-all {
@@ -307,35 +314,12 @@ html[data-theme="dark"] .satino-mc-ok { color: #7ee2b8; }
     padding: 11px 14px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--s-primary, #d45d79) !important;
-    background: var(--s-soft, #fff8fa);
+    color: var(--accent) !important;
+    background: var(--surface-2);
     text-decoration: none !important;
 }
 
 .satino-search-all:hover {
-    background: var(--s-primary, #d45d79);
-    color: #ffffff !important;
-}
-
-[data-theme="dark"] .satino-search-results {
-    background: #231a1f;
-    border-color: #3a2a33;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="dark"] .satino-search-item {
-    border-bottom-color: #33242d;
-    color: #f6e9ee !important;
-}
-
-[data-theme="dark"] .satino-search-item:hover {
-    background: #2e2128;
-}
-
-[data-theme="dark"] .satino-search-name {
-    color: #f6e9ee;
-}
-
-[data-theme="dark"] .satino-search-all {
-    background: #2a1e24;
+    background: var(--primary);
+    color: var(--primary-contrast) !important;
 }

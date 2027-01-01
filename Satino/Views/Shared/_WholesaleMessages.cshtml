@@ -1,0 +1,2 @@
+@if (TempData["MajorMessage"] is string message) { <p class="ws-message" role="alert">@message</p> }
+@if (TempData["MajorDone"] is string done) { <p class="ws-message ws-message--done" role="status">@done <a href="/Product/Majorshopping#cart">دیدن سبد عمده</a></p> }

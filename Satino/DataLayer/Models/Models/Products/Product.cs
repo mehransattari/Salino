@@ -77,6 +77,15 @@ namespace Satino.Models
 
         [MaxLength(400)]
         public string SourceUrl { get; set; }
+        [MaxLength(150)]
+        public string SeoTitle { get; set; }
+        [MaxLength(300)]
+        public string SeoDescription { get; set; }
+        public int? WholesaleMinQty { get; set; }
+        public int? PackQty { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        /// <summary>Set when the product left the catalog but its orders still need it. An archived product is never shown.</summary>
+        public DateTime? ArchivedAt { get; set; }
 
         public virtual ICollection<ProductVariant> Variants { get; set; }
 

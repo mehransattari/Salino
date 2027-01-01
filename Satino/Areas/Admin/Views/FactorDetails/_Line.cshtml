@@ -1,0 +1,8 @@
+@model Satino.Models.FactorDetail
+<dl class="fm-facts">
+    <dt>کالا</dt><dd>@Model.ProductName</dd>
+    <dt>نوع</dt><dd>@(!string.IsNullOrWhiteSpace(Model.VariantSummary) ? Model.VariantSummary : string.IsNullOrWhiteSpace(Model.FarbicTypeName) ? "—" : Model.FarbicTypeName)</dd>
+    <dt>تعداد</dt><dd>@Model.DetailCount.ToString("N0")</dd>
+    <dt>قیمت واحد</dt><dd>@Model.DetailPrice.ToString("N0") تومان</dd>
+    <dt>جمع</dt><dd><strong>@Model.SumPrice.ToString("N0") تومان</strong></dd>
+</dl>

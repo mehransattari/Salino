@@ -88,7 +88,7 @@
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--primary), #eb7c96);
+    background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 72%, var(--surface)));
     transition: width .35s ease;
 }
 
@@ -220,7 +220,7 @@
     cursor: pointer;
     padding: 2px 4px;
 }
-.sc-remove-btn:hover { color: #d9384a; }
+.sc-remove-btn:hover { color: var(--danger); }
 
 .sc-gift-note {
     display: flex;
@@ -301,13 +301,12 @@
     gap: 8px;
     padding: 11px 14px;
     border-radius: 13px;
-    background: rgba(31, 107, 71, .1);
-    border: 1px solid rgba(31, 107, 71, .22);
-    color: #1f6b47;
+    background: var(--success-soft);
+    border: 1px solid color-mix(in srgb, var(--success) 22%, transparent);
+    color: var(--success);
     font-size: 13px;
     font-weight: 700;
 }
-html[data-theme="dark"] .sc-free-box { color: #7ee2b8; background: rgba(126, 226, 184, .12); }
 
 /* Discount Box */
 .sc-coupon-row { display: flex; gap: 8px; }
@@ -382,7 +381,7 @@ html[data-theme="dark"] .sc-free-box { color: #7ee2b8; background: rgba(126, 226
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
-    box-shadow: 0 8px 20px rgba(212, 93, 121, .28);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 28%, transparent);
     transition: background-color .18s ease, transform .15s ease;
 }
 .sc-cta:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }

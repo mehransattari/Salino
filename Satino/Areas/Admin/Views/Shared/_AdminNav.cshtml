@@ -1,0 +1,32 @@
+@model Satino.Areas.Admin.Models.AdminNav
+@using Satino.Areas.Admin.Models
+@{
+    string Href(NavLink link) => Url.Action(link.Action, link.Controller, new { area = "Admin", id = (object)null });
+    string Current(NavLink link) => link == Model.Current ? "page" : null;
+}
+<aside class="admin-rail" id="admin-rail" aria-label="منوی مدیریت">
+    <div class="rail-brand">
+        <a href="@Href(AdminNav.Dashboard)"><img src="~/Content/img/satni.svg" alt="ساتینو، داشبورد" width="90" height="34" /></a>
+        <span class="rail-badge">مدیریت</span>
+        <button class="rail-close" id="rail-close" type="button" aria-label="بستن منو"><i class="fa fa-times" aria-hidden="true"></i></button>
+    </div>
+    <nav class="rail-nav" id="admin-navigation" aria-label="بخش‌های مدیریت">
+        <a class="rail-link" href="@Href(AdminNav.Dashboard)" aria-current="@Current(AdminNav.Dashboard)"><i class="fa fa-@AdminNav.Dashboard.Icon" aria-hidden="true"></i><span>@AdminNav.Dashboard.Text</span></a>
+        @foreach (var group in AdminNav.Groups)
+        {
+            var isCurrent = group == Model.Group;
+            <details class="rail-group @(isCurrent ? "is-current" : "")" data-nav-group="@group.Id" open="@isCurrent">
+                <summary><span>@group.Text</span><i class="fa fa-angle-down" aria-hidden="true"></i></summary>
+                <ul>
+                    @foreach (var link in group.Links)
+                    {
+                        <li><a class="rail-link" href="@Href(link)" aria-current="@Current(link)"><i class="fa fa-@link.Icon" aria-hidden="true"></i><span>@link.Text</span></a></li>
+                    }
+                </ul>
+            </details>
+        }
+    </nav>
+    <div class="rail-foot">
+        <a class="rail-link" href="@Href(AdminNav.Help)" aria-current="@Current(AdminNav.Help)"><i class="fa fa-@AdminNav.Help.Icon" aria-hidden="true"></i><span>@AdminNav.Help.Text</span></a>
+    </div>
+</aside>

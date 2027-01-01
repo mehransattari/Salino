@@ -1,163 +1,95 @@
-﻿
-@model X.PagedList.IPagedList<Satino.Models.FactorDetail>
-@using X.PagedList.Mvc.Core
-@using Satino.DataLayer;
+﻿@model X.PagedList.IPagedList<Satino.Models.FactorDetail>
+@using Satino.SatinoUtilities
+@using Satino.ViewModels
 @{
-
-    SatinoContext db = new SatinoContext();
-    ViewBag.Title = "جزویات-فاکتور";
-    ViewData["Des"] = "Satino جزئیات فاکتور کاربری سایت فروشگاه ساتینو ";
+    ViewBag.Title = "جزئیات سفارش | ساتینو";
+    ViewData["Des"] = "جزئیات سفارش در پنل کاربری فروشگاه ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    int counter = Convert.ToInt32(ViewBag.pagecurrent);
+    var order = (FactorMain)ViewBag.Order;
+    var products = (Dictionary<int, Product>)ViewBag.Products;
+    var totals = new OrderTotals(order);
+    var paid = OrderPayments.IsPaid(order);
 }
+@section styles { <link rel="stylesheet" href="~/Content/css/account-order.css" asp-append-version="true" /> }
 
+<div class="container satino-page" dir="rtl">
+    <nav class="satino-breadcrumb" aria-label="مسیر صفحه">
+        <a href="/PanelUser/Index">پنل کاربری</a><span class="sep">/</span>
+        <a href="/PanelUser/FactorMainShow">سفارش‌ها</a><span class="sep">/</span>
+        <span class="current">جزئیات سفارش</span>
+    </nav>
+    <div class="row personInfoD">
+        @await Html.PartialAsync("_HeaderPanelUser")
+        <div class="col-md-9 order-page">
+            @if (TempData["OrderMessage"] is string message)
+            {
+                <p class="satino-alert satino-alert-warning" role="alert">@message</p>
+            }
+            <section class="satino-card">
+                <header class="order-head">
+                    <h1>سفارش @(order.FactorNumber > 0 ? order.FactorNumber : "")</h1>
+                    <span class="order-status-pill @(paid ? "is-paid" : "is-unpaid")">@(paid ? "پرداخت شده" : "پرداخت نشده")</span>
+                </header>
+                <dl class="order-facts">
+                    <div><dt>تاریخ</dt><dd>@order.DateCreate</dd></div>
+                    <div><dt>وضعیت</dt><dd>@OrderStatusUi.Label(order.StatusAll)</dd></div>
+                    <div><dt>روش ارسال</dt><dd>@order.TypeSendPostName</dd></div>
+                    <div><dt>کد رهگیری پست</dt><dd>@await Html.PartialAsync("_TrackingNumber", order.PostNumber ?? "")</dd></div>
+                </dl>
+            </section>
 
-
-
-
-
-<div class="container" style="direction: rtl;">
-    <div style="margin-top:70px;" class="personInfo">
-
-
-        <nav aria-label="breadcrumb" style="direction:rtl;font-family: IRANSans;text-align-last:center ; text-align-last: center;
-                   box-shadow: 0 0 11px 0 #131212; background: #f89721e6;  box-shadow: 0 0 19px 0 #ed2124 inset;  ">
-            <ol class="breadcrumb" style="background: none;    display: block;">
-                <li class="breadcrumb-item"><a href="/">صفحه اصلی</a></li>
-                <li class="breadcrumb-item"><a href="/PanelUser/Index">پنل کاربری</a></li>
-                <li class="breadcrumb-item active" aria-current="page" style="color: #212529;">  @ViewBag.ShomareFactor  جزئیات سفارش</li>
-
-            </ol>
-        </nav>
-        <div class="row personInfoD" style="margin-top:50px;padding: 17px;">
-            @await Html.PartialAsync("_HeaderPanelUser")
-            
-            <div class="col-sm-9 scrollspy-example" data-spy="scroll" data-target="#spy" style="">
-                <div style="border:1px solid;height: 394px;padding-top: 34px;padding-left: 62px;" class="personInfoEdit">
-                    <section class="content-header">                  
-                        
-                            <a class="btn btn-social btn-danger "style="font-size:12px;" href="/PanelUser/FactorMainShow/Create">
-                                <i class="fa fa-hand-pointer-o"></i>   بازگشت
-                            </a>                          
-                    
-                   
-                    </section>
-
-                    <section class="content  ">
-                        <div class="row">
-                            <div class="col-md-12">
-                                <p class="alert alert-danger text-center">
-                                    مشتری گرامی درهنگام ویرایش آدرس دقت فرمایید  آدرسی که برای فاکتور قبلی درج شده قابل ویرایش نمی باشد
-                                </p>
+            <section class="satino-card" aria-labelledby="order-lines">
+                <h2 id="order-lines">کالاها</h2>
+                <ul class="order-lines">
+                    @foreach (var line in Model)
+                    {
+                        var product = products.GetValueOrDefault(line.ProductId);
+                        <li>
+                            <div>
+                                @if (product?.IsShow == true)
+                                {
+                                    <a href="/Product/DetailProduct/@product.Id">@line.ProductName</a>
+                                }
+                                else
+                                {
+                                    <strong>@line.ProductName</strong>
+                                }
+                                <span>@(string.IsNullOrWhiteSpace(line.VariantSummary) ? line.FarbicTypeName : line.VariantSummary)</span>
+                                @if (product != null)
+                                {
+                                    <small>@product.GroupProduct?.GroupTitle · کد <bdi>@product.CodeKala</bdi></small>
+                                }
+                                else
+                                {
+                                    <small>این محصول دیگر در فروشگاه نیست.</small>
+                                }
                             </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-xs-12">
-                                <div class="box box box-info">
-                                    <div class="box-header">
-                                        <h3 class="box-title" style="text-align:center;margin-bottom:20px;font-family: IRANSans;">     جزئیات فاکتور @ViewBag.ShomareFactor </h3>
-
-                                        <div class="box-tools">
-
-                                        </div>
-
-                                    </div>
-                                    <!-- /.box-header -->
-                                    <div class="box-body table-responsive no-padding">
-                                        <table class="table table-hover">
-                                            <tbody>
-                                                <tr>
-                                                    <th>شماره</th>
-                                                    <th>
-                                                        وضعیت پرداخت
-                                                    </th>
-                                                    <th>
-                                                        کدکالا
-                                                    </th>
-                                                    <th>
-                                                        گروه
-                                                    </th>
-                                                    <th>
-                                                        نام محصول
-                                                    </th>
-
-                                                    <th>
-                                                        جنس
-                                                    </th>
-                                                    <th>
-                                                        تعداد
-                                                    </th>
-                                                    <th>
-                                                        قیمت واحد
-                                                    </th>
-                                                    <th>
-                                                        قیمت کل
-                                                    </th>
-                                                </tr>
-                                                @foreach (var item in Model)
-                                                {
-                                                    var product = db.Products.FirstOrDefault(x=>x.Id==item.ProductId);
-                                                    <tr role="row" class="table-striped table-hover">
-                                                        <td class="sorting_1">@counter</td>
-                                                        <td>
-                                                            @if (item.FactorMain.Paymentstatus == "100")
-                                                            {
-                                                                <p style="border: 1px solid; background: green;color: white; text-align: center; width: 105px;    border-radius: 6px; box-shadow: 0 0 5px 0 #333;">پرداخت شده</p>
-                                                            }
-                                                            else
-                                                            {
-                                                                <p style="border: 1px solid; background: red;color: white; text-align: center; width: 105px;border-radius: 6px; box-shadow: 0 0 5px 0 #333;">پرداخت نشده</p>
-                                                            }
-                                                        </td>
-                                                        <td>
-                                                            @db.Products.Find(item.ProductId).CodeKala
-                                                        </td>
-                                                        <td>
-                                                            @if (db.groupProducts.FirstOrDefault(x => x.Id == product.GroupId) != null)
-                                                            {
-                                                                <p> @db.groupProducts.FirstOrDefault(x => x.Id == product.GroupId).GroupTitle</p>
-                                                            }
-
-                                                        </td>
-                                                        <td>
-                                                            @Html.DisplayFor(modelItem => item.ProductName)
-                                                        </td>
-
-                                                        <td>
-                                                            @Html.DisplayFor(modelItem => item.FarbicTypeName)
-                                                        </td>
-                                                        <td>
-                                                            @Html.DisplayFor(modelItem => item.DetailCount)
-                                                        </td>
-                                                        <td>
-                                                            @item.DetailPrice.ToString("#,0تومان")
-                                                        </td>
-                                                        <td>
-                                                            @item.SumPrice.ToString("#,0تومان")
-                                                        </td>
-
-
-                                                    </tr>
-                                                    counter++;
-                                                }
-
-                                            </tbody>
-
-                                        </table>
-                                        <div class="container">
-                                            @Html.PagedListPager(Model, page => Url.Action("FactorDetailShow", new { page }))
-                                        </div>
-                                    </div>
-                                    <!-- /.box-body -->
-                                </div>
-                                <!-- /.box -->
+                            <div class="order-line-price">
+                                <span>@line.DetailCount.ToString("N0") × @line.DetailPrice.ToString("N0")</span>
+                                <strong>@line.SumPrice.ToString("N0") تومان</strong>
                             </div>
-                        </div>
-
-                    </section>
-                </div>
-            </div>
+                        </li>
+                    }
+                </ul>
+                @if (Model.PageCount > 1)
+                {
+                    @Html.PagedListPager(Model, page => Url.Action("FactorDetailShow", new { id = order.Id, page }))
+                }
+                <dl class="order-totals">
+                    <div><dt>جمع کالاها</dt><dd>@totals.ItemsTotal.ToString("N0") تومان</dd></div>
+                    @if (totals.Discount > 0)
+                    {
+                        <div><dt>تخفیف</dt><dd>@totals.Discount.ToString("N0") تومان</dd></div>
+                    }
+                    <div><dt>هزینهٔ ارسال</dt><dd>@(totals.Shipping > 0 ? $"{totals.Shipping:N0} تومان" : "رایگان")</dd></div>
+                    <div><dt>مبلغ نهایی</dt><dd>@totals.Payable.ToString("N0") تومان</dd></div>
+                </dl>
+                <form method="post" action="/PanelUser/Reorder/@order.Id" class="order-again">
+                    @Html.AntiForgeryToken()
+                    <button class="satino-btn satino-btn-primary">سفارش دوباره</button>
+                    <span>کالاهای موجود با قیمت امروز به @(order.CustomerGroupId != null ? "سبد عمده" : "سبد خرید") اضافه می‌شوند.</span>
+                </form>
+            </section>
         </div>
-
     </div>
 </div>

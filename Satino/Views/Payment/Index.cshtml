@@ -6,7 +6,7 @@
     int shippingCost = ViewBag.ShippingCost != null ? Convert.ToInt32(ViewBag.ShippingCost) : 0;
     int totalDiscount = ViewBag.TotalDiscount != null ? Convert.ToInt32(ViewBag.TotalDiscount) : 0;
     string shippingName = ViewBag.namehaml as string ?? "ارسال رایگان";
-    bool isWholesale = Session["shopcartMajor"] != null;
+    bool isWholesale = ViewBag.IsWholesale == true;
     string backCartUrl = isWholesale ? "/Product/Majorshopping" : "/Product/ShopCart";
 }
 
@@ -80,6 +80,8 @@
                     </span>
                 </label>
 
+                @if (Satino.SatinoUtilities.PaymentOptions.Current.Parsian.Enabled)
+                {
                 <label class="gateway-option">
                     <input type="radio" name="typeBank" value="1" />
                     <span class="gateway-icon"><i class="fa fa-university" aria-hidden="true"></i></span>
@@ -88,6 +90,7 @@
                         <span class="gateway-desc" style="display:block;">پرداخت مستقیم شاپرک با کلیه کارت‌های بانکی</span>
                     </span>
                 </label>
+                }
 
                 <button type="submit" class="satino-btn satino-btn-primary satino-btn-block" style="margin-top:16px;">
                     <i class="fa fa-credit-card" aria-hidden="true"></i>

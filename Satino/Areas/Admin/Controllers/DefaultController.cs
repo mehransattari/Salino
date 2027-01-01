@@ -1,6 +1,8 @@
 ﻿using Satino.Convertor;
 using Satino.DataLayer;
+using Satino.Models;
 using Satino.ViewModels;
+using Satino.Areas.Admin.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,60 +22,49 @@ namespace Satino.Areas.Admin.Controllers
         // GET: Admin/Default
         public ActionResult Index()
         {
-            #region سفارش مشتریان عادی
-
-            if (Session["OrdinaryNormalCustomerMonth"] == null)
+            var now = DateTime.Now;
+            var today = now.Date;
+            var month = OrderDateRange.MonthStart(now);
+            DateTime day1 = now.AddDays(-1), day7 = now.AddDays(-7), day30 = now.AddDays(-30);
+            var paid = db.FactorMains.AsNoTracking().Where(f => f.Paymentstatus == "100");
+            var sums = paid.GroupBy(f => 1).Select(g => new
             {
-                //سفارش مشتریان عادی در ماه گذشته
-                int NumberMonth = OrdinaryNormalCustomerMonth();
-                Session["OrdinaryNormalCustomerMonth"] = NumberMonth;
-            }
+                Today = g.Sum(f => f.StatusAll != StatusAllTypeFactorsEnum.Returns && f.DateCreateDatetime >= today ? (long)f.SumAllPrice : 0L),
+                Month = g.Sum(f => f.StatusAll != StatusAllTypeFactorsEnum.Returns && f.DateCreateDatetime >= month ? (long)f.SumAllPrice : 0L),
+                Orders = g.Count(),
+                NeedsAction = g.Count(f => f.StatusAll == StatusAllTypeFactorsEnum.Pending || f.StatusAll == StatusAllTypeFactorsEnum.Preparing),
+                Retail1 = g.Count(f => f.RoleId == 3 && f.DateCreateDatetime >= day1),
+                Retail7 = g.Count(f => f.RoleId == 3 && f.DateCreateDatetime >= day7),
+                Retail30 = g.Count(f => f.RoleId == 3 && f.DateCreateDatetime >= day30),
+                Wholesale1 = g.Count(f => (f.RoleId == 4 || f.RoleId == 5) && f.DateCreateDatetime >= day1),
+                Wholesale7 = g.Count(f => (f.RoleId == 4 || f.RoleId == 5) && f.DateCreateDatetime >= day7),
+                Wholesale30 = g.Count(f => (f.RoleId == 4 || f.RoleId == 5) && f.DateCreateDatetime >= day30)
+            }).FirstOrDefault();
 
-            if (Session["OrdinaryNormalCustomerWeek"] == null)
+            return View(new DashboardViewModel
             {
-                //سفارش مشتریان عادی در هفته گذشته
-                int NumberWeek = OrdinaryNormalCustomerWeek();
-                Session["OrdinaryNormalCustomerWeek"] = NumberWeek;
-            }
-
-            if (Session["OrdinaryNormalCustomerDay"] == null)
-            {
-
-                //سفارش مشتریان عادی در روز گذشته
-                int NumberDay = OrdinaryNormalCustomerDay();
-                Session["OrdinaryNormalCustomerDay"] = NumberDay;
-            }
-
-            #endregion
-
-            #region سفارش مشتریان عمده
-
-            if (Session["OrdinaryOmdehCustomerMonth"] == null)
-            {
-                //سفارش مشتریان عمده در ماه گذشته
-                int NumberMonth = OrdinaryOmdehCustomerMonth();
-                Session["OrdinaryOmdehCustomerMonth"] = NumberMonth;
-            }
-
-            if (Session["OrdinaryOmdehCustomerWeek"] == null)
-            {
-                //سفارش مشتریان عمده در هفته گذشته
-                int NumberWeek = OrdinaryOmdehCustomerWeek();
-                Session["OrdinaryOmdehCustomerWeek"] = NumberWeek;
-            }
-
-            if (Session["OrdinaryOmdehCustomerDay"] == null)
-            {
-
-                //سفارش مشتریان عمده در روز گذشته
-                int NumberDay = OrdinaryOmdehCustomerDay();
-                Session["OrdinaryOmdehCustomerDay"] = NumberDay;
-            }
-
-
-            #endregion
-
-            return View();
+                TodayRevenue = sums?.Today ?? 0,
+                MonthRevenue = sums?.Month ?? 0,
+                PaidOrders = sums?.Orders ?? 0,
+                NeedsAction = sums?.NeedsAction ?? 0,
+                Products = db.Products.Count(),
+                LowStock = StockController.Low(StockController.Selling(db)).Count(),
+                OutOfStock = StockController.Out(StockController.Selling(db)).Count(),
+                Users = db.users.Count(),
+                LatestOrders = paid.OrderByDescending(f => f.DateCreateDatetime).ThenByDescending(f => f.Id).Take(5).ToList(),
+                CustomerBreakdown = new List<CustomerBreakdownRow>
+                {
+                    new() { Label = "۲۴ ساعت گذشته", Retail = sums?.Retail1 ?? 0, Wholesale = sums?.Wholesale1 ?? 0 },
+                    new() { Label = "۷ روز گذشته", Retail = sums?.Retail7 ?? 0, Wholesale = sums?.Wholesale7 ?? 0 },
+                    new() { Label = "۳۰ روز گذشته", Retail = sums?.Retail30 ?? 0, Wholesale = sums?.Wholesale30 ?? 0 }
+                },
+                LatestProducts = db.Products.OrderByDescending(p => p.CreateDateEnglish).ThenByDescending(p => p.Id).Take(4)
+                    .Select(p => new DashboardProduct
+                    {
+                        Id = p.Id, Name = p.Name, CodeKala = p.CodeKala, ImgMain = p.ImgMain, Seen = p.Seen, CreateDate = p.CreateDate,
+                        GroupTitle = p.GroupProduct != null ? p.GroupProduct.GroupTitle : ""
+                    }).ToList()
+            });
         }
 
         #region ChangePassword
@@ -83,6 +74,7 @@ namespace Satino.Areas.Admin.Controllers
             return View();
         }
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult ChangePassword(ChgangePasswordViewModel change)
         {
             if(!ModelState.IsValid)
@@ -114,74 +106,10 @@ namespace Satino.Areas.Admin.Controllers
         }
         #endregion
 
-        #region سفارش مشتریان عادی
-        ////سفارش مشتریان عادی در سال گذشته
-        //public int OrdinaryNormalCustomerYear()
-        //{
-        //    DateTime ToDate = DateTime.Now;
-        //    string toDate = ToDate.ToShortDateString();
-        //    int yr = Convert.ToInt32(toDate.Substring(6, 4));
-        //    int year = (yr - 1);           
-        //    string month = ToDate.ToShortDateString().Substring(0, 2);
-        //    string day = ToDate.ToShortDateString().Substring(3, 2);
-        //    string asdate = month + "-" + day + "-" + year; ;
-        //    DateTime AsDate = Convert.ToDateTime(asdate);
-
-        //        ViewBag.AsDate = AsDate;
-        //        ViewBag.ToDate = ToDate;
-        //    int counter = 0;
-        //    for (DateTime asDate = AsDate; asDate <= ToDate; asDate= asDate.AddDays(1))
-        //    {
-        //        string asdateShamsi = asDate.ToShortDateString().ToShamsi();
-        //        var result = db.FactorMains.Where(x => x.DateCreate== asdateShamsi).ToList();
-        //        if(result.Count()!=0)
-        //        {
-        //            counter += result.Count();
-        //        }
-        //    }
-        //    return counter;
-
-        //}
-        private int CountPaidOrders(int daysBack, bool wholesale)
+        protected override void Dispose(bool disposing)
         {
-            try
-            {
-                DateTime toDate = DateTime.Now;
-                DateTime fromDate = toDate.AddDays(-daysBack);
-                ViewBag.AsDate = fromDate;
-                ViewBag.ToDate = toDate;
-
-                return wholesale
-                    ? db.FactorMains.Count(x => x.Paymentstatus == "100" && x.DateCreateDatetime >= fromDate && x.DateCreateDatetime <= toDate && (x.RoleId == 4 || x.RoleId == 5))
-                    : db.FactorMains.Count(x => x.Paymentstatus == "100" && x.DateCreateDatetime >= fromDate && x.DateCreateDatetime <= toDate && x.RoleId == 3);
-            }
-            catch
-            {
-                return 0;
-            }
+            if (disposing) db.Dispose();
+            base.Dispose(disposing);
         }
-
-        //سفارش مشتریان عادی در ماه گذشته
-        public int OrdinaryNormalCustomerMonth() => CountPaidOrders(30, false);
-
-        //سفارش مشتریان عادی در هفته گذشته
-        public int OrdinaryNormalCustomerWeek() => CountPaidOrders(7, false);
-
-        //سفارش مشتریان عادی در روز گذشته
-        public int OrdinaryNormalCustomerDay() => CountPaidOrders(1, false);
-        #endregion
-
-        #region سفارش مشتریان عمده
-
-        //سفارش مشتریان عمده در ماه گذشته
-        public int OrdinaryOmdehCustomerMonth() => CountPaidOrders(30, true);
-
-        //سفارش مشتریان عمده در هفته گذشته
-        public int OrdinaryOmdehCustomerWeek() => CountPaidOrders(7, true);
-
-        //سفارش مشتریان عمده در روز گذشته
-        public int OrdinaryOmdehCustomerDay() => CountPaidOrders(1, true);
-        #endregion
-
     }
 }

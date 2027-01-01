@@ -1,37 +1,63 @@
-@using Satino.DataLayer
+@model Satino.ViewModels.DashboardViewModel
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
-    using var db = new SatinoContext();
-    var orders = db.FactorMains.Where(f => f.Paymentstatus == "100");
-    var stats = new[] { ("سفارش‌های پرداخت‌شده", orders.Count(), "shopping-bag", "FactorMains"), ("محصولات", db.Products.Count(), "tags", "Products"), ("کاربران", db.users.Count(), "users", "Users"), ("مناسبت‌ها", db.Monasebats.Count(), "diamond", "Monasebats") };
-    var latest = orders.OrderByDescending(f => f.DateCreateDatetime).ThenByDescending(f => f.Id).Take(5)
-        .Select(f => new { f.Id, f.FactorNumber, f.RRN, f.SumAllPrice, f.DateCreate, f.UserMobile,
-            Role = db.roles.Where(r => r.Id == f.RoleId).Select(r => r.RoleTitle).FirstOrDefault() }).ToList();
-    var products = db.Products.OrderByDescending(p => p.CreateDateEnglish).ThenByDescending(p => p.Id).Take(4)
-        .Select(p => new { p.Id,p.Name,p.CodeKala,p.ImgMain,p.Seen,p.CreateDate, GroupTitle = p.GroupProduct != null ? p.GroupProduct.GroupTitle : "" }).ToList();
+    ViewBag.Title = "داشبورد فروشگاه";
 }
-<header class="dashboard-heading"><h1>داشبورد فروشگاه</h1><a class="admin-action" href="/Admin/Report/ReportsDays">گزارش فروش <i class="fa fa-angle-left"></i></a></header>
-<div class="metric-grid">
-    @foreach (var (label,count,icon,controller) in stats) {
-        <a class="metric-card" href="@Url.Action("Index",controller,new { area = "Admin" })"><i class="fa fa-@icon"></i><span>@label</span><strong>@count.ToString("N0")</strong></a>
-    }
-</div>
-<div class="dashboard-columns">
-    <section class="dash-panel"><header><h2>آخرین سفارش‌ها</h2><a href="/Admin/FactorMains/Index">همهٔ سفارش‌ها</a></header>
-        @if (latest.Count == 0) { <p>هنوز سفارش پرداخت‌شده‌ای ثبت نشده است.</p> }
-        else { <div class="table-responsive"><table class="table"><thead><tr><th>فاکتور</th><th>مبلغ (تومان)</th><th>تاریخ خرید</th><th>نوع مشتری</th><th>موبایل</th><th>شماره پرداخت</th></tr></thead>
-            <tbody>@foreach (var order in latest) { <tr><td><a href="/Admin/FactorMains/Details/@order.Id">@order.FactorNumber</a></td><td>@order.SumAllPrice.ToString("N0")</td><td>@order.DateCreate</td><td>@order.Role</td><td><bdi>@order.UserMobile</bdi></td><td>@order.RRN</td></tr> }</tbody></table></div> }
-    </section>
-    <section class="dash-panel"><header><h2>سفارش‌ها بر اساس مشتری</h2></header>
-        <table class="table summary-table"><thead><tr><th>بازه</th><th>عادی</th><th>عمده</th></tr></thead><tbody>
-        @foreach (var (name,key) in new[] { ("روز گذشته","Day"), ("هفتهٔ گذشته","Week"), ("ماه گذشته","Month") }) {
-            <tr><th>@name</th><td>@Session["OrdinaryNormalCustomer"+key]</td><td>@Session["OrdinaryOmdehCustomer"+key]</td></tr>
-        }</tbody></table>
-    </section>
-</div>
-<section class="dash-panel"><header><h2>آخرین محصولات</h2><a href="/Admin/Products/Index">همهٔ محصولات</a></header>
-    @if (products.Count == 0) { <p>هنوز محصولی ثبت نشده است.</p> }
-    <div class="dash-products">@foreach (var p in products) {
-        <a href="/Admin/Products/Details/@p.Id"><img src="~/Content/imgpro/@p.ImgMain" alt="" /><strong>@p.Name</strong><small>@p.GroupTitle · <bdi>@p.CodeKala</bdi></small><small>@p.CreateDate · @p.Seen بازدید</small></a>
-    }</div>
+<header class="dashboard-heading"><h1>داشبورد فروشگاه</h1><a class="admin-action" href="/Admin/Report/ReportsDays">گزارش فروش <i class="fa fa-angle-left" aria-hidden="true"></i></a></header>
+
+<section class="metric-grid fm-metrics" aria-label="خلاصهٔ فروشگاه">
+    <a class="metric-card" href="/Admin/FactorMains/Index"><span>سفارش‌های منتظر اقدام</span><strong>@Model.NeedsAction.ToString("N0")</strong><small>پرداخت‌شده، درحال بررسی یا آماده‌سازی</small></a>
+    <a class="metric-card" href="/Admin/Report/ReportsDays"><span>فروش امروز</span><strong>@Model.TodayRevenue.ToString("N0") <small>تومان</small></strong></a>
+    <a class="metric-card" href="/Admin/Report/ReportMonth"><span>فروش این ماه</span><strong>@Model.MonthRevenue.ToString("N0") <small>تومان</small></strong></a>
+    <a class="metric-card" href="/Admin/Stock/Index?tab=@(Model.LowStock > 0 ? "low" : "out")"><span>کمبود موجودی</span><strong>@Model.LowStock.ToString("N0") <small>تنوع رو به اتمام</small></strong><small>@Model.OutOfStock.ToString("N0") تنوع ناموجود</small></a>
+    <a class="metric-card" href="/Admin/FactorMains/Index"><span>همهٔ سفارش‌های پرداخت‌شده</span><strong>@Model.PaidOrders.ToString("N0")</strong></a>
 </section>
+
+<div class="dashboard-columns">
+    <section class="dash-panel">
+        <header><h2>آخرین سفارش‌ها</h2><a href="/Admin/FactorMains/Index">همهٔ سفارش‌ها</a></header>
+        @if (Model.LatestOrders.Count == 0) { <p>هنوز سفارش پرداخت‌شده‌ای ثبت نشده است.</p> }
+        else
+        {
+            <ul class="dash-orders">
+                @foreach (var order in Model.LatestOrders)
+                {
+                    <li>
+                        <a href="/Admin/FactorMains/Details/@order.Id" data-open-order="@order.Id" data-tab="details">
+                            <strong>فاکتور <bdi>@order.FactorNumber</bdi></strong>
+                            <small>@(string.IsNullOrWhiteSpace(order.Username) ? "بدون نام" : order.Username) · <bdi>@order.DateCreate</bdi></small>
+                        </a>
+                        <partial name="_OrderStatus" model="order" />
+                        <span class="fm-money"><strong>@order.SumAllPrice.ToString("N0")</strong> <small>تومان</small></span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="dash-panel">
+        <header><h2>سفارش‌ها بر اساس مشتری</h2></header>
+        <table class="table summary-table">
+            <thead><tr><th scope="col">بازه</th><th scope="col">عادی</th><th scope="col">عمده</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model.CustomerBreakdown) { <tr><th scope="row">@row.Label</th><td>@row.Retail.ToString("N0")</td><td>@row.Wholesale.ToString("N0")</td></tr> }
+            </tbody>
+        </table>
+        <p class="dash-counts"><a href="/Admin/Products/Index">@Model.Products.ToString("N0") محصول</a> <a href="/Admin/Users/Index">@Model.Users.ToString("N0") کاربر</a></p>
+    </section>
+</div>
+
+<section class="dash-panel">
+    <header><h2>آخرین محصولات</h2><a href="/Admin/Products/Index">همهٔ محصولات</a></header>
+    @if (Model.LatestProducts.Count == 0) { <p>هنوز محصولی ثبت نشده است.</p> }
+    <div class="dash-products">
+        @foreach (var p in Model.LatestProducts)
+        {
+            <a href="/Admin/Products/Edit/@p.Id">@if (!string.IsNullOrWhiteSpace(p.ImgMain)) { <img src="~/Content/imgpro/@p.ImgMain" alt="" loading="lazy" /> }<strong>@p.Name</strong><small>@p.GroupTitle · <bdi>@p.CodeKala</bdi></small><small>@p.CreateDate · @p.Seen بازدید</small></a>
+        }
+    </div>
+</section>
+
+<partial name="_OrderModal" />
+
+@section styles { <partial name="_OrderStyles" /> }
+@section scripts { <partial name="_OrderScripts" /> }

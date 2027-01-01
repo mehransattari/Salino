@@ -2,7 +2,7 @@
 @{
     ViewBag.Title = "علاقه‌مندی‌های من | ساتینو";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    var prices = ViewBag.Prices as Dictionary<int, long> ?? new Dictionary<int, long>();
+    var prices = (Dictionary<int, Satino.SatinoUtilities.CardPrice>)ViewBag.Prices;
 }
 
 <section class="store-home catalog" dir="rtl">
@@ -17,8 +17,8 @@
     @if (Model.Count == 0)
     {
         <div class="satino-card" style="text-align:center;padding:42px 20px;margin-top:16px;">
-            <i class="fa fa-heart-o" style="font-size:40px;color:var(--accent,#d45d79);margin-bottom:12px;"></i>
-            <p style="margin:0 0 16px;color:var(--muted,#7d6771);">هنوز محصولی به لیست علاقه‌مندی‌های خود اضافه نکرده‌اید.</p>
+            <i class="fa fa-heart-o" style="font-size:40px;color:var(--accent);margin-bottom:12px;"></i>
+            <p style="margin:0 0 16px;color:var(--muted);">هنوز محصولی به لیست علاقه‌مندی‌های خود اضافه نکرده‌اید.</p>
             <a href="/Product/ListProducts" class="satino-btn satino-btn-primary">مشاهده محصولات</a>
         </div>
     }
@@ -35,14 +35,12 @@
                         </div>
                         <div class="store-product-body">
                             <strong>@cardTitle</strong>
-                            @if (prices.TryGetValue(product.Id, out var minP))
-                            {
-                                <span>از @minP.ToString("N0") تومان</span>
-                            }
+                            <div class="store-product-meta">
+                                @await Html.PartialAsync("_CardPrice", prices.GetValueOrDefault(product.Id))
+                            </div>
                         </div>
                     </a>
-                    <button type="button" data-wish-toggle="@product.Id" aria-label="حذف از علاقه‌مندی"
-                            style="position:absolute;top:10px;left:10px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#d45d79;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12);">
+                    <button type="button" class="card-wish-btn is-active" data-wish-toggle="@product.Id" aria-label="حذف از علاقه‌مندی">
                         <i class="fa fa-heart" aria-hidden="true"></i>
                     </button>
                 </div>

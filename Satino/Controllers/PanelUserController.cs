@@ -1,4 +1,5 @@
 ﻿
+using Satino.Areas.Admin.Models;
 using Satino.DataLayer;
 using Satino.Models;
 using Satino.ViewModels;
@@ -51,6 +52,7 @@ namespace Satino.Controllers
 
         }
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult EditPersonalInformation(User user,int typePage=0)
         {
             if (user != null)
@@ -69,7 +71,7 @@ namespace Satino.Controllers
                 account.UserName = user.UserName;
                 db.SaveChanges();
                 if(typePage==1)
-                return Redirect("/Product/ShopCart");
+                return Redirect("/Payment/Payment");
                 return RedirectToAction("PersonalInformation");
             }
             return View();
@@ -81,6 +83,7 @@ namespace Satino.Controllers
             return View();
         }
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult ChangePassword(ChgangePasswordViewModel change)
         {
             string passOld = change.UserOldPassword.ToHashPassword();
@@ -114,23 +117,54 @@ namespace Satino.Controllers
             return View(result.ToPagedList((int)page, 4));
         }
 
-        public ActionResult FactorDetailShow(int? id, int? page = 1)
+        public ActionResult FactorDetailShow(int? id, int page = 1)
         {
-            if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
-            if(id!=null)
-            {
-                ViewBag.pagecurrent = page == 1 ? 1 : 1 + 4;
-                var result = db.FactorDetails.Where(x => x.FactorMainId== id).ToList();
-                
-                ViewBag.ShomareFactor = db.FactorMains.Find(id).SaleReferenceId;         
-                return View(result.ToPagedList((int)page,4));
-            }
-            else
-            {
-               return View();
-            }
-        
+            var order = db.FactorMains.AsNoTracking().FirstOrDefault(f => f.Id == id && f.UserMobile == User.Identity.Name);
+            if (order == null) return NotFound();
+            var lines = db.FactorDetails.AsNoTracking().Where(d => d.FactorMainId == id).OrderBy(d => d.Id).ToPagedList(Math.Max(1, page), 10);
+            var ids = lines.Select(d => d.ProductId).ToList();
+            ViewBag.Order = order;
+            // A product deleted since then is simply not in this list.
+            ViewBag.Products = db.Products.AsNoTracking().Include(p => p.GroupProduct).Where(p => ids.Contains(p.Id)).ToDictionary(p => p.Id);
+            return View(lines);
         }
+
+        /// <summary>Puts an earlier order back into the cart it came from, at today's prices.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Reorder(int id)
+        {
+            var order = db.FactorMains.AsNoTracking().Include(f => f.FactorDetails).FirstOrDefault(f => f.Id == id && f.UserMobile == User.Identity.Name);
+            if (order == null) return NotFound();
+
+            bool isWholesale = order.CustomerGroupId != null;
+            var wholesale = isWholesale ? Wholesale.For(db, User.Identity.Name) : null;
+            if (isWholesale && wholesale == null)
+                return BackToOrder(id, "خرید عمده برای حساب شما فعال نیست؛ این سفارش را نمی‌توان دوباره ثبت کرد.");
+
+            var cartKey = isWholesale ? "shopcartMajor" : "shopcart";
+            var reorder = new Reorder(db, order, Session[cartKey] as List<ShopCartItem>, wholesale);
+            var notes = string.Join(" ", reorder.Notes);
+            if (reorder.Added.Count == 0) return BackToOrder(id, "چیزی به سبد اضافه نشد. " + notes);
+
+            Session[cartKey] = reorder.Cart;
+            Session[ShopEvents.AddedKey] = ShopEvents.Added(reorder.Added);
+            var message = $"{reorder.Added.Sum(i => i.Quantity):N0} عدد کالا با قیمت امروز به سبد اضافه شد. {notes}";
+            if (isWholesale)
+            {
+                TempData[reorder.Notes.Count == 0 ? "MajorDone" : "MajorMessage"] = message;
+                return RedirectToAction("Index", "Wholesale");
+            }
+            TempData["CartMessage"] = message;
+            return RedirectToAction("ShopCart", "Product");
+        }
+
+        private ActionResult BackToOrder(int id, string message)
+        {
+            TempData["OrderMessage"] = message;
+            return RedirectToAction(nameof(FactorDetailShow), new { id });
+        }
+
         public ActionResult DetailFactorMain(int? id)
         {
             if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
@@ -173,12 +207,14 @@ namespace Satino.Controllers
         }
         [HttpPost]
         [Authorize(Roles = "User2,User3,User1")]
-        public ActionResult TicketsCreate(Ticket ticket)
+        [ValidateAntiForgeryToken]
+        public ActionResult TicketsCreate([Bind("TitleTicket,TextTicket")] Ticket input)
         {
             if(ModelState.IsValid)
             {
                 var userId = db.users.Where(x => x.Mobile == User.Identity.Name).FirstOrDefault().Id;
-                ticket.UserId = userId;
+                // A fresh record: only the two texts come from the browser.
+                var ticket = new Ticket { UserId = userId, TitleTicket = input.TitleTicket, TextTicket = input.TextTicket };
                 ticket.Createdate = ticket.Createdate +"_"+ DateTime.Now.ToString("hh:mm:dd");
                 db.Ticket.Add(ticket);
                 db.SaveChanges();
@@ -201,6 +237,7 @@ namespace Satino.Controllers
         }
         [Authorize(Roles = "User2,User3,User1")]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult TicketsEdit(Ticket ticket)
         {
             if(ModelState.IsValid)
@@ -224,35 +261,24 @@ namespace Satino.Controllers
         #region Report
         public ActionResult ReportFactors(int? id)
         {
-            if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
-            if (id != null)
-            {
-                int typeSend = Convert.ToInt32(Request.Param("typeSend"));
-                if (typeSend == 2)
-                {
-                    ViewBag.IsAsReportDay = "Ok";
-                }
-                var result = db.FactorDetails.Where(x => x.FactorMainId == id.Value).ToList();
-                ViewBag.FactorMain = db.FactorMains.Find(id);
-                return View(result);
-            }
-
-            return View();
+            var order = LoadInvoice(id);
+            return order == null ? NotFound() : View(order);
         }
 
-        //Print
+        /// <summary>The panel's own print page, for the customer's own order only.</summary>
         public ActionResult ReportFactorsPrint(int? id)
         {
-            if (!db.FactorMains.Any(f => f.Id == id && f.UserMobile == User.Identity.Name)) return NotFound();
-            if (id != null)
-            {
-                var result = db.FactorDetails.Where(x => x.FactorMainId == id.Value).ToList();
-                ViewBag.FactorMain = db.FactorMains.Find(id);
+            var order = LoadInvoice(id);
+            return order == null ? NotFound() : View("~/Areas/Admin/Views/Shared/OrdersPrint.cshtml", new[] { order });
+        }
 
-                return View(result);
-            }
-
-            return View();
+        private FactorMain LoadInvoice(int? id)
+        {
+            var order = db.FactorMains.Include(f => f.FactorDetails).FirstOrDefault(f => f.Id == id && f.UserMobile == User.Identity.Name);
+            if (order == null) return null;
+            ViewBag.ProductCodes = OrderViewData.ProductCodes(db, order.FactorDetails);
+            ViewBag.Store = OrderViewData.Store(db);
+            return order;
         }
         #endregion
 

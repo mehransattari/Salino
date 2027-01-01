@@ -1,24 +1,10 @@
-@using Display
-@using Satino.Models
 @{
     var module = ViewContext.RouteData.Values["controller"]?.ToString();
     var query = Context.Request.Query;
     var term = module == "FactorMains" ? "strSrch" : "search";
 }
 <form method="get" action="@Url.Action("Index")" class="admin-list-filters">
-    <label>جستجو<input class="form-control" type="search" name="@term" value="@query[term]" /></label>
-    @if (module == "Products")
-    {
-        <label>گروه<select class="form-control" name="groupId" asp-items="ViewBag.Groups"><option value="">همه</option></select></label>
-    }
-    @if (module == "Products")
-    {
-        <label>نمایش<select class="form-control" name="visible">
-            <option value="" selected="@(query["visible"] == "")">همه</option>
-            <option value="true" selected="@(query["visible"] == "true")">نمایان</option>
-            <option value="false" selected="@(query["visible"] == "false")">پنهان</option>
-        </select></label>
-    }
+    <label>جستجو<input class="form-control" type="search" name="@term" value="@query[term]" placeholder="@(module == "FactorMains" ? "نام، موبایل یا شمارهٔ فاکتور" : null)" /></label>
     @if (module == "Tickets")
     {
         <label>پاسخ<select class="form-control" name="answered">
@@ -48,19 +34,23 @@
     @if (module == "FactorMains")
     {
         <label>پرداخت<select class="form-control" name="ShowOkpayment">
-            <option value="1" selected="@(ViewBag.ShowOkpayment == 1)">تأیید شده</option>
-            <option value="2" selected="@(ViewBag.ShowOkpayment == 2)">تأیید نشده</option>
+            <option value="1" selected="@(ViewBag.ShowOkpayment == 1)">پرداخت‌شده</option>
+            <option value="2" selected="@(ViewBag.ShowOkpayment == 2)">پرداخت‌نشده</option>
             <option value="0" selected="@(ViewBag.ShowOkpayment == 0)">همه</option>
         </select></label>
     }
     @if (module == "FactorMains")
     {
+        var dateError = ViewBag.DateError as string;
         <label>وضعیت سفارش<select class="form-control" name="status"><option value="">همه</option>
-            @foreach (var state in Enum.GetValues<StatusAllTypeFactorsEnum>())
+            @foreach (var state in OrderStatusUi.All)
             {
-                <option value="@state" selected="@(ViewBag.Status == state)">@state.ToDisplay()</option>
+                <option value="@state" selected="@(ViewBag.Status == state)">@OrderStatusUi.Label(state)</option>
             }
         </select></label>
+        <label>از تاریخ<input class="form-control" type="text" id="AsDate" name="asDate" value="@query["asDate"]" placeholder="1405/01/01" autocomplete="off" dir="ltr" inputmode="numeric" data-persian-date aria-invalid="@(dateError != null ? "true" : null)" aria-describedby="@(dateError != null ? "date-error" : null)" /></label>
+        <label>تا تاریخ<input class="form-control" type="text" id="TaDate" name="toDate" value="@query["toDate"]" placeholder="1405/12/29" autocomplete="off" dir="ltr" inputmode="numeric" data-persian-date aria-invalid="@(dateError != null ? "true" : null)" aria-describedby="@(dateError != null ? "date-error" : null)" /></label>
+        if (dateError != null) { <p class="fm-field-error" id="date-error" role="alert"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> @dateError</p> }
     }
     <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
     <a class="btn btn-default" href="@Url.Action("Index")">پاک کردن فیلترها</a>

@@ -1,0 +1,56 @@
+@using Satino.ToShamsi
+@model IPagedList<StockMoveRow>
+@{
+    ViewBag.Title = "سابقهٔ موجودی";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var shortage = (bool)ViewBag.Shortage;
+    int? variantId = ViewBag.VariantId, productId = ViewBag.ProductId;
+    string Reason(string key) => key switch
+    {
+        StockMovement.Sale => "فروش", StockMovement.Return => "برگشت از سفارش", StockMovement.Change => "تغییر سفارش", _ => "تغییر دستی"
+    };
+}
+
+<section class="content-header">
+    <h1>سابقهٔ موجودی</h1>
+    <a class="btn btn-app" href="@Url.Action("Index")">موجودی تنوع‌ها</a>
+</section>
+
+<nav class="settings-tabs" aria-label="نوع سابقه">
+    <a href="@Url.Action("History", new { variantId, productId })" aria-current="@(shortage ? null : "page")">همه</a>
+    <a href="@Url.Action("History", new { variantId, productId, shortage = true })" aria-current="@(shortage ? "page" : null)">سفارش‌های با کسری</a>
+</nav>
+
+<div class="box" id="fm-page">
+    @if (variantId != null || productId != null)
+    {
+        <p class="fm-hint pc-list-hint">فقط سابقهٔ @(variantId != null ? "یک تنوع" : "یک محصول") نشان داده می‌شود. <a href="@Url.Action("History", new { shortage })">نمایش همه</a></p>
+    }
+    @if (Model.Count == 0) { <div class="fm-empty"><strong>@(shortage ? "هیچ سفارشی کسری موجودی ندارد." : "هنوز تغییری ثبت نشده است.")</strong></div> }
+    else
+    {
+        <div class="box-body no-padding">
+            <table class="table table-hover" id="pc-history">
+                <thead><tr><th>زمان</th><th>محصول و تنوع</th><th>تغییر</th><th>ماندهٔ پس از تغییر</th><th>دلیل</th><th>توضیح</th></tr></thead>
+                <tbody>
+                    @foreach (var row in Model)
+                    {
+                        <tr>
+                            <td><bdi>@row.At.ToShortDateString().ToShamsi()</bdi> <small><bdi>@row.At.ToString("HH:mm")</bdi></small></td>
+                            <td><a href="@Url.Action("Edit", "Products", new { id = row.ProductId, returnUrl = CurrentListUrl })">@row.Product</a> <small class="pc-sku">@row.Title</small></td>
+                            <td><strong class="@(row.Delta < 0 ? "pc-minus" : "pc-plus")" dir="ltr">@row.Delta.ToString("+#,0;-#,0;0")</strong></td>
+                            <td>@(row.After?.ToString("N0") ?? "نامحدود")</td>
+                            <td>@Reason(row.Reason)@if (row.OrderId is { } order) { <text> · <a href="/Admin/FactorMains/Details/@order">سفارش <bdi>@order</bdi></a></text> }</td>
+                            <td>@if (row.OrderId != null && row.Note != null) { <span class="fm-pill fm-pill--danger">@row.Note</span> } else { @row.Note } @if (row.By != null) { <small class="pc-sku">@row.By</small> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.PageCount > 1)
+        {
+            <div class="box-footer">@Html.PagedListPager(Model, page => Url.Action("History", new { variantId, productId, shortage, page }))</div>
+        }
+    }
+</div>
+@section styles { <link rel="stylesheet" href="~/Content/css/admin-catalog.css" asp-append-version="true" /> }

@@ -79,6 +79,14 @@ namespace Satino.Models
 
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
 
+        public int? LowStockThreshold { get; set; }
+
+        /// <summary>Set when a sold variant was removed from its product; it stays for the old orders only.</summary>
+        public DateTime? ArchivedAt { get; set; }
+
+        [Timestamp]
+        public byte[] RowVersion { get; set; }
+
         [ForeignKey("ProductId")]
         public virtual Product Product { get; set; }
 

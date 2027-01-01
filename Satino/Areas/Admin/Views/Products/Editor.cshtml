@@ -1,0 +1,214 @@
+@model EditorPage
+@using System.Text.Json
+@{
+    var product = Model.Product;
+    var isNew = product.Id == 0;
+    // The full address is needed: with the base tag of the layout, a bare "#info" opens the storefront.
+    var here = Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString;
+    ViewBag.Title = isNew ? "محصول تازه" : product.Name;
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var data = JsonSerializer.Serialize(new
+    {
+        Model.Product, Model.Proposed, Model.Colors, Model.Fabrics, Model.Types, Model.Sizes, Salino = Satino.SatinoUtilities.ProductEditor.SalinoTemplate
+    }, JsonSerializerOptions.Web);
+}
+
+<section class="content-header">
+    <h1>@ViewBag.Title</h1>
+    <div class="fm-page-actions">
+        <a class="btn btn-default" href="@Url.Action("Index")">فهرست محصول‌ها</a>
+        @if (product.Publish) { <a class="btn btn-default" href="/Product/DetailProduct/@product.Id" target="_blank" rel="noopener">دیدن در سایت</a> }
+    </div>
+</section>
+
+<p class="fm-page-msg pc-flash" id="fm-page-msg" role="status" hidden></p>
+
+<nav class="settings-tabs" aria-label="بخش‌های این صفحه" id="pc-sections">
+    <a href="@here#info">مشخصات</a>
+    <a href="@here#images">تصاویر</a>
+    <a href="@here#variants">تنوع و موجودی</a>
+    <a href="@here#wholesale">عمده و همکاری</a>
+    <a href="@here#groups">دسته و مناسبت</a>
+    <a href="@here#seo">سئو</a>
+    <a href="@here#publish">انتشار</a>
+</nav>
+
+<form id="pc-form" novalidate>
+    <section class="box pc-section" id="info" aria-labelledby="h-info">
+        <h2 id="h-info">مشخصات</h2>
+        <div class="pc-grid">
+            <div class="fm-field">
+                <label for="f-name">نام محصول</label>
+                <input class="form-control" id="f-name" data-field="name" maxlength="100" value="@product.Name" required />
+            </div>
+            <div class="fm-field">
+                <label for="f-code">کد محصول</label>
+                <input class="form-control" id="f-code" data-field="code" maxlength="100" value="@product.Code" dir="ltr" />
+            </div>
+            <div class="fm-field">
+                <label for="f-collection">کالکشن</label>
+                <input class="form-control" id="f-collection" data-field="collection" maxlength="120" value="@product.Collection" list="pc-collections" />
+                <datalist id="pc-collections">@foreach (var c in Model.Collections) { <option value="@c"></option> }</datalist>
+            </div>
+        </div>
+        <div class="fm-field">
+            <label for="f-summary">توضیح کوتاه</label>
+            <textarea class="form-control" id="f-summary" data-field="summary" maxlength="500" rows="2">@product.Summary</textarea>
+        </div>
+        <div class="fm-field">
+            <label for="f-description">توضیح کامل</label>
+            <textarea class="form-control" id="f-description" rows="8">@product.Description</textarea>
+        </div>
+    </section>
+
+    <section class="box pc-section" id="images" aria-labelledby="h-images">
+        <h2 id="h-images">تصاویر</h2>
+        <p class="fm-hint">عکس اول، عکس اصلی است. برای عوض کردن ترتیب، عکس را بکشید یا از دکمه‌های آن استفاده کنید.</p>
+        <label class="pc-drop" id="pc-drop">
+            <input type="file" id="pc-files" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" />
+            <i class="fa fa-cloud-upload" aria-hidden="true"></i>
+            <strong>عکس‌ها را اینجا رها کنید یا انتخاب کنید</strong>
+            <span>JPG، PNG یا WebP، هر عکس تا ۵ مگابایت</span>
+        </label>
+        <p class="fm-inline-msg" id="pc-images-msg" role="status"></p>
+        <ul class="pc-images" id="pc-images"></ul>
+    </section>
+
+    <section class="box pc-section" id="variants" aria-labelledby="h-variants">
+        <h2 id="h-variants">تنوع و موجودی</h2>
+        @if (Model.Proposed)
+        {
+            <p class="pc-note">این محصول هنوز با قیمت پارچه فروخته می‌شود. تنوع‌های زیر از همان پارچه‌ها و رنگ‌ها پیشنهاد شده‌اند و با ذخیره ساخته می‌شوند.</p>
+        }
+        <details class="pc-maker" id="pc-maker" open="@(product.Variants.Count == 0)">
+            <summary>ساخت تنوع</summary>
+            <div class="pc-templates">
+                <button type="button" class="fm-act-btn" id="pc-salino">الگوی ۸ حالت سالینو</button>
+                <span class="pc-inline"><label for="pc-template-code">یا مثل محصولِ کد</label>
+                    <input class="form-control" id="pc-template-code" dir="ltr" />
+                    <button type="button" class="fm-act-btn" id="pc-template">بیاور</button></span>
+            </div>
+            <div class="pc-axes">
+                <fieldset data-axis="type"><legend>نوع</legend><div class="pc-chips"></div>
+                    <span class="pc-inline"><input class="form-control" maxlength="80" placeholder="نوع دیگر" aria-label="نوع دیگر" /><button type="button" class="fm-act-btn" data-add-choice>افزودن</button></span></fieldset>
+                <fieldset data-axis="fabric"><legend>جنس</legend><div class="pc-chips"></div></fieldset>
+                <fieldset data-axis="size"><legend>سایز (سانتی‌متر)</legend><div class="pc-chips"></div>
+                    <span class="pc-inline"><input class="form-control" maxlength="80" placeholder="مثلاً ۷۰×۱۹۰" aria-label="سایز دیگر" /><button type="button" class="fm-act-btn" data-add-choice>افزودن</button></span></fieldset>
+                <fieldset data-axis="color"><legend>رنگ</legend><div class="pc-chips"></div></fieldset>
+            </div>
+            <div class="pc-make">
+                <label>قیمت (تومان)<input class="form-control" id="pc-make-price" inputmode="numeric" data-number placeholder="قیمت پایهٔ جنس" /></label>
+                <label>موجودی<input class="form-control" id="pc-make-stock" inputmode="numeric" data-number placeholder="نامحدود" /></label>
+                <button type="button" class="btn btn-primary" id="pc-make" disabled>ساخت ترکیب‌ها</button>
+            </div>
+            <p class="fm-inline-msg" id="pc-make-msg" role="status"></p>
+        </details>
+
+        <div class="pc-fill" id="pc-fill" hidden>
+            <strong id="pc-fill-title">پر کردن یکجا</strong>
+            <label>قیمت<input class="form-control" data-fill="price" data-number inputmode="numeric" /></label>
+            <label>قیمت حراج<input class="form-control" data-fill="discount" data-number inputmode="numeric" /></label>
+            <label>موجودی<input class="form-control" data-fill="stock" data-number inputmode="numeric" /></label>
+            <button type="button" class="btn btn-default" id="pc-fill-go">پر کن</button>
+            <button type="button" class="btn btn-default" id="pc-fill-sku">ساخت SKU از کد</button>
+            <button type="button" class="btn btn-default" id="pc-fill-remove">حذف انتخاب‌شده‌ها</button>
+        </div>
+        <div class="pc-variants-wrap"><table class="pc-variants" id="pc-variants" hidden>
+            <thead><tr>
+                <th><label class="fm-tick"><input type="checkbox" id="pc-variants-all" aria-label="انتخاب همهٔ تنوع‌ها" /></label></th>
+                <th>تنوع</th><th>قیمت (تومان)</th><th>قیمت حراج</th><th>موجودی</th><th>SKU</th><th>فعال</th><th><span class="sr-only">حذف</span></th>
+            </tr></thead>
+            <tbody></tbody>
+        </table></div>
+        <p class="fm-hint" id="pc-variants-hint">موجودی خالی یعنی نامحدود و صفر یعنی ناموجود.</p>
+    </section>
+
+    <section class="box pc-section" id="wholesale" aria-labelledby="h-wholesale">
+        <h2 id="h-wholesale">عمده و همکاری</h2>
+        <div class="pc-grid">
+            <div class="fm-field">
+                <label for="f-wholesale-min">حداقل سفارش عمده از هر تنوع</label>
+                <input class="form-control" id="f-wholesale-min" data-field="wholesaleMinQty" value="@product.WholesaleMinQty" data-number inputmode="numeric" placeholder="حداقل گروه مشتری" />
+            </div>
+            <div class="fm-field">
+                <label for="f-pack">تعداد در هر بسته</label>
+                <input class="form-control" id="f-pack" data-field="packQty" value="@product.PackQty" data-number inputmode="numeric" placeholder="تکی" />
+            </div>
+        </div>
+        <p class="fm-hint">قیمت‌ها در صفحهٔ «قیمت عمده و همکاری» تعیین می‌شوند.
+            @if (!isNew) { <a href="@Url.Action("Index", "Wholesale", new { productId = product.Id })">قیمت عمدهٔ همین محصول</a> }</p>
+    </section>
+
+    <section class="box pc-section" id="groups" aria-labelledby="h-groups">
+        <h2 id="h-groups">دسته و مناسبت</h2>
+        <div class="fm-field pc-narrow">
+            <label for="f-group">دسته</label>
+            <select class="form-control" id="f-group" data-field="groupId" required>
+                <option value="">انتخاب دسته</option>
+                @foreach (var g in Model.Groups) { <option value="@g.Id" selected="@(g.Id == product.GroupId)">@g.GroupTitle</option> }
+            </select>
+        </div>
+        @if (Model.Occasions.Count > 0)
+        {
+            <fieldset class="pc-occasions"><legend>مناسبت‌ها</legend>
+                <div class="pc-chips">
+                    @foreach (var o in Model.Occasions)
+                    {
+                        <label class="pc-chip"><input type="checkbox" name="occasion" value="@o.Id" checked="@product.Occasions.Contains(o.Id)" /><span>@o.MonasebatTitle</span></label>
+                    }
+                </div>
+            </fieldset>
+        }
+    </section>
+
+    <section class="box pc-section" id="seo" aria-labelledby="h-seo">
+        <h2 id="h-seo">سئو</h2>
+        <p class="fm-hint">اگر خالی بمانند، از نام و توضیح محصول ساخته می‌شوند.</p>
+        <div class="fm-field">
+            <label for="f-seo-title">عنوان در گوگل</label>
+            <input class="form-control" id="f-seo-title" data-field="seoTitle" maxlength="150" value="@product.SeoTitle" data-ideal="60" />
+            <small data-count-for="f-seo-title"></small>
+        </div>
+        <div class="fm-field">
+            <label for="f-seo-description">توضیح در گوگل</label>
+            <textarea class="form-control" id="f-seo-description" data-field="seoDescription" maxlength="300" rows="3" data-ideal="155">@product.SeoDescription</textarea>
+            <small data-count-for="f-seo-description"></small>
+        </div>
+    </section>
+
+    <section class="box pc-section" id="publish" aria-labelledby="h-publish">
+        <h2 id="h-publish">انتشار</h2>
+        @if (product.Archived)
+        {
+            <p class="pc-note">این محصول بایگانی شده است و در فروشگاه دیده نمی‌شود.</p>
+            <button type="button" class="btn btn-default" id="pc-restore">خروج از بایگانی</button>
+        }
+        else
+        {
+            <label class="pc-switch"><input type="checkbox" id="f-publish" data-field="publish" checked="@product.Publish" /> <span>در فروشگاه دیده شود</span></label>
+        }
+        <ul class="pc-check" id="pc-check" aria-label="چیزهای لازم برای انتشار"></ul>
+        @if (!isNew)
+        {
+            <div class="fm-page-actions pc-danger">
+                @if (!product.Archived) { <button type="button" class="btn btn-default" id="pc-archive">بایگانی</button> }
+                <button type="button" class="btn btn-default" id="pc-delete">حذف محصول</button>
+            </div>
+        }
+    </section>
+
+    <div class="pc-savebar">
+        <p class="fm-inline-msg" id="pc-save-msg" role="status"></p>
+        <button type="submit" class="btn btn-primary" id="pc-save">ذخیرهٔ محصول</button>
+    </div>
+</form>
+
+<partial name="_AdminDialogs" />
+
+@section styles { <link rel="stylesheet" href="~/Content/css/admin-catalog.css" asp-append-version="true" /> }
+@section scripts {
+    <script type="application/json" id="pc-data">@Html.Raw(data)</script>
+    <script src="~/Areas/Admin/content/bower_components/ckeditor/ckeditor.js"></script>
+    <script src="~/Content/js/admin-core.js" asp-append-version="true"></script>
+    <script src="~/Content/js/admin-product.js" asp-append-version="true"></script>
+}

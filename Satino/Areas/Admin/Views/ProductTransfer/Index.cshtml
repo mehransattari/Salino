@@ -1,0 +1,56 @@
+@using Satino.SatinoUtilities
+@{
+    ViewBag.Title = "ورود و خروج گروهی";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<section class="content-header">
+    <h1>ورود و خروج گروهی</h1>
+</section>
+
+<section class="box pc-section" aria-labelledby="pt-out">
+    <h2 id="pt-out">خروجی</h2>
+    <p class="fm-hint">همهٔ محصول‌ها در یک فایل CSV که در اکسل باز می‌شود؛ هر تنوع یک ردیف است. برای تغییر گروهی، همین فایل را ویرایش و وارد کنید.</p>
+    <a class="btn btn-primary pt-first" href="@Url.Action("Export")"><i class="fa fa-download" aria-hidden="true"></i> دریافت فایل محصول‌ها</a>
+</section>
+
+<section class="box pc-section" aria-labelledby="pt-in">
+    <h2 id="pt-in">ورود</h2>
+    <form id="pt-form">
+        <label class="pc-drop">
+            <i class="fa fa-file-text-o" aria-hidden="true"></i>
+            <strong id="pt-name">انتخاب فایل CSV</strong>
+            <span>حداکثر ۵ مگابایت و @ProductTransfer.MaxRows.ToString("N0") ردیف</span>
+            <input class="sr-only" type="file" id="pt-file" accept=".csv,text/csv" />
+        </label>
+        <button type="submit" class="btn btn-primary" id="pt-preview">پیش‌نمایش</button>
+        <span class="fm-hint">پیش‌نمایش چیزی را ذخیره نمی‌کند.</span>
+    </form>
+    <details class="pt-help">
+        <summary>راهنمای فایل</summary>
+        <p>محصول با «کد محصول» پیدا می‌شود و تنوع با SKU؛ اگر SKU نباشد، با نوع، جنس، سایز و رنگ. محصول یا تنوعی که در فایل نیست، دست نمی‌خورد و هیچ چیزی حذف نمی‌شود.</p>
+        <p>محصول تازه همیشه پیش‌نویس است، حتی اگر ستون «منتشرشده» بله باشد. انتشار محصول موجود، مثل صفحهٔ ویرایش، عکس و قیمت می‌خواهد.</p>
+        <p>اگر ستونی در فایل نباشد، آن بخش عوض نمی‌شود. خانهٔ خالیِ ستون موجود یعنی خالی کردن: موجودی خالی نامحدود است و SKU خالی، SKU را برمی‌دارد. فقط در دسته، منتشرشده، بایگانی و فعال، خانهٔ خالی یعنی بدون تغییر.</p>
+        <p>دسته، جنس، رنگ و مناسبت باید از قبل در پنل باشند. چند مناسبت را با <bdi>|</bdi> جدا کنید. در ستون‌های بله و خیر، ۱ و ۰ هم پذیرفته است. عددها می‌توانند فارسی و سه‌رقم‌سه‌رقم باشند.</p>
+        <p>موجودی فایل جای موجودی امروز را می‌گیرد. اگر از زمان دریافت فایل سفارشی ثبت شده، ستون «موجودی» را از فایل پاک کنید.</p>
+        <p>ستون‌ها: @string.Join("، ", ProductTransfer.Columns)</p>
+    </details>
+    <p class="fm-inline-msg" id="pt-msg" role="status"></p>
+</section>
+
+<section class="box" id="pt-result" aria-labelledby="pt-result-title" hidden>
+    <div class="pt-result-head">
+        <h2 id="pt-result-title" tabindex="-1">پیش‌نمایش</h2>
+        <button type="button" class="btn btn-primary" id="pt-apply"></button>
+    </div>
+    <div class="settings-tabs" id="pt-tabs" role="group" aria-label="نتیجهٔ هر محصول"></div>
+    <ul class="pt-items" id="pt-items"></ul>
+    <button type="button" class="btn btn-default pt-more" id="pt-more" hidden>نمایش بیشتر</button>
+</section>
+
+<partial name="_AdminDialogs" />
+@section styles { <link rel="stylesheet" href="~/Content/css/admin-catalog.css" asp-append-version="true" /> }
+@section scripts {
+    <script src="~/Content/js/admin-core.js" asp-append-version="true"></script>
+    <script src="~/Content/js/admin-transfer.js" asp-append-version="true"></script>
+}

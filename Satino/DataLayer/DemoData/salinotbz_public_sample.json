@@ -1,8 +1,8 @@
 [
   {
     "code": "8206",
-    "title": "محصول کد 8206",
-    "group": "روسری",
+    "title": "شال کد 8206",
+    "group": "شال",
     "collection": "کالکشن جدید",
     "sourceUrl": "https://salinotbz.ir/product/%d8%b4%d8%a7%d9%84-%da%a9%d8%af-8206/",
     "description": "فایل شال را در قسمت گالری مشاهده می‌کنید. فایل شال صرفاً جهت مشاهده طرح کلی می‌باشد. رنگ واقعی محصول دقیقاً مطابق با شالی هست که با مانکن عکاسی شده است.",
@@ -12,7 +12,7 @@
       "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5277-scaled.jpeg",
       "https://salinotbz.ir/wp-content/uploads/2025/05/IMG_5281.jpeg"
     ],
-    "warning": "در نمای عمومی مبدأ اسلاید سوم گالری اصلی بدون src بود اما بندانگشتی سوم به IMG_5281.jpeg اشاره داشت.",
+    "warning": "در نمای عمومی مبدأ اسلاگ صفحه شال-کد-8206 است ولی دو نوع معتبر دارد (شال 70×190 نخی و روسری 135×135 نخی، هر دو 799,000 تومان). همچنین اسلاید سوم گالری اصلی بدون src بود ولی بندانگشتی سوم به IMG_5281.jpeg اشاره داشت.",
     "variants": [
       { "productType": "روسری", "compositeLabel": "سایز 135*135 نخی", "price": 799000, "inStock": true, "sku": "" },
       { "productType": "شال", "compositeLabel": "سایز 190*70 نخی", "price": 799000, "inStock": true, "sku": "" }

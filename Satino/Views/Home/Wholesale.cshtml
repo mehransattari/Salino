@@ -1,0 +1,72 @@
+@{
+    ViewBag.Title = "خرید عمده و همکاری | فروشگاه ساتینو";
+    ViewData["Des"] = "آشنایی با حساب خرید عمده و حساب همکاری ساتینو و روش درخواست و تأیید آن.";
+    var kind = ViewBag.Kind as string;
+}
+<div class="container satino-page">
+    <nav class="satino-breadcrumb" aria-label="مسیر صفحه">
+        <a href="/">صفحه اصلی</a>
+        <span class="sep">/</span>
+        <span class="current">خرید عمده و همکاری</span>
+    </nav>
+
+    <div class="editorial-shell">
+        <article class="satino-card">
+            <header class="editorial-header">
+                <h1>خرید عمده و همکاری</h1>
+                <p>برای فروشگاه‌ها و کسب‌وکارهایی که شال، روسری و کوسن را تعدادی می‌خرند</p>
+            </header>
+
+            <div class="editorial-body">
+                <h2>خرید عمده</h2>
+                <p>این حساب برای خرید تعدادی است. قیمت‌های گروه عمده را در صفحهٔ هر محصول می‌بینید و سفارش را در سبد عمده ثبت می‌کنید.</p>
+
+                <h2>همکاری (نمایندگی)</h2>
+                <p>روش خرید همان است، ولی قیمت‌ها جداگانه و برای گروه همکار تعیین می‌شود.</p>
+
+                <h2>تأیید حساب</h2>
+                <p>
+                    هنگام ثبت‌نام «خرید عمده» یا «همکاری (نمایندگی)» را انتخاب کنید. اگر حساب خرید تکی دارید، از همین صفحه درخواست بفرستید.
+                    ساتینو درخواست را بررسی می‌کند و برای هماهنگی با شما تماس می‌گیرد. تا پیش از تأیید، قیمت عمده و همکاری نمایش داده نمی‌شود.
+                </p>
+            </div>
+
+            @if (ViewBag.IsGroupMember == true)
+            {
+                <p class="wholesale-actions"><a href="/Product/Majorshopping" class="satino-btn satino-btn-primary">رفتن به سبد عمده</a></p>
+            }
+            else if (ViewBag.HasRequest == true)
+            {
+                <p class="satino-alert satino-alert-success wholesale-request" role="status">
+                    <span>درخواست شما ثبت شده و در حال بررسی است. پاسخ را در <a href="/PanelUser/TicketsIndex">تیکت‌ها</a> می‌بینید.</span>
+                </p>
+            }
+            else if (ViewBag.CanAsk == true)
+            {
+                <form method="post" action="/Home/Wholesale" class="wholesale-request" id="request">
+                    @Html.AntiForgeryToken()
+                    <h2>ارسال درخواست</h2>
+                    @if (ViewBag.Error is string error)
+                    {
+                        <p class="satino-alert satino-alert-danger" role="alert">@error</p>
+                    }
+                    <fieldset>
+                        <legend>نوع همکاری</legend>
+                        <label><input type="radio" name="kind" value="wholesale" required checked="@(kind == "wholesale")" /> خرید عمده</label>
+                        <label><input type="radio" name="kind" value="partner" checked="@(kind == "partner")" /> همکاری (نمایندگی)</label>
+                    </fieldset>
+                    <label for="request-text">دربارهٔ کسب‌وکار و کالاهایی که می‌خواهید بنویسید</label>
+                    <textarea id="request-text" name="text" rows="5" required maxlength="@ViewBag.MaxLength">@ViewBag.Text</textarea>
+                    <button class="satino-btn satino-btn-primary">ارسال درخواست</button>
+                </form>
+            }
+            else if (ViewBag.Guest == true)
+            {
+                <p class="wholesale-actions">
+                    <a href="/User/Register?kind=wholesale" class="satino-btn satino-btn-primary">ثبت‌نام</a>
+                    <a href="/User/login?returnUrl=/Home/Wholesale" class="satino-btn satino-btn-outline">ورود و ارسال درخواست</a>
+                </p>
+            }
+        </article>
+    </div>
+</div>

@@ -1,15 +1,22 @@
-@import url("admin-palette.css");
-@media screen {
-    body.admin-invoice { background:var(--page); color:var(--ink); }
-    .admin-invoice .wrapper,.admin-invoice .box,.admin-invoice .invoice { background:var(--surface); color:var(--ink); }
-    .admin-invoice .invoice { border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:12px; padding:clamp(12px,3vw,32px); }
-    .admin-invoice .page-header,.admin-invoice .page-header small { color:var(--ink); }
-    .admin-invoice .table th,.admin-invoice .table-striped tbody tr:nth-child(odd) { background:var(--surface-2); color:var(--ink); }
-    .admin-invoice .text-danger { color:var(--danger); }
-    .admin-invoice .payment-state { color:var(--success); } .admin-invoice .unpaid { color:var(--danger); }
-}
-@media screen and (max-width:700px) { .invoice .invoice-col { float:none; width:100%; margin-bottom:10px; } }
+/* Print page of orders (OrdersPrint.cshtml), used by the browser and by wkhtmltopdf. */
+@font-face { font-family: AdminYekan; src: url("/Areas/Admin/content/dist/fonts/iranyekan/woff2/iranyekanwebregular(fanum).woff2") format("woff2"), url("/Areas/Admin/content/dist/fonts/iranyekan/ttf/iranyekanwebregular(fanum).ttf") format("truetype"); }
+@font-face { font-family: AdminYekan; font-weight: 700; src: url("/Areas/Admin/content/dist/fonts/iranyekan/woff2/iranyekanwebbold(fanum).woff2") format("woff2"), url("/Areas/Admin/content/dist/fonts/iranyekan/ttf/iranyekanwebbold(fanum).ttf") format("truetype"); }
+body.admin-invoice { margin: 0; padding: 16px; font-family: AdminYekan, Tahoma, sans-serif; background: #fff; background: var(--page); color: #111; color: var(--ink); }
+.admin-invoice > p { max-width: 860px; margin: 0 auto; }
+/* The heading and print button are for the screen; wkhtmltopdf has no @supports, so they stay out of the PDF. */
+.print-title { display: none; max-width: 860px; margin: 0 auto 16px; font-size: 18px; }
+@supports (display: grid) { .print-title { display: block; } }
+.print-title small { white-space: nowrap; font-weight: 400; color: #555; color: var(--muted); }
+.print-title button { min-height: 44px; padding: 0 20px; margin-inline-start: 12px; font: inherit; font-size: 14px; cursor: pointer; border: 0; border-radius: 10px; background: var(--action-bg); color: var(--action-ink); }
+.print-title button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 @media print {
-    html,body.admin-invoice,.admin-invoice .wrapper,.admin-invoice .box,.admin-invoice .invoice { background:white!important; color:black!important; color-scheme:light; }
-    .invoice .page-header { border-bottom:2px solid #344d40; }.invoice thead { display:table-header-group; }
+    @page { margin: 12mm; }
+    /* Paper is always light, also when the panel is dark. */
+    html[data-theme] body.admin-invoice, html body.admin-invoice { color-scheme: light; --page: #fff; --surface: #fff; --surface-2: #f5f5f5; --ink: #000; --muted: #444; --line: #bbb; --accent: #a63755; --success: #000; --danger: #000; }
+    body.admin-invoice { padding: 0; }
+    .no-print { display: none; }
+    .fm-invoice { max-width: none; padding: 0 0 8mm; margin: 0 0 8mm; border: 0; border-bottom: 1px dashed #bbb; border-radius: 0; font-size: 12px; page-break-inside: avoid; break-inside: avoid; }
+    .fm-invoice:last-child { border-bottom: 0; }
+    .fm-inv-lines thead { display: table-header-group; }
+    .fm-inv-lines tr { page-break-inside: avoid; break-inside: avoid; }
 }

@@ -1,0 +1,24 @@
+@model IEnumerable<Satino.Models.FactorMain>
+@* The only print page: one invoice (FactorMains/ReportFactorsPrint, also the PDF) or a whole sales report. *@
+@{
+    Layout = null;
+    var orders = Model?.ToList() ?? new List<FactorMain>();
+    string title = ViewBag.PrintTitle as string ?? (orders.Count == 1 ? $"فاکتور {orders[0].FactorNumber}" : "چاپ فاکتورها");
+}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <title>@title | ساتینو</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="~/Content/js/site-theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/Content/css/admin-palette.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/admin-invoice.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/admin-print.css" asp-append-version="true" />
+</head>
+<body class="admin-invoice" onload="window.print();">
+    <h1 class="print-title no-print">@title <small>(@orders.Count.ToString("N0") فاکتور)</small> <button type="button" onclick="window.print()">چاپ</button></h1>
+    @if (orders.Count == 0) { <p>سفارشی برای چاپ پیدا نشد. فیلترهای گزارش را بررسی کنید.</p> }
+    @foreach (var order in orders) { <partial name="~/Areas/Admin/Views/Shared/_OrderInvoice.cshtml" model="order" /> }
+</body>
+</html>

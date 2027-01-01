@@ -1,13 +1,19 @@
+@inject Satino.SatinoUtilities.ThemeStore Themes
 @{
     Layout = null;
+    var theme = Themes.Get();
 }
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme-default="@theme.DefaultMode">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="@theme.Admin.Light["--page"]" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="@theme.Admin.Dark["--page"]" media="(prefers-color-scheme: dark)" />
     <title>ورود به مدیریت ساتینو</title>
-    <script src="~/Content/js/site-theme.js"></script>
+    <script src="~/Content/js/site-theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/Content/css/admin-palette.css" asp-append-version="true" />
+    <partial name="~/Views/Shared/_ThemeVars.cshtml" model='"admin"' />
     <link rel="stylesheet" href="~/Content/css/admin-pages.css" asp-append-version="true" />
 </head>
 <body class="admin-login">

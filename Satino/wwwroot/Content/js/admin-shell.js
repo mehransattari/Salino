@@ -28,6 +28,7 @@
 
     document.addEventListener("DOMContentLoaded", () => {
         showCurrent();
+        paintEditors();
         document.querySelector(".settings-tabs [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
 
         // --- Skip link ---
@@ -120,6 +121,21 @@
                 form.action = target.href;
             }
         }
+    }
+
+    // The writing area of CKEditor is a page of its own, so the theme colours have to be handed to it.
+    function paintEditors() {
+        if (!window.CKEDITOR) return;
+        const paint = () => {
+            const style = getComputedStyle(document.documentElement);
+            for (const editor of Object.values(CKEDITOR.instances)) {
+                if (editor.mode !== "wysiwyg") continue;
+                editor.editable()?.setStyles({ "background-color": style.getPropertyValue("--surface-2").trim(), color: style.getPropertyValue("--ink").trim() });
+            }
+        };
+        CKEDITOR.on("instanceCreated", event => event.editor.on("contentDom", () => setTimeout(paint)));
+        CKEDITOR.on("instanceReady", paint);
+        new MutationObserver(paint).observe(document.documentElement, { attributeFilter: ["data-theme"] });
     }
 
     // Convert data tables into responsive mobile card-tables

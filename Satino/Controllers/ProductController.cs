@@ -513,6 +513,10 @@ namespace Satino.Controllers
             return RedirectToAction(nameof(ShopCart));
         }
 
+        /// <summary>The cart box of the header, fetched again after the cart changed without a page load.</summary>
+        public ActionResult CartPopup() =>
+            PartialView("~/Views/Shared/_CartPopup.cshtml", Session["shopcart"] as List<ShopCartItem> ?? new List<ShopCartItem>());
+
         public ActionResult DeleteFromMenuShopCart(int id, int? colorId, int? variantId = null)
         {
             RemoveCartLine(id, colorId, variantId);

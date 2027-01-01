@@ -111,60 +111,31 @@
 
 
                                 <div class="modal fade" id="modal-default-@item.Id">
-                                    <div class="modal-dialog model-xl">
-                                        <div class="modal-content" style="width: 803px;">
+                                    <div class="modal-dialog modal-lg">
+                                        <div class="modal-content">
                                             <div class="modal-header">
                                                 <button type="button" class="close" data-dismiss="modal" aria-label="بستن">&times;</button>
-
+                                                <h4 class="modal-title">فاکتورهای @item.UserName</h4>
                                             </div>
                                             <div class="modal-body">
-                                                <div class="row">
-
-                                                    <div class="col-sm-2">نام کامل</div>
-                                                    <div class="col-sm-2">شماره سفارش</div>
-                                                    <div class="col-sm-2">شماره پرداخت</div>
-                                                    <div class="col-sm-2">وضعیت پرداخت</div>
-                                                    <div class="col-sm-2"></div>
-                                                </div>
-
-                                                <hr />
-                                                @foreach (var item1 in db.FactorMains.Where(x => x.UserId == item.Id && x.Paymentstatus == "100").OrderByDescending(x => x.DateCreate).Take(10))
+                                                @{ var paidOrders = db.FactorMains.Where(x => x.UserId == item.Id && x.Paymentstatus == "100").OrderByDescending(x => x.DateCreate).Take(10).ToList(); }
+                                                @if (paidOrders.Count == 0)
                                                 {
-
-
-                                                    <div class="row invoice-entry">
-
-
-                                                        <div class="col-sm-2">@item1.Username</div>
-
-                                                        <div class="col-sm-2">@Html.DisplayFor(modelItem => item1.PaymentNumber)</div>
-
-                                                        <div class="col-sm-2">@item1.RRN</div>
-
-                                                        <div class="col-sm-2">
-                                                            @if (item1.Paymentstatus == "100")
-                                                            {
-                                                                <p class="payment-state paid">پرداخت شده</p>
-                                                            }
-                                                            else
-                                                            {
-                                                                <p class="payment-state unpaid">پرداخت نشده</p>
-                                                            }
-
-                                                        </div>
-
-
-
-                                                    </div>
-                                                    <br />
-                                                   
-
+                                                    <p>این کاربر سفارش پرداخت‌شده‌ای ندارد.</p>
+                                                }
+                                                @foreach (var order in paidOrders)
+                                                {
+                                                    <dl class="invoice-entry">
+                                                        <div><dt>نام کامل</dt><dd>@order.Username</dd></div>
+                                                        <div><dt>شماره سفارش</dt><dd><bdi>@order.PaymentNumber</bdi></dd></div>
+                                                        <div><dt>شماره پرداخت</dt><dd><bdi>@order.RRN</bdi></dd></div>
+                                                        <div><dt>وضعیت پرداخت</dt><dd><span class="fm-pill fm-pill--ok">پرداخت شده</span></dd></div>
+                                                    </dl>
                                                 }
                                             </div>
                                         </div>
                                     </div>
-
-                                </div><!-- /.modal-content -->
+                                </div>
 
 
                             }

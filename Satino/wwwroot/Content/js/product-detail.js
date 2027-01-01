@@ -174,6 +174,17 @@ if (productPage) {
         });
     }
 
+    // The quick-buy bar steps aside while the real buy button or the wholesale table is in view.
+    const mobileBar = productPage.querySelector('.pdp-mobile-bar');
+    if (mobileBar) {
+        const inView = new Set();
+        const observer = new IntersectionObserver(entries => {
+            for (const entry of entries) inView[entry.isIntersecting ? 'add' : 'delete'](entry.target);
+            mobileBar.classList.toggle('is-away', inView.size > 0);
+        });
+        for (const target of productPage.querySelectorAll('.product-buy, #wholesale')) observer.observe(target);
+    }
+
     // Compare button
     const compare = productPage.querySelector('[data-compare]');
     compare?.addEventListener('click', async () => {

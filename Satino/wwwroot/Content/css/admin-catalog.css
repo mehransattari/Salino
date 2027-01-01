@@ -131,7 +131,7 @@
 .pc-hex { display: grid; justify-items: center; }
 .pc-hex input[type=color] { width: 48px; height: 42px; padding: 3px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--surface-2); cursor: pointer; }
 .pc-hex small { color: var(--muted); font-size: 11.5px; }
-.pc-group-image { cursor: pointer; }
+.pc-group-image { position: relative; cursor: pointer; }
 .pc-list form .pc-group-image > .pc-thumb--none { display: inline-flex; font-size: 18px; }
 .pc-group-image:focus-within .pc-thumb { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 

@@ -139,7 +139,7 @@
                             }
                         }
                     } catch { /* fallback quietly */ }
-                    document.querySelectorAll('[data-cart-count]').forEach(count => { count.textContent = countAll; });
+                    updateCartHeader(countAll);
 
                     const title = document.getElementById('product-name')?.textContent?.trim() || 'محصول';
                     const image = document.querySelector('.product-photo img')?.getAttribute('src') || '';
@@ -177,7 +177,14 @@
         });
     }
 
-    window.SatinoUI = { showLoader, hideLoader, showMiniCart, hideMiniCart };
+    async function updateCartHeader(countAll) {
+        document.querySelectorAll('[data-cart-count]').forEach(count => { count.textContent = countAll; });
+        const popup = document.querySelector('.store-pop--cart');
+        const res = popup && await fetch('/Product/CartPopup').catch(() => null);
+        if (res?.ok) popup.innerHTML = await res.text();
+    }
+
+    window.SatinoUI = { showLoader, hideLoader, showMiniCart, hideMiniCart, updateCartHeader };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 })();

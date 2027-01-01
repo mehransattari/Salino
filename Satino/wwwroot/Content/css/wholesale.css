@@ -31,6 +31,7 @@
 
 .ws-search, .ws-checkout { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ws-search input { flex: 1 1 220px; min-width: 0; }
+.ws-search a { display: inline-flex; align-items: center; min-height: 44px; }
 .ws-checkout { justify-content: space-between; margin-top: 16px; }
 .ws-checkout label { display: grid; gap: 6px; margin: 0; font-size: 13px; }
 .ws-checkout .ws-message { flex-basis: 100%; margin: 0; }
@@ -39,6 +40,7 @@
 
 .ws-found { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .ws-found summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; font-weight: 700; }
+.store-layout .ws-found :is(small, small bdi) { font-size: 12.5px; }
 .ws-found img, .ws-product img { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: 8px; }
 .ws-product { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .ws-count { display: flex; align-items: center; gap: 6px; }

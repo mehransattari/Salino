@@ -127,31 +127,21 @@ namespace Satino.Controllers
 
         }
         [HttpPost]
-        public ActionResult AddEntegadat(string Name,string Email,string TextComment)
+        [ValidateAntiForgeryToken]
+        public ActionResult AddEntegadat([Bind("Name", "Email", "TextComment")] Entegadat feedback)
         {
+            if (!ModelState.IsValid) return View(feedback);
 
-
-            if (ModelState.IsValid)
-            {
-
-
-                db.Entegadats.Add(new Entegadat() {
-                    Name=Name,Email=Email,TextComment=TextComment
-                });
-                db.SaveChanges();
-                ViewBag.message = " نظر شما ثبت وپاسخ شما به " + Email + "فرستاده خواهد شد.";
-                //return RedirectToAction("ShowMessageEntegad",new { @id = model.Id});
-                return View();
-            }
-
-            else
-            {
-                ViewBag.errormsg = "ایمیل شما نادرست است .";
-                return View();
-            }
-
-
+            db.Entegadats.Add(feedback);
+            db.SaveChanges();
+            ModelState.Clear();
+            ViewBag.message = "نظر شما ثبت شد و پاسخ به " + feedback.Email + " فرستاده می‌شود.";
+            return View();
         }
+
+        /// <summary>The page behind an empty error answer, such as an address that does not exist.</summary>
+        public ActionResult Status(int id) => View(id);
+
         public ActionResult Error()
         {
             Response.StatusCode = 500;

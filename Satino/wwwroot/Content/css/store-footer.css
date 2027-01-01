@@ -60,6 +60,9 @@
     line-height: 1.5;
 }
 .store-dock i { font-size: 18px; }
+.store-dock-cart { position: relative; width: 44px; text-align: center; }
+.store-dock-cart .store-cart-count { inset-block-start: -5px; inset-inline-start: calc(50% + 4px); }
+html[data-theme] .store-dock a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .store-dock a:hover, .store-dock a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
 .store-footer a:focus-visible, .store-dock a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (max-width: 760px) {
@@ -117,4 +120,9 @@
     .store-dock a:active {
         transform: scale(.97);
     }
+}
+/* A phone held sideways: the side menu has the same links */
+@media (max-height: 500px) and (orientation: landscape) {
+    .store-dock { display: none; }
+    .store-footer { padding-bottom: 32px; }
 }

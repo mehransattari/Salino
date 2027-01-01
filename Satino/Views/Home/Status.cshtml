@@ -1,0 +1,13 @@
+@model int
+@{
+    var missing = Model == 404;
+    ViewBag.Title = (missing ? "صفحه پیدا نشد" : "درخواست انجام نشد") + " | فروشگاه ساتینو";
+    ViewData["Robots"] = "noindex";
+}
+<section class="store-home catalog" dir="rtl">
+    <div class="store-message">
+        <h1>@(missing ? "این صفحه پیدا نشد" : "درخواست انجام نشد")</h1>
+        <p>@(missing ? "شاید نشانی عوض شده یا کالا دیگر در سایت نیست." : "به صفحهٔ قبل برگردید، آن را تازه کنید و کمی بعد دوباره امتحان کنید.")</p>
+        <p><a href="/Product/ListProducts">دیدن محصولات</a> · <a href="/">صفحهٔ اصلی</a></p>
+    </div>
+</section>

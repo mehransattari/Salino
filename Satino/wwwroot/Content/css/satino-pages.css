@@ -678,11 +678,74 @@
 
 @media (max-width: 767px) { .container.satino-page { padding-inline: 14px; } }
 
-/* Customer panel: the old site styles shrink table heads and buttons to 9px */
-.store-layout .table-responsive > .table th { font-size: 13px; white-space: nowrap; }
-.store-layout .table-responsive > .table td { font-size: 13.5px; }
-.store-layout form .btn { font-size: 15px; }
-.order-links { display: grid; gap: 4px; }
-.order-links a { padding-block: 6px; color: var(--accent); font-size: 13.5px; text-decoration: underline; white-space: nowrap; }
-.store-layout .table-responsive > .table td p.btn { margin: 0; font-size: 13px; }
-.order-card-link { display: inline-block; padding-block: 8px; color: var(--accent); font-size: 14px; text-decoration: underline; }
+/* Customer panel. The old site styles size these parts in rem on a 10px root, so they come out at 6 to 9px. */
+.store-layout .personInfoD .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: none;
+    white-space: normal;
+    box-shadow: none;
+}
+.store-layout .personInfoD :is(a, button, input).btn:is(.btn-primary, [type=submit]) {
+    border-color: var(--primary) !important;
+    background: var(--primary) !important;
+    color: var(--primary-contrast) !important;
+}
+.store-layout .personInfoD :is(a, button, input).btn:is(.btn-primary, [type=submit]):hover { background: var(--primary-hover) !important; }
+.store-layout .personInfoD .pagination { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; padding: 0; }
+.store-layout .personInfoD .pagination > li > :is(a, span) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    float: none;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 15px;
+}
+.store-layout .personInfoD .pagination > .active > :is(a, span) { border-color: var(--primary); background: var(--primary); color: var(--primary-contrast); font-weight: 700; }
+.panel-actions { margin-top: 16px; }
+.store-layout .personInfoD .panel-note { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: 14px; }
+.panel-note a { color: var(--accent); text-decoration: underline; }
+.ticket-list article > a, .ticket-list h2 > a { display: inline-flex; align-items: center; min-height: 44px; }
+.ticket-list article > a { color: var(--accent); font-size: 14px; }
+
+/* Order cards */
+.order-card-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; margin: 0 0 16px; font-size: 14px; }
+.order-card-facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; min-width: 0; }
+.order-card-facts div:nth-child(4) { grid-column: 1 / -1; justify-content: flex-start; }
+.order-card-facts :is(dt, dd) { margin: 0; }
+.order-card-facts dt { color: var(--muted); font-weight: 500; }
+.order-card-facts dd { min-width: 0; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.order-timeline-card .order-progress { font-size: 12px; }
+.order-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+@media (max-width: 640px) {
+    .store-layout .panel-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .panel-stats .panel-stat-card { padding: 10px 6px; }
+    .panel-stats .panel-stat-card strong { font-size: 22px; }
+    .order-links .btn { flex: 1 1 90px; }
+    .order-links .btn-primary { flex-basis: 100%; }
+}
+
+/* iPhones zoom the page in when a field smaller than 16px is focused. */
+@media (pointer: coarse) {
+    .store-layout .body :is(input:not([type=checkbox], [type=radio], [type=submit], [type=button]), select, textarea) { font-size: 16px !important; }
+    .store-layout .satino-stepper a { min-height: 44px; }
+}

@@ -108,9 +108,6 @@ namespace Satino.Controllers
 
         public ActionResult FactorMainShow(int? page = 1)
         {
-            ViewBag.pagecurrent = page == 1 ? 1 : 1 + 4;
-            ViewBag.page = page;
-
             var result = db.FactorMains.Where(x => x.UserMobile == User.Identity.Name&&x.IsPay==true)
                 .OrderByDescending(x=>x.DateCreateDatetime).ToList();
      
@@ -215,7 +212,7 @@ namespace Satino.Controllers
                 var userId = db.users.Where(x => x.Mobile == User.Identity.Name).FirstOrDefault().Id;
                 // A fresh record: only the two texts come from the browser.
                 var ticket = new Ticket { UserId = userId, TitleTicket = input.TitleTicket, TextTicket = input.TextTicket };
-                ticket.Createdate = ticket.Createdate +"_"+ DateTime.Now.ToString("hh:mm:dd");
+                ticket.Createdate = ticket.Createdate +"_"+ DateTime.Now.ToString("HH:mm:ss");
                 db.Ticket.Add(ticket);
                 db.SaveChanges();
                 return RedirectToAction(nameof(TicketsIndex));

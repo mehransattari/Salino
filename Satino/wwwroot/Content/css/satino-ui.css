@@ -127,8 +127,8 @@
     color: var(--success);
 }
 .satino-mc-close {
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: 1px solid var(--line);
     background: var(--surface-2);
@@ -186,7 +186,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 42px;
+    min-height: 44px;
     padding: 8px 12px;
     border-radius: 12px;
     font-size: 13px;
@@ -226,7 +226,10 @@
     border: 1px solid var(--line);
     border-radius: 18px;
     box-shadow: 0 18px 44px color-mix(in srgb, var(--scrim) 14%, transparent);
-    overflow: hidden;
+    max-height: calc(100vh - var(--header-h) - var(--dock-h) - 16px);
+    max-height: calc(100dvh - var(--header-h) - var(--dock-h) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     text-align: right;
     direction: rtl;
     font-family: IRANSans, Tahoma, sans-serif;
@@ -309,6 +312,8 @@
 }
 
 .satino-search-all {
+    position: sticky;
+    bottom: 0;
     display: block;
     text-align: center;
     padding: 11px 14px;

@@ -74,6 +74,7 @@
                 fabrics.TryGetValue(item.FarbictypeId, out var fab);
                 string colorName = item.colorId > 0 && colors.TryGetValue(item.colorId, out var cn) ? cn : null;
                 var title = prod?.Name ?? prod?.GroupProduct?.GroupTitle ?? "محصول";
+                var quantityOff = (long)item.Farbictypeprice * item.Count - item.sumproduct;
                 var img = string.IsNullOrWhiteSpace(item.Imgpath) ? prod?.ImgMain : item.Imgpath;
 
                 <article class="sc-item-card"
@@ -119,6 +120,7 @@
                         <div class="sc-line-total">
                             <span data-sc-line-total>@item.sumproduct.ToString("N0")</span>
                             <small>تومان</small>
+                            <span class="sc-line-offer" data-sc-line-offer hidden="@(quantityOff <= 0)">با تخفیف تعداد، <bdi data-sc-line-off>@quantityOff.ToString("N0")</bdi> تومان کمتر</span>
                         </div>
 
                         <button type="button" class="sc-remove-btn" data-sc-remove aria-label="حذف @title">

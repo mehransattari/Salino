@@ -148,6 +148,9 @@ else
 }
 
 app.UseStaticFiles();
+// Only for pages people open: a missing image or an API call keeps its short answer.
+app.UseWhen(context => context.Request.Headers.Accept.ToString().Contains("text/html") && !context.Request.Path.StartsWithSegments("/api"),
+    pages => pages.UseStatusCodePagesWithReExecute("/Home/Status/{0}"));
 app.UseRouting();
 app.UseRateLimiter();
 app.UseSession();

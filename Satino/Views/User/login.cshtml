@@ -25,7 +25,7 @@
 
                 <div class="auth-field">
                     @Html.LabelFor(model => model.Mobile, "شماره همراه")
-                    @Html.EditorFor(model => model.Mobile, new { htmlAttributes = new { @class = "form-control", placeholder = "مثال: 09121234567", autocomplete = "tel" } })
+                    @Html.EditorFor(model => model.Mobile, new { htmlAttributes = new { @class = "form-control", placeholder = "مثال: 09121234567", @type = "tel", inputmode = "tel", autocomplete = "tel" } })
                     @Html.ValidationMessageFor(model => model.Mobile, "", new { @class = "text-danger" })
                 </div>
 
@@ -36,9 +36,13 @@
                 </div>
 
                 <div class="auth-field">
-                    <label>کد امنیتی</label>
+                    <label for="CaptchaInputText">کد امنیتی</label>
                     <div class="auth-captcha-box">
                         @Html.Captcha("تصویر جدید", "حروف تصویر را وارد کنید", 4, "لطفا کد امنیتی را وارد کنید!", true)
+                        @if (ViewBag.msgCaptcha != null)
+                        {
+                            <p class="text-danger" role="alert">@ViewBag.msgCaptcha</p>
+                        }
                     </div>
                 </div>
 

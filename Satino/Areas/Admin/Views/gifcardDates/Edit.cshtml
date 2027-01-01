@@ -69,10 +69,12 @@
                 <label class="col-md-2" for="ExpirationDateShamsiedit">تاریخ انقضا</label>
                 <div class="col-md-10">
                     تاریخ انقضا جاری :@Model.ExpirationDateShamsi
-                    <div class="input-group-addon col-3" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#ExpirationDateShamsiedit" data-mdpersiandatetimepicker="" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" style="cursor: pointer;" data-original-title="" title="" data-mdpersiandatetimepickershowing="false">
-                        <span class="fa fa-calendar fa-2x" style="cursor:pointer"></span>
+                    <div class="date-field">
+                        <input name="ExpirationDateShamsi" type="text" class="form-control" readonly="readonly" id="ExpirationDateShamsiedit" data-targetselector="#ExpirationDateShamsiedit" data-englishnumber="true" placeholder="از تاریخ..." data-mddatetimepicker="true" data-placement="bottom" data-mdpersiandatetimepicker="" data-trigger="click" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" data-original-title="" title="" data-mdpersiandatetimepickershowing="false">
+                        <div class="input-group-addon" data-mddatetimepicker="true" data-trigger="click" data-targetselector="#ExpirationDateShamsiedit" data-englishnumber="true" data-mdpersiandatetimepicker="" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" data-original-title="" title="" data-mdpersiandatetimepickershowing="false">
+                        <span class="fa fa-calendar"></span>
                     </div>
-                    <input name="ExpirationDateShamsi" type="text" style="border: 1px solid blue;" class="form-control col-7" readonly="readonly" id="ExpirationDateShamsiedit" placeholder="از تاریخ..." data-mddatetimepicker="true" data-placement="right" data-mdpersiandatetimepicker="" data-trigger="focus" data-enabletimepicker="false" data-mdpersiandatetimepickerselecteddatetime="{&quot;Year&quot;:1398,&quot;Month&quot;:1,&quot;Day&quot;:22,&quot;Hour&quot;:0,&quot;Minute&quot;:0,&quot;Second&quot;:0}" data-original-title="" title="" data-mdpersiandatetimepickershowing="true">
+                    </div>
 
                 </div>
 
@@ -97,10 +99,4 @@
 
     <script src="~/Content/DateShamsi/MdBootstrapPersianDateTimePicker/jalaali.js"></script>
     <script src="~/Content/DateShamsi/MdBootstrapPersianDateTimePicker/jquery.Bootstrap-PersianDateTimePicker.js"></script>
-    <script>
-        $("#ExpirationDateShamsiedit").MdPersianDateTimePicker({
-            TargetSelector: '#ExpirationDateShamsiedit',
-        EnglishNumber: true
-    });
-    </script>
 }

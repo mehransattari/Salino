@@ -154,7 +154,7 @@
     background: var(--surface-2);
     border: 1px solid var(--line);
 }
-.pdp-price-label { display: block; font-size: 11.5px; color: var(--muted); }
+.pdp-price-label { display: block; font-size: 12px; color: var(--muted); }
 .pdp-price-row { display: flex; align-items: baseline; gap: 6px; }
 .pdp-price-row strong { font-size: clamp(22px, 2.4vw, 28px); font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 .pdp-price-row small { font-size: 13px; color: var(--muted); }
@@ -183,7 +183,7 @@
 }
 .product-choices .fabric-pill { flex-direction: column; align-items: flex-start; gap: 1px; }
 .product-choices .fabric-pill b { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
-.product-choices .fabric-pill em { font-style: normal; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.product-choices .fabric-pill em { font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .product-choices .color-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--swatch, #d45d79); border: 1.5px solid rgba(0, 0, 0, .16); }
 .product-choices label:hover span { border-color: var(--primary); }
 .product-choices input:checked + span { background: var(--accent-soft); color: var(--accent); border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
@@ -206,7 +206,7 @@
     overflow: hidden;
     flex-shrink: 0;
 }
-.product-stepper button { display: grid; place-items: center; width: 40px; height: 50px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.product-stepper button { display: grid; place-items: center; width: 44px; height: 50px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
 .product-stepper button:hover { background: var(--accent-soft); color: var(--accent); }
 .product-stepper input {
     width: 44px;
@@ -279,7 +279,7 @@
 .pdp-delivery dd { margin: 0; color: var(--ink); font-weight: 700; white-space: nowrap; }
 .pdp-delivery-free { font-weight: 700; }
 .pdp-delivery-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.pdp-delivery-links a { padding-block: 6px; color: var(--accent); text-decoration: underline; }
+.pdp-delivery-links a { padding-block: 11px; color: var(--accent); text-decoration: underline; }
 
 /* Pill Tab Bar Section */
 .pdp-tabs-section { margin: clamp(24px, 4vw, 38px) 0; }
@@ -383,7 +383,7 @@
 .product-reviews button:hover { background: var(--primary-hover); }
 .product-thread article { border-bottom: 1px solid var(--line); padding-block: 12px; overflow-wrap: anywhere; }
 .product-thread header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.product-thread small { color: var(--muted); }
+.product-thread small { color: var(--muted); font-size: 12px; }
 .product-thread blockquote { margin: 8px 0; padding: 10px 14px; border-inline-start: 3px solid var(--primary); background: var(--surface-2); border-radius: 0 8px 8px 0; }
 
 /* Sticky Mobile Bottom Purchase Bar */
@@ -407,9 +407,13 @@
         border: 1px solid var(--line);
         box-shadow: var(--shadow);
     }
-    .pdp-mobile-bar small { display: block; font-size: 11px; color: var(--muted); }
+    .pdp-mobile-bar.is-away { display: none; }
+    .pdp-mobile-bar small { display: block; font-size: 12px; color: var(--muted); }
     .pdp-mobile-bar strong { font-size: 15px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
     .pdp-mobile-cta {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
         padding: 10px 20px;
         border-radius: 12px;
         background: var(--primary);
@@ -419,8 +423,17 @@
         text-decoration: none;
         white-space: nowrap;
     }
-    .product-page { padding-bottom: 160px; }
-    body:has(.pdp-mobile-bar) #scrollUp { bottom: calc(156px + env(safe-area-inset-bottom)) !important; }
+    body:has(.pdp-mobile-bar) .store-footer { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .pdp-mobile-bar { display: none; }
+    body:has(.pdp-mobile-bar) .store-footer { padding-bottom: 32px; }
+}
+@media (max-width: 430px) {
+    .pdp-action-row { flex-wrap: wrap; }
+    .product-page .product-stepper { flex: 1 1 100%; justify-content: space-between; }
+    .product-page .product-stepper button { flex: 1; }
+    .product-page .product-buy { flex-basis: 100%; }
 }
 @media (max-width: 640px) {
     .product-page { width: calc(100% - 24px); padding-top: 12px; }

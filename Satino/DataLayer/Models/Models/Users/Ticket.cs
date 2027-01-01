@@ -36,7 +36,7 @@ namespace Satino.Models
          [DataType(DataType.MultilineText)]
         public string TextTicket { get; set; }
         //_________________________________________________________________________________
-        [Display(Name = "تاریخ عضویت")]
+        [Display(Name = "تاریخ ثبت")]
         public string Createdate { get; set; }
         //_________________________________________________________________________________
         [Display(Name = "پاسخ داده شده")]

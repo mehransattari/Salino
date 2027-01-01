@@ -2,15 +2,12 @@
 @model X.PagedList.IPagedList<Satino.Models.FactorMain>
 @using X.PagedList.Mvc.Core
 @using Display;
-@using Satino.DataLayer;
 @using Satino.Models;
 @{
 
-    SatinoContext db = new SatinoContext();
     ViewBag.Title = "فاکتور";
     ViewData["Des"] = "Satino  فاکتور کاربری سایت فروشگاه ساتینو ";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    int counter = Convert.ToInt32(ViewBag.pagecurrent);
 }
 
 
@@ -35,13 +32,6 @@
          
             <div class="col-sm-9 scrollspy-example" data-spy="scroll" data-target="#spy" style="">
                 <div style="border:1px solid;padding:25px;" class="personInfo">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <p class="alert alert-danger text-center">
-                                مشتری گرامی درهنگام ویرایش آدرس دقت فرمایید  آدرسی که برای فاکتور قبلی درج شده قابل ویرایش نمی باشد
-                            </p>
-                        </div>
-                    </div>
                     <section class="content-header">
                         <h1 style="margin-bottom:15px;text-align:center;font-family: IRANSans;">
                             سفارش‌های من
@@ -70,7 +60,7 @@
                     @if (orderList.Count > 0)
                     {
                         <div class="order-timeline-list" aria-label="پیگیری مرحله‌ای سفارش‌ها">
-                            @foreach (var ord in orderList.Take(3))
+                            @foreach (var ord in orderList)
                             {
                                 var stage = ord.StatusAll switch
                                 {
@@ -78,149 +68,47 @@
                                     StatusAllTypeFactorsEnum.Preparing => 2,
                                     StatusAllTypeFactorsEnum.Sending => 3,
                                     StatusAllTypeFactorsEnum.CompleteSubmission => 4,
-                                    _ => 1
+                                    _ => 0
                                 };
                                 var isPaid = ord.Paymentstatus == "100";
                                 <article class="order-timeline-card">
                                     <div class="order-timeline-head">
                                         <div>
-                                            <strong>سفارش #@ord.FactorNumber</strong>
-                                            <small>@ord.DateCreate · مبلغ نهایی: @ord.SumAllPrice.ToString("N0") تومان</small>
+                                            <strong>سفارش <bdi>@ord.FactorNumber</bdi></strong>
                                         </div>
                                         <span class="order-status-pill @(isPaid ? "is-paid" : "")">@ord.StatusAll.ToDisplay() · @(isPaid ? "پرداخت شده" : "پرداخت نشده")</span>
                                     </div>
-                                    <a class="order-card-link" href="/PanelUser/FactorDetailShow/@ord.Id">کالاها و سفارش دوباره</a>
-                                    <div class="order-progress" aria-label="مرحله @stage از 4">
+                                    <dl class="order-card-facts">
+                                        <div><dt>مبلغ نهایی</dt><dd>@ord.SumAllPrice.ToString("N0") تومان</dd></div>
+                                        <div><dt>تاریخ خرید</dt><dd>@ord.DateCreate</dd></div>
+                                        <div><dt>شماره سفارش</dt><dd><bdi>@ord.PaymentNumber</bdi></dd></div>
+                                        @if (!string.IsNullOrWhiteSpace(ord.RRN))
+                                        {
+                                            <div><dt>شماره پرداخت</dt><dd><bdi>@ord.RRN</bdi></dd></div>
+                                        }
+                                    </dl>
+                                    @if (stage > 0)
+                                    {
+                                    <div class="order-progress" role="img" aria-label="مرحله @stage از 4">
                                         <div class="order-progress-step @(stage >= 1 ? "is-reached" : "")"><i></i><span>ثبت سفارش</span></div>
                                         <div class="order-progress-step @(stage >= 2 ? "is-reached" : "")"><i></i><span>آماده‌سازی</span></div>
                                         <div class="order-progress-step @(stage >= 3 ? "is-reached" : "")"><i></i><span>ارسال شد</span></div>
                                         <div class="order-progress-step @(stage >= 4 ? "is-reached" : "")"><i></i><span>تحویل</span></div>
                                     </div>
+                                    }
+                                    <div class="order-links">
+                                        <a class="btn btn-primary" href="/PanelUser/FactorDetailShow/@ord.Id">کالاها و سفارش دوباره</a>
+                                        <a class="btn" href="/PanelUser/DetailFactorMain/@ord.Id">جزئیات</a>
+                                        <a class="btn" href="/PanelUser/ReportFactorsPrint/@ord.Id">چاپ فاکتور</a>
+                                    </div>
                                 </article>
                             }
                         </div>
                     }
-                    <div class="container table-responsive" style="height:100%">
-
-                        <table class="table table-hover  ">
-                            <tbody>
-                                <tr>
-                                    <th>شماره</th>
-                                    <th>شماره فاکتور</th>
-                                    <th>شماره سفارش</th>
-                                    <th>شماره پرداخت</th>
-                                    <th style="text-align: center;">وضعیت سفارش</th>
-                                    <th style="text-align: center;">وضعیت پرداخت</th>
-                                    <th>مبلغ نهایی</th>
-
-                                    <th>تاریخ خرید</th>
-                             
-
-                                    <th>عملیات</th>
-                                </tr>
-                                @foreach (var item in Model)
-                                {
-                                    int page = Convert.ToInt32(ViewBag.page);
-                                    int n = 4;
-                                    int result = page == 1 ? 1 * n : page * n;
-
-                                    int i = counter;
-                                    int endRow = i++;
-                                    <tr role="row" class="table-striped table-hover " style="height:125px;">
-                                        <td class="sorting_1">@counter</td>
-                                        <td class="sorting_1">@item.FactorNumber</td>
-                                        <td>
-                                            @Html.DisplayFor(modelItem => item.PaymentNumber)
-                                        </td>
-                                        <td>
-                                            @item.RRN
-                                        </td>
-                                        <td>
-                                            @if (@item.StatusAll == StatusAllTypeFactorsEnum.Pending)
-                                            {
-                                                <p class="btn btn-info btn-sm checkbox-toggle">
-                                                    @item.StatusAll.ToDisplay()
-                                                </p>
-                                            }
-                                            @if (@item.StatusAll == StatusAllTypeFactorsEnum.Preparing)
-
-                                            {
-                                                <p class="btn btn-danger btn-sm checkbox-toggle">
-                                                    @item.StatusAll.ToDisplay()
-                                                </p>
-                                            }
-                                            @if (@item.StatusAll == StatusAllTypeFactorsEnum.Sending)
-
-                                            {
-                                                <p class="btn btn-primary btn-sm checkbox-toggle">
-                                                    @item.StatusAll.ToDisplay()
-                                                </p>
-
-                                            }
-                                            @if (@item.StatusAll == StatusAllTypeFactorsEnum.CompleteSubmission)
-
-                                            {
-                                                <p class="btn btn-success btn-sm checkbox-toggle">
-                                                    @item.StatusAll.ToDisplay()
-                                                </p>
-
-                                            }
-                                            @if (@item.StatusAll == StatusAllTypeFactorsEnum.Returns)
-
-                                            {
-                                                <p class="btn btn-info btn-sm checkbox-toggle">
-                                                    @item.StatusAll.ToDisplay()
-                                                </p>
-
-                                            }
-                                            @if (@item.StatusAll == StatusAllTypeFactorsEnum.error)
-
-                                            {
-                                                <p class="btn btn-warning btn-sm checkbox-toggle">
-                                                    @item.StatusAll.ToDisplay()
-                                                </p>
-
-                                            }
-
-                                        </td>
-                                        <td>
-                                            @if (item.Paymentstatus == "100" && db.FactorDetails.Where(x => x.FactorMainId == item.Id).FirstOrDefault() != null)
-                                            {
-                                                <span class="order-status-pill is-paid">پرداخت شده</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="order-status-pill is-unpaid">پرداخت نشده</span>
-                                            }
-
-                                        </td>
-                                        <td>
-                                            @item.SumAllPrice.ToString("N0")
-                                        </td>
-
-                                        <td>
-                                            @item.DateCreate
-                                        </td>
-                                    
-
-                                        <td>
-                                            <div class="order-links">
-                                                <a href="/PanelUser/FactorDetailShow/@item.Id">کالاها و سفارش دوباره</a>
-                                                <a href="/PanelUser/DetailFactorMain/@item.Id">جزئیات</a>
-                                                <a href="/PanelUser/ReportFactorsPrint/@item.Id">پرینت</a>
-                                            </div>
-                                        </td>
-
-                                    </tr>
-                                    counter++;
-
-                                }
-
-                            </tbody>
-                        </table>
-
-
-                    </div>
+                    else
+                    {
+                        <p class="panel-note">هنوز سفارشی ثبت نکرده‌اید. <a href="/Product/ListProducts">دیدن محصولات</a></p>
+                    }
 
                     <div class="container">
                         @Html.PagedListPager(Model, page => Url.Action("FactorMainShow", new { page }))

@@ -41,19 +41,12 @@
 
             <div class="col-sm-9 scrollspy-example" data-spy="scroll" data-target="#spy" style="">
                 <div style="padding:25px;" class="personInfo">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <p class="alert alert-danger text-center">
-                                مشتری گرامی درهنگام ویرایش آدرس دقت فرمایید  آدرسی که برای فاکتور قبلی درج شده قابل ویرایش نمی باشد
-                            </p>
-                        </div>
-                    </div>
                     <section class="content-header">
                         <h1 style="margin-bottom:15px;text-align:center;font-family: IRANSans;">
                             جزئیات سفارش
 
                         </h1>
-                        <a class="btn btn-social btn-danger " style="font-size:12px;" href="/PanelUser/FactorMainShow/Create">
+                        <a class="btn btn-social btn-danger " href="/PanelUser/FactorMainShow/Create">
                             <i class="fa fa-hand-pointer-o"></i>   بازگشت
                         </a>
                     </section>
@@ -77,53 +70,8 @@
                             <div class="col-md-12">
                                 <p>
                                     وضعیت سفارش :
-                                    @if (@Model.StatusAll == StatusAllTypeFactorsEnum.Pending)
-                                    {
-                                    <p class="btn btn-info btn-sm checkbox-toggle">
-                                        @Model.StatusAll.ToDisplay()
-                                    </p>
-                                }
-                                    @if (@Model.StatusAll == StatusAllTypeFactorsEnum.Preparing)
-
-                                    {
-                                        <p class="btn btn-danger btn-sm checkbox-toggle">
-                                            @Model.StatusAll.ToDisplay()
-                                        </p>
-                                    }
-                                    @if (@Model.StatusAll == StatusAllTypeFactorsEnum.Sending)
-
-                                    {
-                                        <p class="btn btn-primary btn-sm checkbox-toggle">
-                                            @Model.StatusAll.ToDisplay()
-                                        </p>
-
-                                    }
-                                    @if (@Model.StatusAll == StatusAllTypeFactorsEnum.CompleteSubmission)
-
-                                    {
-                                        <p class="btn btn-success btn-sm checkbox-toggle">
-                                            @Model.StatusAll.ToDisplay()
-                                        </p>
-
-                                    }
-                                    @if (@Model.StatusAll == StatusAllTypeFactorsEnum.Returns)
-
-                                    {
-                                        <p class="btn btn-info btn-sm checkbox-toggle">
-                                            @Model.StatusAll.ToDisplay()
-                                        </p>
-
-                                    }
-                                    @if (@Model.StatusAll == StatusAllTypeFactorsEnum.error)
-
-                                    {
-                                        <p class="btn btn-warning btn-sm checkbox-toggle">
-                                            @Model.StatusAll.ToDisplay()
-                                        </p>
-
-                                    }
-
-                                    </p>
+                                    <span class="order-status-pill">@Model.StatusAll.ToDisplay()</span>
+                                </p>
                                 </div>
                                 <div class="col-md-12">
                                     <p>

@@ -30,13 +30,6 @@
             
             <div class="col-sm-9 scrollspy-example" data-spy="scroll" data-target="#spy" style="">
                 <div style="border:1px solid;height: 394px;padding:25px;" class="personInfo">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <p class="alert alert-danger text-center">
-                                مشتری گرامی درهنگام ویرایش آدرس دقت فرمایید  آدرسی که برای فاکتور قبلی درج شده قابل ویرایش نمی باشد
-                            </p>
-                        </div>
-                    </div>
                     <section class="content-header">
                         <h1 style="margin-bottom:15px;text-align:center;font-family: IRANSans;">
                             مشخصات کاربر
@@ -74,9 +67,7 @@
                             <div class="col-md-6 mb-3">
                                 <label for="validationCustom01">آدرس</label>
 
-                                <textarea class="form-control" readonly>
-                                    @Model.StreetAddress
-                                </textarea>
+                                <textarea class="form-control" readonly>@Model.StreetAddress</textarea>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label for="validationCustom02">کدپستی</label>
@@ -86,8 +77,7 @@
 
 
                         </div>
-                        <div class="col-md-12 mb-3">
-
+                        <div class="panel-actions">
                             <a class="btn btn-social btn-danger" href="/PanelUser/EditPersonalInformation/@Model.Id">
                                 <i class="fa fa-backward"></i> ویرایش
                             </a>

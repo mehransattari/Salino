@@ -91,7 +91,7 @@ namespace Satino.Areas.Admin.Controllers
                 if (Isanswerticket != null)
                 {
                     Isanswerticket.TextTicket = ticket.TextTicket;
-                    Isanswerticket.Createdate = Isanswerticket.Createdate + "_" + DateTime.Now.ToString("hh:mm:dd");
+                    Isanswerticket.Createdate = Isanswerticket.Createdate + "_" + DateTime.Now.ToString("HH:mm:ss");
                     db.Entry(Isanswerticket).State = EntityState.Modified;
                     db.SaveChanges();
                 }
@@ -107,7 +107,7 @@ namespace Satino.Areas.Admin.Controllers
                         TitleTicket = ticket.TitleTicket
 
                     };
-                    model.Createdate = model.Createdate + "_" + DateTime.Now.ToString("hh:mm:dd");
+                    model.Createdate = model.Createdate + "_" + DateTime.Now.ToString("HH:mm:ss");
                     db.Ticket.Add(model);
                     db.SaveChanges();
 

@@ -21,8 +21,15 @@
                 <a href="/Home/Mojavez">خدمات و مجوزها</a>
                 <a href="/Home/Gavanin">قوانین و مقررات</a>
                 <a href="/Home/AddEntegadat">انتقاد و پیشنهاد</a>
-                <a href="/User/login">ورود به حساب</a>
-                <a href="/User/Register">ثبت‌نام</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="/PanelUser/Index">حساب کاربری</a>
+                }
+                else
+                {
+                    <a href="/User/login">ورود به حساب</a>
+                    <a href="/User/Register">ثبت‌نام</a>
+                }
             </nav>
         </section>
         <section>

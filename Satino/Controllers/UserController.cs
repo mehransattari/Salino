@@ -34,6 +34,9 @@ namespace Satino.Controllers
 
             if (this.IsCaptchaValid("لطفا کد امنیتی راوارد کنید!"))
             {
+                if (string.IsNullOrWhiteSpace(user.UserName)) ModelState.AddModelError("UserName", "نام کامل را وارد کنید.");
+                if (string.IsNullOrWhiteSpace(user.Mobile)) ModelState.AddModelError("Mobile", "شماره همراه را وارد کنید.");
+                if (string.IsNullOrWhiteSpace(user.UserPassword)) ModelState.AddModelError("UserPassword", "رمز عبور را وارد کنید.");
                 if (ModelState.IsValid)
                 {
                     string Mobile = user.Mobile.ConvertToNumberEnglish();

@@ -58,13 +58,7 @@
             @await Html.PartialAsync("_HeaderPanelUser")
          
             <div class="col-md-9  col-sm-12 col-xs-12  scrollspy-example" data-spy="scroll" data-target="#spy" style="margin-top:45px;">
-                <div class="row">
-                    <div class="col-md-12">
-                        <p class="alert alert-danger text-center">
-                            مشتری گرامی درهنگام ویرایش آدرس دقت فرمایید  آدرسی که برای فاکتور قبلی درج شده قابل ویرایش نمی باشد
-                        </p>
-                    </div>
-                </div>
+                <p class="panel-note">نشانی تازه برای سفارش‌های بعدی به کار می‌رود. نشانی سفارش‌هایی که پیش‌تر ثبت کرده‌اید تغییر نمی‌کند.</p>
                 <div class="container">
                     <form class="form-horizontal" action="/PanelUser/EditPersonalInformation" method="post">
                         @Html.AntiForgeryToken()

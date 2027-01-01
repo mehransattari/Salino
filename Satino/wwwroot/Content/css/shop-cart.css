@@ -181,8 +181,9 @@
 .sc-stepper button {
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
+    flex: none;
+    width: 44px;
+    height: 44px;
     border: 0;
     background: transparent;
     color: var(--ink);
@@ -207,10 +208,15 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-.sc-line-total small { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-inline-start: 2px; }
+.sc-line-total small { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-inline-start: 2px; }
+.sc-line-offer { display: block; color: var(--success); font-size: 12px; font-weight: 600; white-space: normal; }
+.sc-line-offer[hidden] { display: none; }
 .sc-remove-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
     gap: 5px;
     border: 0;
     background: transparent;
@@ -241,7 +247,7 @@
     border-radius: 999px;
     background: var(--accent-soft);
     color: var(--accent);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
 }
 

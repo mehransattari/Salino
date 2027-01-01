@@ -124,16 +124,17 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         var signedIn = User.Identity?.IsAuthenticated == true;
         var controller = ViewContext.RouteData.Values["controller"]?.ToString();
         var action = ViewContext.RouteData.Values["action"]?.ToString();
+        var cartUnits = (Session["shopcart"] as List<Satino.ViewModels.ShopCartItem>)?.Sum(i => i.Count) ?? 0;
     }
     <nav class="store-dock" dir="rtl" aria-label="منوی پایین فروشگاه">
         <a href="/" aria-current="@(controller == "Home" && action == "Index" ? "page" : null)">
             <i class="fa fa-home" aria-hidden="true"></i>خانه
         </a>
         <a href="/Product/ShopCart" aria-current="@(controller == "Product" && action == "ShopCart" ? "page" : null)">
-            <i class="fa fa-shopping-cart" aria-hidden="true"></i>سبد خرید
+            <span class="store-dock-cart"><i class="fa fa-shopping-bag" aria-hidden="true"></i><span class="store-cart-count" data-cart-count>@(cartUnits == 0 ? "" : cartUnits)</span></span>سبد خرید
         </a>
         <a href="@(signedIn ? "/PanelUser/Index" : "/User/RegisterDisposable")"
-           aria-current="@((signedIn ? controller == "PanelUser" && action == "Index" : controller == "User" && action == "RegisterDisposable") ? "page" : null)">
+           aria-current="@(controller == "PanelUser" && action == "Index" || controller == "User" && action == "RegisterDisposable" ? "page" : controller is "PanelUser" or "User" ? "true" : null)">
             <i class="fa fa-user-o" aria-hidden="true"></i>@(signedIn ? "پنل کاربری" : "ورود با کد")
         </a>
         @await Html.PartialAsync("~/Views/Shared/_ThemeSwitch.cshtml")

@@ -33,6 +33,7 @@
             return;
         }
         if (countAllEl) countAllEl.textContent = String(data.countAll);
+        window.SatinoUI?.updateCartHeader(data.countAll);
         if (subtotalEl) subtotalEl.textContent = fmt(data.subtotal);
         if (shippingEl) shippingEl.textContent = data.freeShipping ? 'رایگان' : (data.shipping > 0 ? fmt(data.shipping) + ' تومان' : 'پس از انتخاب');
         if (grandEl) grandEl.textContent = fmt(data.grandTotal);
@@ -57,6 +58,9 @@
             if (qtyEl) qtyEl.textContent = String(line.count);
             if (unitEl) unitEl.textContent = fmt(line.unitPrice);
             if (totalEl) totalEl.textContent = fmt(line.lineTotal);
+            const off = line.unitPrice * line.count - line.lineTotal;
+            card.querySelector('[data-sc-line-off]').textContent = fmt(off);
+            card.querySelector('[data-sc-line-offer]').hidden = off <= 0;
         }
     }
 

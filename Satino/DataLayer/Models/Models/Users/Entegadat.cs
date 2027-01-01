@@ -11,7 +11,7 @@ namespace Satino.Models
     {
         public Entegadat()
         {
-            Date = DateTime.Now.ToString().Substring(0, 10).ToShamsi();
+            Date = DateTime.Now.ToShortDateString().ToShamsi();
         }
         [Key]
     

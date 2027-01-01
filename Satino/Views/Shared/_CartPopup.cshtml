@@ -1,0 +1,16 @@
+@model List<Satino.ViewModels.ShopCartItem>
+@using Satino.DataLayer
+@{
+    using var db = new SatinoContext();
+}
+<div class="store-cart-rows">
+    @foreach (var item in Model)
+    {
+        <div class="store-cart-row">
+            <span>@(db.groupProducts.Find(item.GroupId)?.GroupTitle) @(db.Products.Find(item.ProductID)?.CodeKala) · @(item.VariantSummary ?? db.FarbicTypes.Find(item.FarbictypeId)?.tiltle) × @item.Count</span>
+            <a aria-label="حذف از سبد خرید" href="/Product/DeleteFromMenuShopCart/@(item.FarbicTypeProductId)?colorId=@item.colorId&variantId=@item.VariantId"><i class="fa fa-trash"></i></a>
+        </div>
+    }
+</div>
+<p>@(Model.Count == 0 ? "سبد خرید شما خالی است" : $"جمع کل: {Model.Sum(i => i.sumproduct):N0} تومان")</p>
+<a href="/Product/ShopCart">مشاهده سبد خرید</a>

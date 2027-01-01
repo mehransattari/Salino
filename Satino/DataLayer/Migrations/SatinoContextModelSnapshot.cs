@@ -63,6 +63,14 @@ namespace Satino.DataLayer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("HexCode")
+                        .HasColumnType("char(7)");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("color")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -134,6 +142,41 @@ namespace Satino.DataLayer.Migrations
                     b.ToTable("Comments", (string)null);
                 });
 
+            modelBuilder.Entity("Satino.Models.CustomerGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("DefaultPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MinLineQty")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("MinOrderAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("CustomerGroups", (string)null);
+                });
+
             modelBuilder.Entity("Satino.Models.Entegadat", b =>
                 {
                     b.Property<int>("Id")
@@ -203,6 +246,13 @@ namespace Satino.DataLayer.Migrations
                     b.Property<int>("SumPrice")
                         .HasColumnType("int");
 
+                    b.Property<int?>("VariantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VariantSummary")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("FactorMainId");
@@ -229,6 +279,9 @@ namespace Satino.DataLayer.Migrations
 
                     b.Property<long>("CodeGenerator")
                         .HasColumnType("bigint");
+
+                    b.Property<int?>("CustomerGroupId")
+                        .HasColumnType("int");
 
                     b.Property<string>("DateCreate")
                         .HasColumnType("nvarchar(max)");
@@ -332,6 +385,11 @@ namespace Satino.DataLayer.Migrations
                     b.Property<long>("PriceMain")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("tiltle")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -381,6 +439,13 @@ namespace Satino.DataLayer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AltText")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("ColorId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ImgPath")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -388,11 +453,40 @@ namespace Satino.DataLayer.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ColorId");
 
                     b.HasIndex("ProductId");
 
                     b.ToTable("Galleries", (string)null);
+                });
+
+            modelBuilder.Entity("Satino.Models.GiftCard", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("NumberUse")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("giftcards", (string)null);
                 });
 
             modelBuilder.Entity("Satino.Models.GroupProduct", b =>
@@ -410,6 +504,11 @@ namespace Satino.DataLayer.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("imagepath")
                         .HasColumnType("nvarchar(max)");
@@ -888,6 +987,62 @@ namespace Satino.DataLayer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Satino.Models.PriceRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CustomerGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FarbicTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("FixedPrice")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("GroupProductId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MinDistinctItems")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinQty")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PercentOff")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<int?>("VariantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerGroupId");
+
+                    b.HasIndex("FarbicTypeId");
+
+                    b.HasIndex("GroupProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("VariantId");
+
+                    b.ToTable("PriceRules", (string)null);
+                });
+
             modelBuilder.Entity("Satino.Models.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -896,9 +1051,16 @@ namespace Satino.DataLayer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime");
+
                     b.Property<string>("CodeKala")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CollectionName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.Property<int?>("ColorId")
                         .HasColumnType("int");
@@ -938,7 +1100,32 @@ namespace Satino.DataLayer.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("PackQty")
+                        .HasColumnType("int");
+
                     b.Property<int>("Seen")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SeoDescription")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("SeoTitle")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ShortDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<int?>("WholesaleMinQty")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -948,6 +1135,104 @@ namespace Satino.DataLayer.Migrations
                     b.HasIndex("GroupId");
 
                     b.ToTable("Products", (string)null);
+                });
+
+            modelBuilder.Entity("Satino.Models.ProductVariant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<int?>("ColorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CompositeLabel")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<long?>("DiscountPrice")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FabricName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("FarbicTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<bool>("InStock")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("LowStockThreshold")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Price")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProductType")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("SizeHeight")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SizeLabel")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("SizeUnit")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("SizeWidth")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sku")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceVariationKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("StockQty")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ColorId");
+
+                    b.HasIndex("FarbicTypeId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductVariants", (string)null);
                 });
 
             modelBuilder.Entity("Satino.Models.Role", b =>
@@ -1135,6 +1420,79 @@ namespace Satino.DataLayer.Migrations
                     b.ToTable("Socials", (string)null);
                 });
 
+            modelBuilder.Entity("Satino.Models.StockMovement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Delta")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FactorDetailId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("QtyAfter")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("VariantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VariantId");
+
+                    b.ToTable("StockMovements", (string)null);
+                });
+
+            modelBuilder.Entity("Satino.Models.ThemeSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AdminAccent")
+                        .HasColumnType("char(7)");
+
+                    b.Property<string>("AdminPreset")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("DefaultMode")
+                        .IsRequired()
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("SiteAccent")
+                        .HasColumnType("char(7)");
+
+                    b.Property<string>("SitePreset")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ThemeSettings", (string)null);
+                });
+
             modelBuilder.Entity("Satino.Models.Ticket", b =>
                 {
                     b.Property<int>("Id")
@@ -1171,6 +1529,48 @@ namespace Satino.DataLayer.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Tickets", (string)null);
+                });
+
+            modelBuilder.Entity("Satino.Models.TryOnSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApiKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CustomEndpoint")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActiveProvider")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("PromptTemplate")
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TryOnSettings", (string)null);
                 });
 
             modelBuilder.Entity("Satino.Models.TypeSendPost", b =>
@@ -1281,6 +1681,32 @@ namespace Satino.DataLayer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Satino.Models.WishlistItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserMobile")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("WishlistItems", (string)null);
+                });
+
             modelBuilder.Entity("Satino.Models.gifcardDate", b =>
                 {
                     b.Property<int>("Id")
@@ -1315,30 +1741,6 @@ namespace Satino.DataLayer.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("gifcardDates", (string)null);
-                });
-
-            modelBuilder.Entity("Satino.Models.GiftCard", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("Amount")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("NumberUse")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("giftcards", (string)null);
                 });
 
             modelBuilder.Entity("FarbicTypeProduct", b =>
@@ -1400,6 +1802,17 @@ namespace Satino.DataLayer.Migrations
                     b.Navigation("product");
                 });
 
+            modelBuilder.Entity("Satino.Models.CustomerGroup", b =>
+                {
+                    b.HasOne("Satino.Models.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("Satino.Models.Entegadat", b =>
                 {
                     b.HasOne("Satino.Models.Entegadat", "Parent")
@@ -1451,6 +1864,11 @@ namespace Satino.DataLayer.Migrations
 
             modelBuilder.Entity("Satino.Models.Gallery", b =>
                 {
+                    b.HasOne("Satino.Models.Color", null)
+                        .WithMany()
+                        .HasForeignKey("ColorId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Satino.Models.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -1490,6 +1908,41 @@ namespace Satino.DataLayer.Migrations
                     b.Navigation("Products");
                 });
 
+            modelBuilder.Entity("Satino.Models.PriceRule", b =>
+                {
+                    b.HasOne("Satino.Models.CustomerGroup", "CustomerGroup")
+                        .WithMany()
+                        .HasForeignKey("CustomerGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Satino.Models.FarbicType", "FarbicType")
+                        .WithMany()
+                        .HasForeignKey("FarbicTypeId");
+
+                    b.HasOne("Satino.Models.GroupProduct", "GroupProduct")
+                        .WithMany()
+                        .HasForeignKey("GroupProductId");
+
+                    b.HasOne("Satino.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId");
+
+                    b.HasOne("Satino.Models.ProductVariant", "Variant")
+                        .WithMany()
+                        .HasForeignKey("VariantId");
+
+                    b.Navigation("CustomerGroup");
+
+                    b.Navigation("FarbicType");
+
+                    b.Navigation("GroupProduct");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Variant");
+                });
+
             modelBuilder.Entity("Satino.Models.Product", b =>
                 {
                     b.HasOne("Satino.Models.Color", "Color")
@@ -1506,6 +1959,40 @@ namespace Satino.DataLayer.Migrations
                     b.Navigation("Color");
 
                     b.Navigation("GroupProduct");
+                });
+
+            modelBuilder.Entity("Satino.Models.ProductVariant", b =>
+                {
+                    b.HasOne("Satino.Models.Color", "Color")
+                        .WithMany()
+                        .HasForeignKey("ColorId");
+
+                    b.HasOne("Satino.Models.FarbicType", "FarbicType")
+                        .WithMany()
+                        .HasForeignKey("FarbicTypeId");
+
+                    b.HasOne("Satino.Models.Product", "Product")
+                        .WithMany("Variants")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Color");
+
+                    b.Navigation("FarbicType");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Satino.Models.StockMovement", b =>
+                {
+                    b.HasOne("Satino.Models.ProductVariant", "Variant")
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Variant");
                 });
 
             modelBuilder.Entity("Satino.Models.Ticket", b =>
@@ -1545,6 +2032,17 @@ namespace Satino.DataLayer.Migrations
                     b.Navigation("Roles");
                 });
 
+            modelBuilder.Entity("Satino.Models.WishlistItem", b =>
+                {
+                    b.HasOne("Satino.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Satino.Models.Color", b =>
                 {
                     b.Navigation("ColorsProduct");
@@ -1563,6 +2061,11 @@ namespace Satino.DataLayer.Migrations
             modelBuilder.Entity("Satino.Models.Ostan", b =>
                 {
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Satino.Models.Product", b =>
+                {
+                    b.Navigation("Variants");
                 });
 
             modelBuilder.Entity("Satino.Models.User", b =>

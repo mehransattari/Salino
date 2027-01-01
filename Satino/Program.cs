@@ -57,7 +57,7 @@ catch (Exception ex)
     Console.WriteLine($"[TryOnSettings init warning] {ex.Message}");
 }
 
-// "Database:AutoApplySchema": true updates the database when the site starts; back up first. Off by default.
+// "Database:AutoApplySchema": true updates the database when the site starts; back up first.
 // Update-Database starts this file too, and only needs to know what an older database already has.
 try
 {
